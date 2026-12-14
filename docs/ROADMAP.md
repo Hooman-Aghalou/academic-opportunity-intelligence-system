@@ -1,18 +1,16 @@
-# AOIS finalized implementation roadmap
+# AOIS implementation roadmap · Plan v2.1
 
-Finalized 25 October 2026. Architectural planning is closed under [Implementation Plan v2](architecture/implementation-plan-v2.md) and [Decision 0002](decisions/0002-final-runtime-storage-and-scope.md). Future tasks are not authorized merely by appearing here.
+14 December 2026. Preserve stable I-series identifiers. Delivery order follows dependencies. The October sequencing is superseded.
 
-Repository baseline before this consolidation: planning branch docs/aois-shared-plan-2026-10-24 at 9dab324bd5911368e156a8e60262b950918a94e5; main at 9367b76cde1b9c555d7004c8ec67c8f74fcd8ebe. No production AOIS implementation was present. The dated original roadmap remains in [the archive](archive/roadmap-2026-10-24.md).
+**Delivered groundwork** — manual skill, disabled defaults, portable setup, snapshot panel and CSV. These cover parts of I01, I08, I10 and I11. No full investigation or monitoring milestone has passed.
 
-## Task IDs and execution rule
+1. I01 → I02 → I03 → I10. Prove configuration, recoverable private storage and two-computer handoff first.
+2. I04–I08 → I09. Run a small manual investigation. Compare Dot alone and the AOIS procedure with equal resources and hidden references.
+3. I11–I18. Package the skill, validate research and audit two pilots on local A, local B, ChatGPT Work web and Dot cloud.
+4. I19–I23. Add measured source improvements, deep dives, personalized CVs and messages, and application tracking. I24–I25 depend on a proven infrastructure gap.
+5. I26–I29 are optional. No monitoring, reminders or alerts until the owner defines the target and timing and the relevant gates pass. I30–I31 concern distribution and wider research.
 
-The old documentation-only Task 01 proposal and the unissued 01–35/03A/05A/05B sequence are superseded. Use the distinct I-series IDs below for actual implementation; the legacy column preserves traceability and prevents issuing an obsolete prompt.
-
-Each I-series task is one reviewable component with its own user authorization, exact base, scope/exclusions, files, meaningful checks, privacy rules, acceptance, branch/commit and result report. Rows that identify optional adapters/packs are templates for one separately numbered child task, never an instruction to implement them all.
-
-The current planning work is documentation only. Start with AOIS-I01, whose [complete task prompt](tasks/AOIS-I01-tool-readiness.md) is ready to paste into either local coding agent after the owner merges the planning PR or explicitly selects its exact head as the task base.
-
-## Ordered implementation steps
+## Component register
 
 | ID | Bounded objective and output | Dependencies | Acceptance gate | Legacy coverage |
 | --- | --- | --- | --- | --- |
@@ -23,10 +21,10 @@ The current planning work is documentation only. Start with AOIS-I01, whose [com
 | AOIS-I05 | Private CV/background intake workflow with factual approval/versioning | I03–I04 | Page/document provenance, self-reported versus corroborated, aspirations, language/publication status; private context permitted; no Git findings | 05A,26 initial |
 | AOIS-I06 | Minimal source/country registry and first pilot country pack | I04, needed I01 route checks | CRIS/official directory/delegated HR/degree/funding/history sources, source lineage, pagination/language/access gaps, current free access; one country only | 07 |
 | AOIS-I07 | Auditable vocabulary-driven query planner | I04–I06 | Independent topic branches, text/topic/institution/history passes, short queries, rationale, frontier and budget resume; no ranking cutoff | 05B |
-| AOIS-I08 | First report generator: JSON to polished self-contained HTML and CSV | I03 | Summary, sortable/filterable tables, current/history/deadline/coverage/gaps/evidence; offline assets, safe HTML/URLs, CSV formulas, multilingual/keyboard/responsive checks | 06,13 human views,17 deadline view |
-| AOIS-I09 | Early end-to-end prototype on one small institution using pinned manual procedures and available tools | I02–I08, selected source readiness | Actual bounded map/people/opportunity/history pass; HTML/CSV/coverage/checkpoint; honest partial scope; no code redesign hidden in research run | New early prototype |
-| AOIS-I10 | Private Drive bundle transport and explicit local/web handoff | I01 Drive tests,I02–I03; may parallel I04–I09 if needed for web prototype | Canonical-record fidelity/hashes, unique revisions, owner/epoch transfer, stale refusal, frozen source and fresh-chat restore with local computer off | 05 cloud,25/28 portability |
-| AOIS-I11 | Canonical skill resource loader and generated local/web packaging mechanism | I01 skill tests,I04,I10 | AGENTS only; .agents source to generated .claude/web package; resource/hash/version equality, manual mode identified; all four surfaces load the same synthetic procedure | 24–25 mechanism |
+| AOIS-I08 | Extend the portfolio panel and add individual dossiers with JSON to polished self-contained HTML and CSV | I03 | Summary, sortable/filterable tables, current/history/deadline/coverage/gaps/evidence; offline assets, safe HTML/URLs, CSV formulas, multilingual/keyboard/responsive checks | 06,13 human views,17 deadline view |
+| AOIS-I09 | Early end-to-end prototype on one small institution using pinned manual procedures and available tools | I02–I08, I10, selected source readiness | Actual bounded map/people/opportunity/history pass; HTML/CSV/coverage/checkpoint; honest partial scope; no code redesign hidden in research run | New early prototype |
+| AOIS-I10 | Private Drive bundle transport and explicit local/web handoff | I01 Drive tests, I02–I03 | Canonical-record fidelity/hashes, unique revisions, owner/epoch transfer, stale refusal, frozen source and fresh-chat restore with local computer off | 05 cloud,25/28 portability |
+| AOIS-I11 | Canonical skill resource loader and generated local/web packaging mechanism | I01 skill tests,I04,I10 | AGENTS only; .agents source to generated cloud package; resource/hash/version equality, manual mode identified; all four surfaces load the same synthetic procedure | 24–25 mechanism |
 | AOIS-I12 | Institution-map production skill | I06–I07,I09 findings,I11 | All-top-level screening, hidden/joint/affiliated/renamed units, CRIS detection, themes before outside-scope judgment, pagination/language gaps | 08 |
 | AOIS-I13 | Broad researcher-discovery production skill | I12, scholarly readiness | No-vacancy/weak/sparse/new/moved people retained; multi-channel institution/text/topic/history discovery; identity discrepancies; no date/topic filter defines universe | 09,18–19 minimal scholarly route |
 | AOIS-I14 | Opportunity and historical-intelligence production skill | I06,I13 | Independent Master's/RA/TA/fee-relief/PhD/short-term/host branches; cycles, attachments, stated availability, archives; grants not calls | 10 |
@@ -37,14 +35,14 @@ The current planning work is documentation only. Start with AOIS-I01, whose [com
 | AOIS-I19.n | One justified scholarly/identity/funder adapter or field/country pack | I18, measured gap | Current access/license/cost, pagination/retry/error tests and incremental verified recall; one adapter/pack per task | 17–21,23 |
 | AOIS-I20 | Selected researcher deep-dive skill | I18 | Verified authorship/version/corrections/read depth and truthful candidate connection; no full-career corpus default or capacity inference | 22 |
 | AOIS-I21 | Advanced private profile/assessment/readiness maintenance | I18,I05 | New CV/goals supersede without cross-profile leak; evidence-backed separate fit/opportunity/eligibility/funding views | 26 later |
-| AOIS-I22 | Outreach-prepare skill and private draft | I20–I21 | Verified recipient/contact, inspected anchors, attachment/history check, zero unsupported facts; no sending/unrequested Gmail draft | 27 |
+| AOIS-I22 | New personalized CV and private message for any selected finding | I20–I21 | Approved profile + finding evidence, variant history, editable CV and PDF, accurate purpose and recipient, unchanged master, no invention or send | 27 |
 | AOIS-I23 | Minimal linked application-process tracker and optional XLSX view | I21, selected verified route | Admissions/employment/funding dependencies, document versions, actual receipts, private state; no submission or legal certification | 28 |
 | AOIS-I24 | Optional shared-service/storage decision | I18, measured connector/concurrency need | Scope, authority cutover, access/cost, rollback/export/restore; no automatic database/MCP | 29 |
 | AOIS-I25.n | One smallest approved service/database component only if required | I24, explicit authorization | Atomic/revision/ownership/access tests, export/restore; narrow tools, no arbitrary SQL/crawl/send | 30–31 |
 | AOIS-I26 | Meaningful-change comparator and private event state | I18,I10 | New/reopened/deadline/funding/identity changes; cosmetic/reorder/no-change/403/empty/failure/dedup replays; last-good baseline preserved; no similarity metric | 32 |
 | AOIS-I27 | Three reviewed cloud watch dry runs and scheduler selection | I26, cloud scheduler/tool readiness | Cloud state/resources accessible with both computers off, one scheduler, budgets/health/retry/overlap/failed-save tests | 33 |
-| AOIS-I28 | One explicitly authorized weekly cloud watch | I27, target/cadence authorization | Known-page plus discovery checks, private Drive run results, healthy no-change report, first-run review before expansion | 34 |
-| AOIS-I29.n | One explicitly enabled messenger/email notification route | I28, chosen destination/content authorization | Deterministic event deduplication, failure/retry/replay checks, no duplicate or unintended recipient; default disabled | New alerts extension |
+| AOIS-I28 | One explicitly authorized time-bounded cloud watch | I27, explicit university/researcher/position, cadence, timezone and duration | Known-page plus discovery checks, private Drive run results, healthy no-change report, first-run review before expansion | 34 |
+| AOIS-I29.n | Independently authorized reminder offsets or one alert destination | I28, chosen destination/content authorization | Deterministic event deduplication, failure/retry/replay checks, no duplicate or unintended recipient; default disabled | New alerts extension |
 | AOIS-I30 | Tested portable public skill release and onboarding | I18, owner-selected license; later features separately versioned | All claimed surfaces install/load/upgrade/uninstall; private store setup, hashes/resources/notices and synthetic clean-user tests; no implicit access to maintainer data | 24–25 release |
 | AOIS-I31.n | One justified wider institution/network/career intelligence component | Core evaluated release, measured benefit | Coverage/value/cost evidence, no unvalidated admission prediction | 35 |
 
@@ -56,10 +54,10 @@ The I09 prototype intentionally precedes complete production skills and can use 
 - A web mode is usable only after its resource/tool/private-save checks pass. If no safe Drive write route works, mark that mode blocked and review the smallest compatible transport; do not silently build a service.
 - Full investigation release requires two independent pilots and four-surface run/restore evidence. Expected answer lists are held out, never production hints.
 - Full distribution additionally requires owner-selected licensing, pinned upstream notices, generated resources, onboarding and actual supported-client tests.
-- Cloud weekly operation requires cloud-readable baselines, one scheduler, free limits, three reviewed dry runs and explicit watch activation. Local schedulers are not evidence of computers-off operation.
+- Any scheduled operation requires cloud-readable baselines, one scheduler, free limits, three reviewed dry runs and explicit watch activation. Local schedulers are not evidence of computers-off operation.
 - Messenger/email notifications and outreach are separate action authorizations; neither follows automatically from a watch or a draft.
-- Both managers review substantive components at exact SHAs. The early prototype does not waive reviews. The user owns authorization and resolves material conflicts.
+- Record independent human or ChatGPT review at exact SHAs. The early prototype does not waive reviews. The user owns authorization and resolves material conflicts.
 
-## First implementation task
+## Next task
 
-Use [AOIS-I01-tool-readiness.md](tasks/AOIS-I01-tool-readiness.md). The owner can merge planning PR #1 and use current main, or explicitly base the task on the final planning head. Do not start from the old README-only main while pretending it contains the final plan. No production work has been completed by this planning revision.
+[AOIS-I01 readiness](tasks/AOIS-I01-tool-readiness.md) extends the manual setup in this release. Follow the [operating protocol](manager/OPERATING_PROTOCOL.md). Planning and examples never activate a watch.

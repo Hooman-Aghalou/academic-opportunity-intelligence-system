@@ -1,6 +1,6 @@
 # AOIS repository instructions
 
-Read README.md, docs/architecture/implementation-plan-v2.md, docs/ROADMAP.md and docs/manager/OPERATING_PROTOCOL.md. Those are the current baseline. docs/archive and dated review packets are history, not implementation instructions.
+Read README.md, docs/architecture/implementation-plan-v2.1.md, docs/ROADMAP.md and docs/manager/OPERATING_PROTOCOL.md. Those are the current baseline. docs/archive and dated review packets are history, not implementation instructions.
 
 ## Research requirements
 
@@ -17,19 +17,20 @@ Read README.md, docs/architecture/implementation-plan-v2.md, docs/ROADMAP.md and
 
 - Git contains the reusable system, tests and synthetic fixtures only. Never commit real CVs/profiles, researcher inventories, discovered opportunities, dossiers, evidence caches, private assessments, correspondence, applications, private document identities or secrets.
 - Private results live outside the checkout and/or in private Google Drive. Separate profiles, runs and versions. Keep one active owner per university; use atomic saves and revision checks. No timeout-only lock takeover and no uncontrolled local/Drive two-way sync.
-- The owner authorizes CV and investigation content in the Claude/OpenAI models doing the work. Do not impose training opt-outs or model-context minimization prerequisites. Keep credentials outside model context and use short appropriate search queries.
-- Support Codex desktop, Claude Code desktop, ChatGPT web and Claude web. Test actual client/version/tools/storage; do not claim an untested surface works. Web execution must not depend on Windows or another local machine being online.
-- AGENTS.md is the single repository-level instruction file. Do not create CLAUDE.md or CLAUDE.local.md. Verify direct AGENTS support in the installed Claude Code; report an unsupported version/settings rather than adding another instruction file.
-- Author skills once in .agents/skills; generate .claude/skills and web packages when their tasks arrive. No hand-edited duplicate catalogs or Windows symlink dependency.
+- The owner authorizes CV and investigation content in the OpenAI models doing the work. Do not impose training opt-outs or model-context minimization prerequisites. Keep credentials outside model context and use short appropriate search queries.
+- Support Codex on local A and local B, ChatGPT Work web and Dot cloud. Test actual client/version/tools/storage; do not claim an untested surface works. Web execution must not depend on Windows or another local machine being online.
+- AGENTS.md is the single repository-level instruction file. Use only the OpenAI workflow in Plan v2.1. Load a pinned manual procedure if skill installation is unavailable.
+- Author skills once in .agents/skills; generate cloud packages from the same commit when tested. No hand-edited duplicate catalogs or Windows symlink dependency.
 - Particular Codex Cloud environments are optional evaluated routes, not prerequisites. Web UIs are explicitly supported.
 
 ## Implementation and review
 
 - Inspect repository identity, exact base, instructions, status and existing work first. Preserve unrelated changes; do not reset, clean, force-push, overwrite or auto-stash them.
-- Implement only the issued bounded task. Codex or Claude Code can execute; assign one owner. Use separate worktrees for concurrent code changes.
-- Major architecture, privacy/storage authority, coverage, spending, provider/hosting and action changes return to the managers. Routine implementation details stay with the implementer.
-- ChatGPT and Claude review exact revisions. Record findings, dispositions, checks and limitations. Never invent another reviewer's approval. User authorizes work and resolves material disagreements; no automatic main merge.
+- Implement only the issued bounded task. Assign a single implementation owner. Use separate worktrees for concurrent code changes.
+- Major architecture, privacy/storage authority, coverage, spending, provider/hosting and action changes return to the owner. Routine implementation details stay with the implementer.
+- Request independent human or ChatGPT review of an exact revision. Record findings, dispositions, checks and limitations. Never invent another reviewer's approval. User authorizes work and resolves material disagreements; no automatic main merge.
 - Use meaningful tests appropriate to impact. First output includes JSON plus polished self-contained HTML and CSV. Escape untrusted text/URLs and prevent CSV formula injection. No external dossier trackers, CDN assets or automatic sharing.
 - Native tools, OpenAlex and Firecrawl are first routes; Apify only for audited gaps. Use verified free allowances, hard $0 incremental spending, shared quotas and checkpoints. No automatic credit top-up, paid API model route, new tool account or provider installation.
 - Do not provision databases/MCP services, schedule watches, enable messenger/email alerts, create Gmail drafts, send outreach or submit applications without the corresponding task and action authorization.
+- Keep checks, reminders and alerts OFF until explicitly requested for a specific target and timing. A one-time investigation never creates a watch. Future CV and message variants must cite approved profile facts and finding evidence, preserve originals and remain private drafts.
 - Shared cloud storage and schedulers must pass actual save/reload/restore/health checks. Reporting code exists is not proof of end-to-end readiness.

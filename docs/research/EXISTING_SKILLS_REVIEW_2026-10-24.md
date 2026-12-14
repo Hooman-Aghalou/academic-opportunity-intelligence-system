@@ -1,3 +1,5 @@
+> Historical record only. Use [Plan v2.1](../architecture/implementation-plan-v2.1.md) for current decisions and client requirements.
+
 > Source survey dated 24 October 2026; this is an evaluation queue, not authorization to install or import upstream components. Apply [Plan v2](../architecture/implementation-plan-v2.md): no embeddings/similarity feature, no real findings in Git, model context is owner-authorized, and all four client surfaces are required. No outdated upstream prerequisite overrides owner instructions.
 
 # Existing skills and reuse assessment

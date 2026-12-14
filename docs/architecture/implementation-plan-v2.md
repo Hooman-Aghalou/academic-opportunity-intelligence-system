@@ -1,3 +1,5 @@
+> Historical baseline, superseded on 14 December 2026 by [Plan v2.1](implementation-plan-v2.1.md). Retained for traceability only.
+
 # AOIS Implementation Plan v2 — finalized baseline
 
 Finalized: 25 October 2026. Planning status: APPROVED by the ChatGPT manager after reconciling Claude's supplied agreement and the owner's requirements. Production implementation: not started. The final documentation commit is a consolidation of the agreed design; it is not represented as independently reviewed by Claude at that exact SHA.

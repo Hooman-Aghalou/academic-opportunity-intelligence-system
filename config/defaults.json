@@ -1,0 +1,17 @@
+{
+  "plan": "2.1",
+  "repository": "Hooman-Aghalou/academic-opportunity-intelligence-system",
+  "branch": "main",
+  "private_config": "aois.private.json",
+  "drive_root_name": "AOIS Private",
+  "folders": ["profiles", "institutions", "runs", "watch", "proposals", "exports", "applications"],
+  "snapshot_schema": "aois-panel/1",
+  "incremental_spend_usd": 0,
+  "automation": {
+    "checks": false,
+    "reminders": false,
+    "notifications": false,
+    "targets": [],
+    "schedule": null
+  }
+}

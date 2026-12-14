@@ -1,3 +1,5 @@
+> Historical record only. Use [Plan v2.1](../architecture/implementation-plan-v2.1.md) for current decisions and client requirements.
+
 # Decision 0002 — finalized runtime, private authority and scope
 
 Date: 25 October 2026. Status: finalized design baseline. Supersedes conflicting parts of Decision 0001, Blueprint v1, the 24 October roadmap and initial manager task prompt.

@@ -1,3 +1,5 @@
+> Historical record only. Use [Plan v2.1](../architecture/implementation-plan-v2.1.md) for current decisions and client requirements.
+
 # AOIS planning closure — 25 October 2026
 
 ## Verdict and authority

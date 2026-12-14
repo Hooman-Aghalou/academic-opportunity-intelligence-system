@@ -1,6 +1,6 @@
 # AOIS project charter
 
-Finalized: 25 October 2026 under Implementation Plan v2. Planning is closed after the reconciled manager reviews and owner requirements. Individual implementation tasks and actions still require their bounded authorization.
+Updated 14 December 2026 under Plan v2.1. This charter describes the intended product. See the [README](../README.md) for what works today.
 
 ## Purpose and users
 
@@ -8,7 +8,7 @@ Build a professional academic opportunity intelligence workbench and a reusable 
 
 The maintainer's private profile is the first real acceptance case. Other students and researchers must be able to use the same core with their own data and goals. Initial field content is strongest in AI, vision, remote sensing, spatial science, geometry, robotics, LLMs and agents. Additional disciplines use reviewed field packs; being configurable does not establish tested competence in every discipline.
 
-The complete product retains discovery, enrichment, comparison, deep dives, outreach preparation, application management, cloud weekly monitoring and later explicit messenger/email notifications. Sharing skills is a second delivery form of the same research process. Support Codex desktop, Claude Code desktop, ChatGPT web and Claude web using the same procedures and compatible private bundles. A hosted multi-tenant service is not required.
+The complete product retains discovery, enrichment, comparison, deep dives, outreach preparation, application management, optional cloud monitoring and later explicit messenger/email notifications. Sharing skills is a second delivery form of the same research process. Support Codex on local A and local B, ChatGPT Work web and Dot cloud using the same procedures and compatible private bundles. A hosted multi-tenant service is not required.
 
 “Complete” means a professional, auditable process with explicit scope, unresolved gaps and preserved evidence. No internet search can certify that every person or opportunity has been found. Coverage-complete is a scope/as-of claim with strict gates, never a marketing guarantee.
 
@@ -26,7 +26,7 @@ The complete product retains discovery, enrichment, comparison, deep dives, outr
 
 A CV is optional for broad institutional discovery. Private profile approval is required for personalized factual claims and eligibility conclusions. Extracted CV statements remain self-reported unless independently corroborated. Do not infer citizenship, immigration status, degree equivalence, attained language scores or publication status.
 
-The owner authorizes sending the CV and investigation content to the OpenAI and Claude models performing the work. No vendor-training opt-out or model-context-minimization prerequisite applies. Keep secrets outside context. Search/retrieval APIs receive short task-appropriate queries. This permission does not authorize public publication or unrelated external disclosure.
+The owner authorizes sending the CV and investigation content to the OpenAI models performing the work. No vendor-training opt-out or model-context-minimization prerequisite applies. Keep secrets outside context. Search/retrieval APIs receive short task-appropriate queries. This permission does not authorize public publication or unrelated external disclosure.
 
 Each profile and run has an owner/namespace and version. Profiles, candidate-dependent caches, assessment records, watch definitions, drafts and application state must remain isolated. A second user or an updated CV cannot inherit the first user's private judgments, credentials or conclusions.
 
@@ -86,7 +86,7 @@ Resolve people with stable internal IDs and evidenced external mappings. Names a
 
 Discover first; compare afterwards. Keep research compatibility, present opportunity evidence, historical potential, eligibility, funding adequacy, urgency, evidence confidence, preferences and action readiness distinct. No combined admission probability or prestige-based filtering.
 
-The final output set is:
+The final output set includes an offline multi-university portfolio panel with selectable findings and the following private records.
 
 1. A polished generated self-contained HTML university dossier with summary first, sortable/filterable researcher and opportunity tables, current/history/deadline views, coverage/gaps and clickable evidence. Bundle its assets, escape untrusted content, validate links and support keyboard/multilingual use.
 2. Private structured JSON institutional records and claim/evidence relationships, plus a formula-safe CSV view from the same revision; XLSX follows later.
@@ -101,20 +101,18 @@ All real CV/profile/researcher/opportunity findings, dossiers, queries, evidence
 
 Selected researcher deep dives inspect a small justified paper/project set with authorship, version, corrections and read depth. Outreach uses true candidate evidence, verified recipients and concrete scientific anchors; prepare drafts and attachment checklists first. Gmail draft creation, sending, follow-ups and application submissions require their specific user authorization.
 
+Every finding should eventually support a new targeted CV and a personalized message. Preserve the master CV, ground every claim in approved evidence, version the variants by finding and require review. Historical leads support exploratory inquiries only.
+
 Application planning tracks linked admissions/employment/funding processes, document versions, references, deadlines, interviews, replies and outcomes. Calendar and spreadsheet views are projections, not competing databases. No fabricated legal, immigration, tax or credential-equivalence certainty.
 
-Weekly cloud checks, which must run with local machines off, include both known-page comparison and new-URL discovery for calls, deadlines, funding conditions, researchers, labs, grants and relevant history. Persist last successful baselines, meaningful before/after field/text evidence, deterministic event deduplication, source health, costs and no-change run status. Failed extraction cannot replace a successful baseline. One scheduler; reviewed dry runs and explicit activation before live watches.
+Optional checks of a specified university, researcher or position run only on the owner’s requested schedule and period. All reminders and checks start disabled. Authorized cloud checks must work with both local machines off and include both known-page comparison and new-URL discovery for calls, deadlines, funding conditions, researchers, labs, grants and relevant history. Persist last successful baselines, meaningful before/after field/text evidence, deterministic event deduplication, source health, costs and no-change run status. Failed extraction cannot replace a successful baseline. One scheduler; reviewed dry runs and explicit activation before live watches.
 
 ## Distribution, operation and success
 
-Use a field-neutral core, reviewed field/country packs and one canonical skill source. AGENTS.md is the only repository-level agent instruction file: no CLAUDE.md or CLAUDE.local.md. Author skills in .agents/skills and generate client/web packages; verify actual direct AGENTS support in Claude. Test all four required surfaces, including private save and fresh-chat restore, before full release. Manual pinned procedure bundles are an initial declared mode, not automatic activation.
+Use a field-neutral core, reviewed vocabulary packs and the single AOIS skill source. The current skill guides manual work. Future modules cover intake, query planning, mapping, independent researcher and opportunity discovery, history, audit, dossiers and opt-in monitoring. Publish to additional clients only from a tested revision.
 
-Use a private local root outside the checkout and private Drive for web continuity. Each institution has one active writable authority. Transfer verified revisioned checkpoints with an owner/epoch handoff and freeze the source; no blind two-way sync. Cloud watches write unique run/proposal areas against cloud baselines, not an active local master. No timeout-only takeover. Back up local data off-disk and test restore.
-
-No AOIS hosted service is necessary for independent users. Each installation brings its own approved tools, private storage and credentials. Review authentication/tenant isolation before any future shared hosted operations. Add PostgreSQL, remote MCP or workers only for measured needs and approved cost/access/recovery plans.
-
-The finalized reusable workflow adds aois-candidate-intake and aois-query-plan to the original five investigation procedures: aois-institution-map, aois-researcher-discovery, aois-opportunity-intelligence, aois-research-audit and aois-university-investigation. Later procedures remain aois-researcher-deep-dive, aois-outreach-prepare, aois-application-tracker and aois-university-watch. These are planned responsibilities, not installed skills. The orchestrator follows approved procedures/resources; it does not assume an automatic nested-skill API.
+Use one private authority per institution and verified revisioned handoffs. Cloud work reads accepted baselines and writes separate proposals. Keep backups off the source disk. Defer hosted services until measured gaps justify separate approval.
 
 Success requires independently audited university coverage, no unsupported actionable openings, safe identities, interruption/resumption/restore, private-data isolation, broad recovery under changed interests, and improvements measured against credible held-out references. Add synthetic profiles beyond the initial technical domain before broad distribution claims. Record recall, errors, source health, costs, time and uncertainty; never invent achieved performance.
 
-See [feature coverage](FEATURE_COVERAGE.md), [roadmap](ROADMAP.md), [Implementation Plan v2](architecture/implementation-plan-v2.md), and [review protocol](manager/OPERATING_PROTOCOL.md). Specific repository-backed Codex Cloud environments are optional evaluated routes; web execution is explicitly supported. All additional service spending remains $0 unless separately approved.
+See [feature coverage](FEATURE_COVERAGE.md), [roadmap](ROADMAP.md), [Implementation Plan v2.1](architecture/implementation-plan-v2.1.md), and [review protocol](manager/OPERATING_PROTOCOL.md). Specific repository-backed Codex Cloud environments are optional evaluated routes; web execution is explicitly supported. All additional service spending remains $0 unless separately approved.

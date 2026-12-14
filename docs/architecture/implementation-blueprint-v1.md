@@ -1,3 +1,5 @@
+> Historical record only. Use [Plan v2.1](../architecture/implementation-plan-v2.1.md) for current decisions and client requirements.
+
 # Historical Blueprint v1 — superseded
 
 The complete 40-section publication-safe blueprint is preserved in [the historical archive](../archive/implementation-blueprint-v1.md). Its original runtime, public findings, task sequence and review-status proposals are no longer current instructions.
