@@ -26,3 +26,6 @@ __pycache__/
 # Private AOIS-I01 run folders and connected-client evidence.
 i01-*/
 *.readiness.private.json
+**/writer.lock
+**/manifest.json
+*.aois-backup.json

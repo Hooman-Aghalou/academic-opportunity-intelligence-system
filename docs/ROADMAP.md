@@ -60,4 +60,4 @@ The I09 prototype intentionally precedes complete production skills and can use 
 
 ## Current gate
 
-Review [AOIS-I01 readiness](manager/AOIS-I01-review.md) at the submitted commit. After local evidence and review, proceed to I02. Continue the remaining client checks before claiming portability. Follow the [operating protocol](manager/OPERATING_PROTOCOL.md). Planning and examples never activate a watch.
+The owner accepted I01 and PR #2 merged on 15 December 2026. Review [I02 private storage](manager/AOIS-I02-review.md) before I03 record contracts. Continue the remaining client checks before claiming portability. Follow the [operating protocol](manager/OPERATING_PROTOCOL.md). Planning and examples never activate a watch.
