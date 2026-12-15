@@ -136,7 +136,14 @@ def main():
     doctor.add_argument("--private-root", type=Path, required=True)
     verify = commands.add_parser("verify-probe", help="Check a downloaded synthetic probe set")
     verify.add_argument("directory", type=Path)
+    if __package__:
+        from . import storage
+    else:
+        import storage
+    storage.register(commands)
     args = parser.parse_args()
+    if args.action == "store":
+        return storage.run(args)
     if args.action in {"doctor", "verify-probe"}:
         if __package__:
             from . import readiness

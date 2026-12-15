@@ -23,9 +23,13 @@ python3 scripts/aois.py doctor --offline --surface local-a --private-root ~/AOIS
 
 This saves a new private report with separate entries for both local systems, ChatGPT Work web and Dot cloud. Only observed local operations can pass. See the [I01 runbook](docs/runbooks/tool-readiness.md) for private paths, browser checks, Drive recovery and the fresh-session protocol. Do not upload a real diagnostic report to GitHub.
 
+## Private local storage
+
+Run `python3 scripts/aois.py store init` to initialize an owner-only local directory. Use the [storage guide](docs/runbooks/private-storage.md) for per-machine configuration, saving with revision checks, exporting state and testing recovery. Only use synthetic records during development.
+
 ## What to build next
 
-[AOIS-I01](docs/tasks/AOIS-I01-tool-readiness.md) supplies the diagnostic and handoff tests. After review, I02 adds recoverable private storage. Later milestones include verified handoff, the first bounded investigation and evidence audits. Later, each finding can anchor a new truthful CV and a personalized message for review. Scheduled monitoring is optional and requires a separate instruction.
+[AOIS-I01](docs/tasks/AOIS-I01-tool-readiness.md) supplies the diagnostic and handoff tests. I02 adds [local checkpoints, backups and recovery](docs/runbooks/private-storage.md). I03 will define the research records inside each checkpoint. Later milestones include verified handoff, the first bounded investigation and evidence audits. Later, each finding can anchor a new truthful CV and a personalized message for review. Scheduled monitoring is optional and requires a separate instruction.
 
 | Reference | Use |
 |---|---|
