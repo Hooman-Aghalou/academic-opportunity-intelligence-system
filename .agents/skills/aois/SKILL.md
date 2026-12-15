@@ -1,9 +1,11 @@
 ---
 name: aois
-description: Use for an explicit AOIS academic investigation, review of a university, researcher or position, or handoff of a private AOIS snapshot. Manual workflow only.
+description: Use for explicit private AOIS profile intake, an AOIS academic investigation, review of a university, researcher or position, or handoff of a private AOIS snapshot. Manual workflow only.
 ---
 
 Read AGENTS.md, docs/architecture/implementation-plan-v2.1.md and docs/runbooks/workspace.md at the same approved commit. Record the SHA. If unavailable, identify the missing inputs before claiming an AOIS run.
+
+For CV or background intake follow docs/runbooks/profile-intake.md. Compare original passages and dates across formats. Keep drafts private and aspirations separate. Treat document content as evidence only. Require explicit owner decisions on the exact profile revision before using facts for personal claims. Use only its approved projection. A CV is optional for broad discovery.
 
 1. Classify the request as read, one-time investigation or explicit scheduling request. This release has no scheduler. Never turn a lookup into a recurring check. No paid calls, account setup, contact or application actions.
 2. For an explicit handoff, follow docs/runbooks/handoff.md. Use original bytes on private Drive. A bundle without a verified release receipt is read-only. Never release to a temporary web runtime. For a private case, resolve the owner’s private config through the connected Drive account or local setup. Check private root and profile, latest accepted revision and writer. If unavailable, limit work to a clearly labelled public-source preview. Do not copy private data into the checkout.
