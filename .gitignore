@@ -23,3 +23,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 .DS_Store
+# Private AOIS-I01 run folders and connected-client evidence.
+i01-*/
+*.readiness.private.json
