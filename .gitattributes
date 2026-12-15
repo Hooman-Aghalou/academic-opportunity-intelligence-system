@@ -1,0 +1,2 @@
+# The readiness probe compares the original transport bytes across platforms.
+tests/fixtures/readiness/* text eol=lf

@@ -13,9 +13,19 @@ AOIS is a portable academic research workbench. A reusable skill guides an inves
 
 **Checks, reminders and notifications are off.** No university, researcher or position is enrolled. Opening the panel or investigating a target never schedules anything. This release has no scheduler, autonomous collector, automatic sync, CV generator or mail sender.
 
+## Readiness checks
+
+With the private configuration installed, run the following from the checkout on computer A. Use `local-b` on the second computer.
+
+```sh
+python3 scripts/aois.py doctor --offline --surface local-a --private-root ~/AOIS-private/readiness
+```
+
+This saves a new private report with separate entries for both local systems, ChatGPT Work web and Dot cloud. Only observed local operations can pass. See the [I01 runbook](docs/runbooks/tool-readiness.md) for private paths, browser checks, Drive recovery and the fresh-session protocol. Do not upload a real diagnostic report to GitHub.
+
 ## What to build next
 
-[AOIS-I01](docs/tasks/AOIS-I01-tool-readiness.md) measures readiness across clients. Next come verified storage handoff, the first bounded investigation and evidence audits. Later, each finding can anchor a new truthful CV and a personalized message for review. Scheduled monitoring is optional and requires a separate instruction.
+[AOIS-I01](docs/tasks/AOIS-I01-tool-readiness.md) supplies the diagnostic and handoff tests. After review, I02 adds recoverable private storage. Later milestones include verified handoff, the first bounded investigation and evidence audits. Later, each finding can anchor a new truthful CV and a personalized message for review. Scheduled monitoring is optional and requires a separate instruction.
 
 | Reference | Use |
 |---|---|

@@ -1,0 +1,1 @@
+{"schema":"aois-panel/1","revision":"i01-r1","asOf":"2026-12-15","universities":[{"name":"Example University","country":"Synthetic","coverage":"Partial","gaps":"Synthetic transfer test only.","findings":[{"id":"test-1","kind":"Researcher","title":"Example researcher · نمونه","status":"Unknown","detail":"Fictional record for portable diagnostics.","url":"","deadline":""}]}]}

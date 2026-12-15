@@ -49,7 +49,7 @@ def check(config):
     if not re.fullmatch(r"[A-Za-z_+-]+(?:/[A-Za-z_+-]+)*", config["timezone"]):
         raise ValueError("Invalid timezone label.")
     drive = config["drive"]
-    if set(drive) != {"root", *DEFAULTS["folders"]} or not all(
+    if not isinstance(drive, dict) or set(drive) != {"root", *DEFAULTS["folders"]} or not all(
         re.fullmatch(r"[a-zA-Z0-9_-]{10,150}", v) for v in drive.values()
     ) or len(set(drive.values())) != len(drive):
         raise ValueError("Check private folder IDs.")
@@ -130,7 +130,23 @@ def main():
     render = commands.add_parser("panel")
     render.add_argument("snapshot", type=Path)
     render.add_argument("output", type=Path)
+    doctor = commands.add_parser("doctor", help="Run local readiness checks without network access")
+    doctor.add_argument("--offline", action="store_true", required=True)
+    doctor.add_argument("--surface", choices=("local-a", "local-b"), required=True)
+    doctor.add_argument("--private-root", type=Path, required=True)
+    verify = commands.add_parser("verify-probe", help="Check a downloaded synthetic probe set")
+    verify.add_argument("directory", type=Path)
     args = parser.parse_args()
+    if args.action in {"doctor", "verify-probe"}:
+        if __package__:
+            from . import readiness
+        else:
+            import readiness
+        if args.action == "verify-probe":
+            readiness.verify_probe(external(args.directory))
+            print("AOIS I01 | all three probe hashes verified")
+            return
+        return readiness.run(args.surface, args.private_root)
     if args.action == "panel":
         if args.output.suffix.lower() != ".html":
             raise ValueError("Use an HTML output file.")
@@ -151,6 +167,6 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
-    except (OSError, ValueError, TypeError, KeyError) as error:
+        sys.exit(main())
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, RecursionError) as error:
         sys.exit(f"AOIS {type(error).__name__}. Check input format, private paths and existing files.")

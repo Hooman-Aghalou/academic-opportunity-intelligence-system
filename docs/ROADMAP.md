@@ -2,7 +2,7 @@
 
 14 December 2026. Preserve stable I-series identifiers. Delivery order follows dependencies. The October sequencing is superseded.
 
-**Delivered groundwork** — manual skill, disabled defaults, portable setup, snapshot panel and CSV. These cover parts of I01, I08, I10 and I11. No full investigation or monitoring milestone has passed.
+**Delivered groundwork** — manual skill, disabled defaults, portable setup, snapshot panel and CSV. I01 adds an [offline diagnostic and client test protocol](runbooks/tool-readiness.md). The panel, configuration and manual procedure cover parts of I08, I10 and I11. No full investigation or monitoring milestone has passed.
 
 1. I01 → I02 → I03 → I10. Prove configuration, recoverable private storage and two-computer handoff first.
 2. I04–I08 → I09. Run a small manual investigation. Compare Dot alone and the AOIS procedure with equal resources and hidden references.
@@ -58,6 +58,6 @@ The I09 prototype intentionally precedes complete production skills and can use 
 - Messenger/email notifications and outreach are separate action authorizations; neither follows automatically from a watch or a draft.
 - Record independent human or ChatGPT review at exact SHAs. The early prototype does not waive reviews. The user owns authorization and resolves material conflicts.
 
-## Next task
+## Current gate
 
-[AOIS-I01 readiness](tasks/AOIS-I01-tool-readiness.md) extends the manual setup in this release. Follow the [operating protocol](manager/OPERATING_PROTOCOL.md). Planning and examples never activate a watch.
+Review [AOIS-I01 readiness](manager/AOIS-I01-review.md) at the submitted commit. After local evidence and review, proceed to I02. Continue the remaining client checks before claiming portability. Follow the [operating protocol](manager/OPERATING_PROTOCOL.md). Planning and examples never activate a watch.

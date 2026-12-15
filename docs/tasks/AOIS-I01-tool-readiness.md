@@ -1,6 +1,6 @@
 # AOIS-I01 · Tool and runtime readiness
 
-**Next bounded task, pending issuance.** Repository [Hooman-Aghalou/academic-opportunity-intelligence-system](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system). Inspect current main with Plan v2.1, the manual AOIS skill, private setup command and portfolio viewer. Record the exact base SHA and preserve local changes. Read AGENTS.md, README, the plan, roadmap, protocol and workspace runbook.
+**Issued 15 December 2026.** See the [review packet](../manager/AOIS-I01-review.md) and [runbook](../runbooks/tool-readiness.md). Repository [Hooman-Aghalou/academic-opportunity-intelligence-system](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system). Inspect current main with Plan v2.1, the manual AOIS skill, private setup command and portfolio viewer. Record the exact base SHA and preserve local changes. Read AGENTS.md, README, the plan, roadmap, protocol and workspace runbook.
 
 ## Scope
 
