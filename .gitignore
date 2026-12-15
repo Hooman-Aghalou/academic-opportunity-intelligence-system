@@ -36,3 +36,6 @@ i01-*/
 *.release
 *.aois-interests.json
 *.aois-expansion.json
+*.aois-profile.json
+*.aois-review.html
+*.aois-approved.json

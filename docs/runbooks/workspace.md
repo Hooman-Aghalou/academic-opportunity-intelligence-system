@@ -41,7 +41,7 @@ Local skills need a connected computer. For cloud-only work, provide the same fi
 
 | Folder | Contents |
 |---|---|
-| profiles | Applicant-specific approved CV versions, interests and supporting facts |
+| profiles | [Private profile versions](profile-intake.md), decisions, interests and supporting facts |
 | institutions | Accepted university versions, inventory, sources, evidence and gaps |
 | runs | Work queues, resumable checkpoints, budgets and source health |
 | proposals | Changes pending acceptance, including conflicting offline edits |

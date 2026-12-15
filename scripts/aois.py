@@ -144,9 +144,9 @@ def main():
     verify = commands.add_parser("verify-probe", help="Check a downloaded synthetic probe set")
     verify.add_argument("directory", type=Path)
     if __package__:
-        from . import storage, handoff
+        from . import storage, handoff, profiles
     else:
-        import storage, handoff
+        import storage, handoff, profiles
     validate = commands.add_parser("validate", help="Check a private research graph offline")
     validate.add_argument("file", type=Path)
     expand = commands.add_parser("expand", help="Build a private, unsearched vocabulary ledger")
@@ -155,7 +155,10 @@ def main():
     expand.add_argument("--pack", type=Path)
     storage.register(commands)
     handoff.register(commands)
+    profiles.register(commands)
     args = parser.parse_args()
+    if args.action == "profile":
+        return profiles.run(args)
     if args.action == "expand":
         if __package__:
             from . import vocabulary
