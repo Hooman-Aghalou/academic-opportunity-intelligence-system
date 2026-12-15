@@ -144,13 +144,16 @@ def main():
     verify = commands.add_parser("verify-probe", help="Check a downloaded synthetic probe set")
     verify.add_argument("directory", type=Path)
     if __package__:
-        from . import storage
+        from . import storage, handoff
     else:
-        import storage
+        import storage, handoff
     validate = commands.add_parser("validate", help="Check a private research graph offline")
     validate.add_argument("file", type=Path)
     storage.register(commands)
+    handoff.register(commands)
     args = parser.parse_args()
+    if args.action == "handoff":
+        return handoff.run(args)
     if args.action == "validate":
         data = load(args.file)
         try:

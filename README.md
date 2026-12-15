@@ -29,7 +29,7 @@ Run `python3 scripts/aois.py store init` to initialize an owner-only local direc
 
 ## What to build next
 
-[AOIS-I01](docs/tasks/AOIS-I01-tool-readiness.md) supplies the diagnostic and handoff tests. I02 adds [local checkpoints, backups and recovery](docs/runbooks/private-storage.md). I03 adds [research records and offline validation](docs/runbooks/research-records.md) to the checkpoint store. Later milestones include verified handoff, the first bounded investigation and evidence audits. Later, each finding can anchor a new truthful CV and a personalized message for review. Scheduled monitoring is optional and requires a separate instruction.
+[AOIS-I01](docs/tasks/AOIS-I01-tool-readiness.md) supplies the diagnostic and handoff tests. I02 adds [local checkpoints, backups and recovery](docs/runbooks/private-storage.md). I03 adds [research records and offline validation](docs/runbooks/research-records.md) to the checkpoint store. I10 adds [verified private handoff](docs/runbooks/handoff.md) with a frozen sender and explicit receipt. A first bounded investigation and evidence audits follow later. Later, each finding can anchor a new truthful CV and a personalized message for review. Scheduled monitoring is optional and requires a separate instruction.
 
 | Reference | Use |
 |---|---|

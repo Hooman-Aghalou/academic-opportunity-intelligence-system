@@ -60,4 +60,4 @@ The I09 prototype intentionally precedes complete production skills and can use 
 
 ## Current gate
 
-The owner accepted I01 and PR #2 merged on 15 December 2026. The owner accepted I02 and PR #3 merged on 15 December 2026. Review [I03 record contracts](manager/AOIS-I03-review.md) before I10 private handoff. Continue the remaining client checks before claiming portability. Follow the [operating protocol](manager/OPERATING_PROTOCOL.md). Planning and examples never activate a watch.
+The owner accepted I01 and PR #2 merged on 15 December 2026. The owner accepted I02 and PR #3 merged on 15 December 2026. The owner accepted I03 and PR #4 merged on 15 December 2026. [I10](manager/AOIS-I10-review.md) implements explicit private handoff. Continue the remaining client checks before claiming portability. Follow the [operating protocol](manager/OPERATING_PROTOCOL.md). Planning and examples never activate a watch.
