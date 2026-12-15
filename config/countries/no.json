@@ -1,0 +1,525 @@
+{
+  "schema": "aois-country/1",
+  "version": "1.0.0",
+  "country": "NO",
+  "languages": [
+    "en",
+    "nb",
+    "nn"
+  ],
+  "authored": "2026-12-15",
+  "review": "pending",
+  "basis": [
+    "Plan 2.1 §6",
+    "Archived blueprint §14 and legacy task 07 (scope only)"
+  ],
+  "gaps": [
+    "Candidate hosts and terminology need local verification.",
+    "No access, pricing, licences, API, completeness or language availability verified.",
+    "Check for missing years, archived cycles, removed notices and renamed units.",
+    "Verify admissions, recruitment, funding, nomination and supervisor deadlines independently."
+  ],
+  "sources": {
+    "units": {
+      "family": "structure",
+      "name": "Official organisation and affiliate map",
+      "scope": "institution",
+      "discovery_hints": [
+        "University home page",
+        "Institutional sitemap",
+        "ROR"
+      ],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "staff": {
+      "family": "directory",
+      "name": "Central and unit staff directories",
+      "scope": "institution",
+      "discovery_hints": [
+        "Ansatte",
+        "Tilsette",
+        "Staff"
+      ],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "groups": {
+      "family": "lab",
+      "name": "Research groups, projects and graduate labs",
+      "scope": "institution",
+      "discovery_hints": [
+        "Forskningsgrupper",
+        "Forskingsgrupper",
+        "Research groups"
+      ],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "portal": {
+      "family": "cris",
+      "name": "Institutional research portal",
+      "scope": "institution",
+      "discovery_hints": [
+        "Pure",
+        "Converis",
+        "Esploro",
+        "VIVO",
+        "Local research information system"
+      ],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "nva": {
+      "family": "cris",
+      "name": "NVA",
+      "scope": "national",
+      "discovery_hints": [
+        "Nasjonalt vitenarkiv",
+        "Research results and contributors"
+      ],
+      "candidate_hosts": [
+        "nva.sikt.no"
+      ],
+      "verified_at": null
+    },
+    "theses": {
+      "family": "repository",
+      "name": "University repository and thesis catalogues",
+      "scope": "institution",
+      "discovery_hints": [
+        "Masteroppgaver",
+        "Masteroppgåver",
+        "Doctoral theses",
+        "DiVA where linked"
+      ],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "works": {
+      "family": "scholarly",
+      "name": "OpenAlex works and affiliations",
+      "scope": "international",
+      "discovery_hints": [
+        "Work-level institutional affiliations"
+      ],
+      "candidate_hosts": [
+        "openalex.org"
+      ],
+      "verified_at": null
+    },
+    "hr": {
+      "family": "employment",
+      "name": "Employer recruitment and vacancies",
+      "scope": "institution",
+      "discovery_hints": [
+        "Ledige stillinger",
+        "Ledige stillingar",
+        "Vacancies"
+      ],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "ats": {
+      "family": "delegated_hr",
+      "name": "Employer-linked recruitment system",
+      "scope": "institution",
+      "discovery_hints": [
+        "Jobbnorge",
+        "Varbi",
+        "ReachMee",
+        "Other linked application portals"
+      ],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "jobbnorge": {
+      "family": "delegated_hr",
+      "name": "Jobbnorge",
+      "scope": "national",
+      "discovery_hints": [
+        "Verify the employer link for each posting"
+      ],
+      "candidate_hosts": [
+        "www.jobbnorge.no"
+      ],
+      "verified_at": null
+    },
+    "doctoral": {
+      "family": "degree",
+      "name": "Doctoral schools, programmes and admission",
+      "scope": "institution",
+      "discovery_hints": [],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "masters": {
+      "family": "degree",
+      "name": "Master’s programmes, thesis placements and admission",
+      "scope": "institution",
+      "discovery_hints": [],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "fees": {
+      "family": "funding",
+      "name": "University fees, waivers and departmental support",
+      "scope": "institution",
+      "discovery_hints": [],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "awards": {
+      "family": "funding",
+      "name": "National scholarships and mobility schemes",
+      "scope": "national",
+      "discovery_hints": [
+        "Study in Norway",
+        "Funding issuer notices"
+      ],
+      "candidate_hosts": [
+        "studyinnorway.no"
+      ],
+      "verified_at": null
+    },
+    "council": {
+      "family": "funding",
+      "name": "Research Council calls and award decisions",
+      "scope": "national",
+      "discovery_hints": [
+        "Forskningsrådet"
+      ],
+      "candidate_hosts": [
+        "www.forskningsradet.no"
+      ],
+      "verified_at": null
+    },
+    "projects": {
+      "family": "grant",
+      "name": "Prosjektbanken",
+      "scope": "national",
+      "discovery_hints": [
+        "Check year gaps and coverage before interpreting results"
+      ],
+      "candidate_hosts": [
+        "prosjektbanken.forskningsradet.no"
+      ],
+      "verified_at": null
+    },
+    "notices": {
+      "family": "news",
+      "name": "University news and appointments",
+      "scope": "institution",
+      "discovery_hints": [],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "past": {
+      "family": "archive",
+      "name": "Targeted prior-cycle and removed-page history",
+      "scope": "institution",
+      "discovery_hints": [],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "boards": {
+      "family": "mirror",
+      "name": "Secondary listings",
+      "scope": "international",
+      "discovery_hints": [
+        "EURAXESS",
+        "Other identified mirrors"
+      ],
+      "candidate_hosts": [],
+      "verified_at": null
+    },
+    "exchange": {
+      "family": "mobility",
+      "name": "International office and visiting arrangements",
+      "scope": "institution",
+      "discovery_hints": [],
+      "candidate_hosts": [],
+      "verified_at": null
+    }
+  },
+  "routes": {
+    "doctoral": {
+      "sources": [
+        "doctoral",
+        "hr",
+        "ats",
+        "jobbnorge",
+        "groups",
+        "boards",
+        "past"
+      ],
+      "terms": {
+        "en": [
+          "doctoral research fellow",
+          "PhD position",
+          "direct entry PhD",
+          "integrated PhD",
+          "structured doctorate",
+          "supervisor-led doctorate"
+        ],
+        "nb": [
+          "stipendiat",
+          "doktorgradsstilling",
+          "opptak til ph.d.",
+          "integrert ph.d."
+        ],
+        "nn": [
+          "stipendiat",
+          "doktorgradsstilling",
+          "opptak til ph.d.",
+          "integrert ph.d."
+        ]
+      },
+      "verify": "Check employment and admission separately, including supervisor consent, prerequisites, start date and duration."
+    },
+    "joint": {
+      "sources": [
+        "doctoral",
+        "council",
+        "projects",
+        "hr",
+        "ats",
+        "jobbnorge",
+        "groups",
+        "boards",
+        "past"
+      ],
+      "terms": {
+        "en": [
+          "industrial PhD",
+          "public sector PhD",
+          "joint doctorate",
+          "cotutelle",
+          "doctoral network",
+          "collaborative doctorate"
+        ],
+        "nb": [
+          "nærings-ph.d.",
+          "offentlig sektor-ph.d.",
+          "fellesgrad"
+        ],
+        "nn": [
+          "nærings-ph.d.",
+          "offentleg sektor-ph.d.",
+          "fellesgrad"
+        ]
+      },
+      "verify": "Identify partners, employer, degree issuer, host obligations and separate application routes."
+    },
+    "masters": {
+      "sources": [
+        "masters",
+        "groups",
+        "fees",
+        "awards",
+        "theses",
+        "past"
+      ],
+      "terms": {
+        "en": [
+          "research master's",
+          "MRes",
+          "MPhil",
+          "funded thesis",
+          "thesis placement",
+          "research project"
+        ],
+        "nb": [
+          "masteroppgave",
+          "masterprogram",
+          "masterstipend",
+          "forskningsprosjekt"
+        ],
+        "nn": [
+          "masteroppgåve",
+          "masterprogram",
+          "masterstipend",
+          "forskingsprosjekt"
+        ]
+      },
+      "verify": "Check thesis scope, degree intake, application, admission, supervision, fees and actual support."
+    },
+    "research": {
+      "sources": [
+        "hr",
+        "ats",
+        "jobbnorge",
+        "groups",
+        "boards",
+        "past"
+      ],
+      "terms": {
+        "en": [
+          "research assistant",
+          "graduate research assistant",
+          "research engineer",
+          "scientific assistant",
+          "project assistant",
+          "predoctoral researcher",
+          "research software engineer"
+        ],
+        "nb": [
+          "vitenskapelig assistent",
+          "forskningsassistent",
+          "prosjektmedarbeider",
+          "forskningsingeniør"
+        ],
+        "nn": [
+          "vitskapleg assistent",
+          "forskingsassistent",
+          "prosjektmedarbeidar",
+          "forskingsingeniør"
+        ]
+      },
+      "verify": "Verify grade, degree requirements, appointment fraction, language, funding and duties."
+    },
+    "teaching": {
+      "sources": [
+        "masters",
+        "doctoral",
+        "fees",
+        "hr",
+        "ats",
+        "jobbnorge",
+        "groups",
+        "boards",
+        "past"
+      ],
+      "terms": {
+        "en": [
+          "teaching assistant",
+          "student assistant",
+          "graduate assistantship",
+          "combined teaching and research assistantship",
+          "tuition remission"
+        ],
+        "nb": [
+          "undervisningsassistent",
+          "studentassistent",
+          "læringsassistent",
+          "undervisningsplikt"
+        ],
+        "nn": [
+          "undervisningsassistent",
+          "studentassistent",
+          "læringsassistent",
+          "undervisningsplikt"
+        ]
+      },
+      "verify": "Check student status, teaching load, research time, compensation and any fee relief."
+    },
+    "funding": {
+      "sources": [
+        "fees",
+        "awards",
+        "council",
+        "masters",
+        "doctoral",
+        "exchange",
+        "past",
+        "boards"
+      ],
+      "terms": {
+        "en": [
+          "scholarship",
+          "fellowship",
+          "bursary",
+          "fee waiver",
+          "tuition reduction",
+          "fee differential",
+          "living allowance",
+          "travel grant",
+          "relocation support"
+        ],
+        "nb": [
+          "stipend",
+          "studieavgift",
+          "fritak for studieavgift",
+          "reisestøtte"
+        ],
+        "nn": [
+          "stipend",
+          "studieavgift",
+          "fritak for studieavgift",
+          "reisestøtte"
+        ]
+      },
+      "verify": "Retain full, partial, unpaid and unknown support. Separate tuition, living costs, gross or net amount, currency, duration and recipient."
+    },
+    "visiting": {
+      "sources": [
+        "exchange",
+        "masters",
+        "awards",
+        "hr",
+        "ats",
+        "jobbnorge",
+        "groups",
+        "boards",
+        "past"
+      ],
+      "terms": {
+        "en": [
+          "visiting researcher",
+          "exchange student",
+          "research internship",
+          "summer research",
+          "traineeship",
+          "host collaboration"
+        ],
+        "nb": [
+          "gjesteforsker",
+          "utveksling",
+          "praksisplass",
+          "sommerjobb"
+        ],
+        "nn": [
+          "gjesteforskar",
+          "utveksling",
+          "praksisplass",
+          "sommarjobb"
+        ]
+      },
+      "verify": "Check host invitation, nomination, partner restrictions, dates, credit, pay and mobility support."
+    },
+    "career": {
+      "sources": [
+        "projects",
+        "notices",
+        "hr",
+        "ats",
+        "jobbnorge",
+        "groups",
+        "boards",
+        "past"
+      ],
+      "terms": {
+        "en": [
+          "researcher",
+          "postdoctoral fellow",
+          "research scientist",
+          "lecturer",
+          "associate professor"
+        ],
+        "nb": [
+          "forsker",
+          "postdoktor",
+          "universitetslektor",
+          "førsteamanuensis"
+        ],
+        "nn": [
+          "forskar",
+          "postdoktor",
+          "universitetslektor",
+          "førsteamanuensis"
+        ]
+      },
+      "verify": "Retain career signals and distinguish current calls from appointments, expired calls and project history."
+    }
+  }
+}

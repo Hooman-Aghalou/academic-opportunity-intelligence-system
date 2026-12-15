@@ -1,0 +1,206 @@
+{
+  "schema": "aois-sources/1",
+  "version": "1.0.0",
+  "basis": "AOIS Plan 2.1 §6 and PROJECT_CHARTER",
+  "policy": {
+    "incremental_spend_usd": 0,
+    "live": false,
+    "unknown_cost": "block",
+    "access_checks": [
+      "permitted method and authorization",
+      "robots and terms",
+      "licence, retention and attribution",
+      "free allowance and reset time",
+      "shared requests, credits, host limits, retries and elapsed time"
+    ]
+  },
+  "providers": {
+    "native": {
+      "readiness": [
+        "search-fetch"
+      ],
+      "mode": "primary",
+      "verified_at": null
+    },
+    "openalex": {
+      "readiness": [
+        "openalex",
+        "openalex-auth"
+      ],
+      "mode": "primary",
+      "verified_at": null
+    },
+    "firecrawl": {
+      "readiness": [
+        "firecrawl-allowance",
+        "firecrawl"
+      ],
+      "mode": "primary",
+      "verified_at": null
+    },
+    "apify": {
+      "readiness": [
+        "apify-metadata"
+      ],
+      "mode": "audited_gap_only",
+      "verified_at": null
+    }
+  },
+  "families": {
+    "structure": {
+      "authority": "issuer",
+      "channels": [
+        "map"
+      ],
+      "use": "Map faculties, schools, centres, joint units and affiliates.",
+      "limit": "Sitemaps and ROR provide starting points only.",
+      "traversal": "Parent and child pages, renamed units, off-domain branches"
+    },
+    "directory": {
+      "authority": "issuer",
+      "channels": [
+        "people"
+      ],
+      "use": "Check current unit rosters and profiles.",
+      "limit": "Affiliation alone cannot establish supervision or openings.",
+      "traversal": "Alphabetical tabs, role filters, pages and hidden results"
+    },
+    "lab": {
+      "authority": "issuer",
+      "channels": [
+        "people",
+        "projects"
+      ],
+      "use": "Inspect teams, projects and explicit recruitment statements.",
+      "limit": "Confirm host ownership and date before attribution.",
+      "traversal": "Group sites, team tabs, partner sites, attachments"
+    },
+    "cris": {
+      "authority": "institutional",
+      "channels": [
+        "people",
+        "outputs",
+        "projects",
+        "history"
+      ],
+      "use": "Find institutional research links and former affiliations.",
+      "limit": "Check portal scope, attribution and update date.",
+      "traversal": "Organisation tree, person and output pages, filters and cursors"
+    },
+    "repository": {
+      "authority": "institutional",
+      "channels": [
+        "people",
+        "outputs",
+        "history"
+      ],
+      "use": "Recover theses, supervisors, authors and historic programmes.",
+      "limit": "Deposits can lag and historical roles can change.",
+      "traversal": "Communities, years, item pages, embargoes and files"
+    },
+    "scholarly": {
+      "authority": "scholarly",
+      "channels": [
+        "people",
+        "outputs",
+        "history"
+      ],
+      "use": "Identify authors through work-level affiliations, text and topics.",
+      "limit": "Resolve identity and current role separately.",
+      "traversal": "Institution, alternate names, topic and text passes, cursor and missing years"
+    },
+    "employment": {
+      "authority": "issuer",
+      "channels": [
+        "jobs",
+        "history"
+      ],
+      "use": "Inspect the employer's current and expired vacancy pages.",
+      "limit": "Require actual call text, dates, attachments and status.",
+      "traversal": "Categories, archived postings, pagination, application links"
+    },
+    "delegated_hr": {
+      "authority": "delegated",
+      "channels": [
+        "jobs",
+        "history"
+      ],
+      "use": "Follow the employer's verified recruiting-system link.",
+      "limit": "An unverified host or index entry remains a lead.",
+      "traversal": "All result pages, filters, call identifiers, files and redirects"
+    },
+    "degree": {
+      "authority": "issuer",
+      "channels": [
+        "degrees",
+        "funding"
+      ],
+      "use": "Check degree rules, programmes, intake cycles and application paths.",
+      "limit": "Admission, employment and financial support are separate decisions.",
+      "traversal": "Schools, tracks, admission rounds, regulations and attachments"
+    },
+    "funding": {
+      "authority": "issuer",
+      "channels": [
+        "funding",
+        "history"
+      ],
+      "use": "Inspect funding terms, fees, waivers and prior awards.",
+      "limit": "Verify recipient, period, amount and conditions per call.",
+      "traversal": "Funder calls, eligibility pages, deadlines, decision and award pages"
+    },
+    "grant": {
+      "authority": "funder",
+      "channels": [
+        "projects",
+        "people",
+        "history"
+      ],
+      "use": "Identify investigators, awards, partners and dates.",
+      "limit": "A project does not establish a vacancy or remaining funds.",
+      "traversal": "Year filters, project status, missing periods, pages and identifiers"
+    },
+    "news": {
+      "authority": "issuer",
+      "channels": [
+        "people",
+        "history",
+        "projects"
+      ],
+      "use": "Record appointments, partnerships and previous activity.",
+      "limit": "Check effective dates and current information separately.",
+      "traversal": "News archives, tags, dates and links to original issuers"
+    },
+    "archive": {
+      "authority": "historical",
+      "channels": [
+        "history"
+      ],
+      "use": "Recover a specific disappeared call or programme page.",
+      "limit": "Never infer current availability from archived material.",
+      "traversal": "Known URLs only, original dates, captures and unavailable snapshots"
+    },
+    "mirror": {
+      "authority": "mirror",
+      "channels": [
+        "jobs",
+        "funding",
+        "history"
+      ],
+      "use": "Retain syndicated leads and locate the original issuer.",
+      "limit": "Copies are not independent evidence.",
+      "traversal": "Result pages, issuer links, duplicate identifiers and expiry"
+    },
+    "mobility": {
+      "authority": "issuer",
+      "channels": [
+        "degrees",
+        "jobs",
+        "funding"
+      ],
+      "use": "Inspect visitor, trainee, exchange and host arrangements.",
+      "limit": "A host or partnership alone does not establish eligibility.",
+      "traversal": "Partner lists, nomination windows, agreements and files"
+    }
+  }
+}
