@@ -73,12 +73,15 @@ def writer(folder):
         yield
 
 
-def publish(folder, revision):
+def publish(folder, revision, transfer=None):
     target = inside(folder, "manifest.json")
     with tempfile.NamedTemporaryFile(dir=folder, delete=False) as stream:
         temp = Path(stream.name)
         try:
-            stream.write(encode({"revision": revision}).encode())
+            data = {"revision": revision}
+            if transfer is not None:
+                data["transfer"] = transfer
+            stream.write(encode(data).encode())
             stream.flush()
             os.fsync(stream.fileno())
         except BaseException:
@@ -118,19 +121,39 @@ class Store:
         if os.name == "posix" and self.root.stat().st_mode & 0o077:
             raise StorageError("Use an owner-only private directory.")
 
+    def endpoint(self):
+        path = inside(self.root, ".aois-endpoint")
+        if not path.exists():
+            try:
+                create(path, uuid.uuid4().hex)
+                sync_dir(self.root)
+            except FileExistsError:
+                pass
+        return checked(path.read_text(encoding="ascii"))
+
     def folder(self, key):
         return inside(self.root, checked(key))
 
-    def head(self, key):
+    def manifest(self, key):
         manifest = inside(self.folder(key), "manifest.json")
         if not manifest.exists():
             if any(manifest.parent.glob("*.json")):
                 raise StorageError("Missing manifest. Recover to an empty private root.")
-            return "new"
+            return "new", None
         data = load(manifest)
         if not isinstance(data, dict) or not valid_hash(data.get("revision")):
             raise StorageError("Invalid manifest. Recover to an empty private root.")
-        return data["revision"]
+        transfer = data.get("transfer")
+        if "transfer" in data:
+            if __package__:
+                from .handoff import check_transfer
+            else:
+                from handoff import check_transfer
+            check_transfer(transfer)
+        return data["revision"], transfer
+
+    def head(self, key):
+        return self.manifest(key)[0]
 
     def read(self, key, revision=None):
         revision = self.head(key) if revision is None else revision
@@ -144,7 +167,10 @@ class Store:
         folder.mkdir(mode=0o700, exist_ok=True)
         sync_dir(self.root)
         with writer(folder):
-            if self.head(key) != expected:
+            current, transfer = self.manifest(key)
+            if transfer and transfer["owner"] != self.endpoint():
+                raise StorageError("Frozen after handoff. Accept a verified return first.")
+            if current != expected:
                 raise StorageError("Stale revision. Read the current manifest before retrying.")
             previous = None if expected == "new" else self.read(key, expected)
             if recovered and previous and recovered["profile"] != previous["profile"]:
@@ -167,7 +193,7 @@ class Store:
             create(inside(folder, revision + ".json"), content)
             sync_dir(folder)
             self.read(key, revision)
-            publish(folder, revision)
+            publish(folder, revision, transfer)
             return revision
 
     def backup(self, key, revision, destination):

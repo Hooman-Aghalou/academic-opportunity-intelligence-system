@@ -49,7 +49,7 @@ Local skills need a connected computer. For cloud-only work, provide the same fi
 | applications | Finding-specific CV versions, messages and application progress |
 | watch | Reserved for explicitly authorized future runs, initially empty |
 
-Use a single publisher and unique immutable revision names. Record the accepted revision, writer generation, hashes, workflow SHA, profile version, gaps and next steps in a private manifest when the storage protocol lands. Use the [local checkpoint store](private-storage.md) on one machine. Until I10, manually verify each cross-device handoff with the owner. Never choose by filename or modification time alone. If both machines read r12 and A publishes r13, B must reconcile its proposal against r13 before publishing. Preserve the previous good version when a transfer fails.
+Use a single publisher and unique immutable revision names. Record the accepted revision, writer generation, hashes, workflow SHA, profile version, gaps and next steps in a private manifest when the storage protocol lands. Use the [local checkpoint store](private-storage.md) on one machine. Follow the [I10 handoff protocol](handoff.md) with the owner for each change of writer. Never choose by filename or modification time alone. If both machines read r12 and A publishes r13, B must reconcile its proposal against r13 before publishing. Preserve the previous good version when a transfer fails.
 
 ## Reading and generating the panel
 

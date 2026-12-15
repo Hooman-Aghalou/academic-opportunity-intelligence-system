@@ -29,3 +29,10 @@ i01-*/
 **/writer.lock
 **/manifest.json
 *.aois-backup.json
+*.aois-bundle.json
+*.aois-release.json
+.aois-endpoint
+*.artifact
+*.release
+*.aois-interests.json
+*.aois-expansion.json

@@ -1,0 +1,2164 @@
+{
+  "schema": "aois-field/1",
+  "id": "technical",
+  "version": "1.0.0",
+  "source": "AOIS Plan 2.1 §4 and PROJECT_CHARTER, project-authored search suggestions",
+  "concepts": {
+    "ai": {
+      "label": "artificial intelligence",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "AI": "artificial intelligence"
+      },
+      "translations": {
+        "de": [
+          "Künstliche Intelligenz",
+          "Kuenstliche Intelligenz"
+        ],
+        "sv": [
+          "artificiell intelligens"
+        ],
+        "nb": [
+          "kunstig intelligens"
+        ],
+        "nn": [
+          "kunstig intelligens"
+        ],
+        "da": [
+          "kunstig intelligens"
+        ],
+        "fr": [
+          "intelligence artificielle"
+        ],
+        "fa": [
+          "هوش مصنوعی"
+        ]
+      },
+      "locations": [
+        "computer science",
+        "cognitive science",
+        "electrical engineering"
+      ],
+      "relations": {
+        "related": [
+          "data",
+          "science_ai"
+        ],
+        "application": [
+          "geoai",
+          "robotics",
+          "urban"
+        ]
+      },
+      "phrases": [
+        "machine intelligence",
+        "intelligent systems",
+        "knowledge representation",
+        "automated reasoning"
+      ]
+    },
+    "ml": {
+      "label": "machine learning",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "ML": "machine learning"
+      },
+      "translations": {
+        "de": [
+          "maschinelles Lernen"
+        ],
+        "sv": [
+          "maskininlärning"
+        ],
+        "nb": [
+          "maskinlæring"
+        ],
+        "nn": [
+          "maskinlæring"
+        ],
+        "da": [
+          "maskinlæring"
+        ],
+        "fr": [
+          "apprentissage automatique"
+        ],
+        "fa": [
+          "یادگیری ماشین"
+        ]
+      },
+      "locations": [
+        "statistics",
+        "mathematics",
+        "informatics"
+      ],
+      "relations": {
+        "broader": [
+          "ai"
+        ],
+        "related": [
+          "statistics",
+          "data"
+        ],
+        "method": [
+          "graphs",
+          "trustworthy",
+          "scientific"
+        ]
+      },
+      "phrases": [
+        "statistical learning",
+        "pattern recognition",
+        "learning theory",
+        "transfer learning",
+        "domain adaptation",
+        "domain generalisation",
+        "domain generalization",
+        "active learning",
+        "continual learning",
+        "few-shot learning",
+        "self-supervised learning",
+        "semi-supervised learning",
+        "weakly supervised learning",
+        "representation learning",
+        "online learning"
+      ]
+    },
+    "deep": {
+      "label": "deep learning",
+      "facet": "method",
+      "aliases": [],
+      "acronyms": {
+        "DL": "deep learning",
+        "CNN": "convolutional neural networks"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ml"
+        ],
+        "related": [
+          "vision",
+          "multimodal",
+          "llm"
+        ],
+        "application": [
+          "geoai"
+        ]
+      },
+      "phrases": [
+        "deep neural networks",
+        "convolutional neural networks",
+        "transformers",
+        "attention mechanisms",
+        "neural networks",
+        "generative models",
+        "diffusion models",
+        "foundation models",
+        "contrastive learning"
+      ]
+    },
+    "trustworthy": {
+      "label": "trustworthy machine learning",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "XAI": "explainable artificial intelligence"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ml"
+        ],
+        "related": [
+          "evaluation"
+        ]
+      },
+      "phrases": [
+        "explainable artificial intelligence",
+        "interpretability",
+        "model calibration",
+        "uncertainty quantification",
+        "robust learning",
+        "responsible AI"
+      ]
+    },
+    "scientific": {
+      "label": "scientific machine learning",
+      "facet": "method",
+      "aliases": [],
+      "acronyms": {
+        "SciML": "scientific machine learning",
+        "PINN": "physics-informed neural networks"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ml"
+        ],
+        "application": [
+          "climate",
+          "water"
+        ]
+      },
+      "phrases": [
+        "physics-informed machine learning",
+        "physics-informed neural networks",
+        "neural operators",
+        "inverse problems",
+        "computational science"
+      ]
+    },
+    "graphs": {
+      "label": "graph machine learning",
+      "facet": "method",
+      "aliases": [],
+      "acronyms": {
+        "GNN": "graph neural networks"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ml"
+        ],
+        "related": [
+          "spatial",
+          "knowledge"
+        ]
+      },
+      "phrases": [
+        "graph neural networks",
+        "geometric deep learning",
+        "graph representation learning",
+        "geometric machine learning"
+      ]
+    },
+    "data": {
+      "label": "data science",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "statistics",
+          "ml",
+          "spatial"
+        ]
+      },
+      "phrases": [
+        "data mining",
+        "data analytics",
+        "big data analytics"
+      ]
+    },
+    "statistics": {
+      "label": "statistical modelling",
+      "facet": "topic",
+      "aliases": [
+        "statistical modeling"
+      ],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "spatial",
+          "temporal"
+        ]
+      },
+      "phrases": [
+        "Bayesian inference",
+        "probabilistic modelling",
+        "time series analysis"
+      ]
+    },
+    "science_ai": {
+      "label": "decision support systems",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "DSS": "decision support systems"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ai"
+        ],
+        "related": [
+          "agents",
+          "spatial"
+        ]
+      },
+      "phrases": [
+        "decision intelligence",
+        "decision-making under uncertainty",
+        "knowledge-based systems"
+      ]
+    },
+    "vision": {
+      "label": "computer vision",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "CV": "computer vision"
+      },
+      "translations": {
+        "de": [
+          "maschinelles Sehen",
+          "Bildverstehen"
+        ],
+        "sv": [
+          "datorseende"
+        ],
+        "nb": [
+          "maskinsyn"
+        ],
+        "nn": [
+          "maskinsyn"
+        ],
+        "da": [
+          "computersyn"
+        ],
+        "fr": [
+          "vision par ordinateur"
+        ],
+        "fa": [
+          "بینایی ماشین",
+          "بینایی کامپیوتر"
+        ]
+      },
+      "locations": [
+        "signal processing",
+        "computer engineering",
+        "physics",
+        "optics"
+      ],
+      "relations": {
+        "broader": [
+          "ai"
+        ],
+        "related": [
+          "imaging",
+          "geometry",
+          "robotics",
+          "multimodal",
+          "photo"
+        ],
+        "method": [
+          "deep",
+          "ml"
+        ],
+        "modality": [
+          "eo",
+          "lidar"
+        ],
+        "application": [
+          "medical",
+          "heritage"
+        ]
+      },
+      "phrases": [
+        "machine vision",
+        "visual recognition",
+        "scene understanding",
+        "image understanding",
+        "video analysis",
+        "object detection",
+        "image segmentation",
+        "semantic segmentation",
+        "instance segmentation",
+        "visual tracking",
+        "visual perception",
+        "visual computing",
+        "pattern analysis",
+        "computer aided vision"
+      ]
+    },
+    "imaging": {
+      "label": "image analysis",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {
+        "de": [
+          "Bildanalyse"
+        ],
+        "sv": [
+          "bildanalys"
+        ],
+        "nb": [
+          "bildeanalyse"
+        ],
+        "nn": [
+          "biletanalyse"
+        ],
+        "da": [
+          "billedanalyse"
+        ],
+        "fr": [
+          "analyse d’images"
+        ],
+        "fa": [
+          "تحلیل تصویر"
+        ]
+      },
+      "locations": [
+        "biomedical engineering",
+        "radiology",
+        "medical physics"
+      ],
+      "relations": {
+        "related": [
+          "vision",
+          "medical",
+          "geometry"
+        ],
+        "modality": [
+          "thermal",
+          "spectral",
+          "radar"
+        ]
+      },
+      "phrases": [
+        "image processing",
+        "computational imaging",
+        "digital image processing",
+        "image classification",
+        "image registration",
+        "image matching",
+        "image restoration",
+        "signal processing",
+        "acoustic imaging",
+        "signal and image processing"
+      ]
+    },
+    "medical": {
+      "label": "medical imaging",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [
+        "medicine",
+        "health sciences"
+      ],
+      "relations": {
+        "related": [
+          "vision",
+          "imaging"
+        ]
+      },
+      "phrases": [
+        "biomedical image analysis",
+        "biomedical imaging",
+        "computer-assisted diagnosis",
+        "microscopy",
+        "radiomics"
+      ]
+    },
+    "nlp": {
+      "label": "natural language processing",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "NLP": "natural language processing"
+      },
+      "translations": {},
+      "locations": [
+        "linguistics",
+        "information science"
+      ],
+      "relations": {
+        "broader": [
+          "ai"
+        ],
+        "related": [
+          "llm",
+          "retrieval"
+        ]
+      },
+      "phrases": [
+        "language technologies",
+        "computational linguistics",
+        "language understanding",
+        "text mining",
+        "information extraction"
+      ]
+    },
+    "llm": {
+      "label": "large language models",
+      "facet": "topic",
+      "aliases": [
+        "large language model"
+      ],
+      "acronyms": {
+        "LLM": "large language models",
+        "LLMs": "large language models"
+      },
+      "translations": {
+        "de": [
+          "große Sprachmodelle"
+        ],
+        "sv": [
+          "stora språkmodeller"
+        ],
+        "nb": [
+          "store språkmodeller"
+        ],
+        "nn": [
+          "store språkmodellar"
+        ],
+        "da": [
+          "store sprogmodeller"
+        ],
+        "fr": [
+          "grands modèles de langage"
+        ],
+        "fa": [
+          "مدل‌های زبانی بزرگ"
+        ]
+      },
+      "locations": [],
+      "relations": {
+        "broader": [
+          "nlp"
+        ],
+        "related": [
+          "deep",
+          "agents",
+          "retrieval",
+          "multimodal",
+          "evaluation",
+          "rag",
+          "tools",
+          "planning",
+          "embodied"
+        ]
+      },
+      "phrases": [
+        "language modelling",
+        "language modeling",
+        "instruction tuning",
+        "prompt engineering",
+        "generative AI",
+        "LLM reasoning",
+        "language model alignment"
+      ]
+    },
+    "agents": {
+      "label": "AI agents",
+      "facet": "topic",
+      "aliases": [
+        "artificial intelligence agents"
+      ],
+      "acronyms": {
+        "MAS": "multi-agent systems"
+      },
+      "translations": {
+        "de": [
+          "intelligente Agenten"
+        ],
+        "sv": [
+          "intelligenta agenter"
+        ],
+        "nb": [
+          "intelligente agenter"
+        ],
+        "nn": [
+          "intelligente agentar"
+        ],
+        "da": [
+          "intelligente agenter"
+        ],
+        "fr": [
+          "agents intelligents"
+        ],
+        "fa": [
+          "عامل‌های هوشمند"
+        ]
+      },
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ai"
+        ],
+        "related": [
+          "llm",
+          "embodied",
+          "science_ai",
+          "rag",
+          "retrieval",
+          "multimodal"
+        ],
+        "method": [
+          "tools",
+          "planning",
+          "evaluation"
+        ]
+      },
+      "phrases": [
+        "intelligent agents",
+        "agentic AI",
+        "autonomous agents",
+        "language agents",
+        "multi-agent systems",
+        "LLM agents",
+        "agentic workflows",
+        "multiagent systems",
+        "software agents",
+        "agents",
+        "agent-based systems",
+        "agentic systems",
+        "LLM-based agents",
+        "agent orchestration"
+      ]
+    },
+    "tools": {
+      "label": "tool use",
+      "facet": "method",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "agents",
+          "llm"
+        ]
+      },
+      "phrases": [
+        "function calling",
+        "tool-using language models",
+        "tool learning",
+        "agent tool use",
+        "API calling",
+        "computer use",
+        "tool invocation",
+        "tool-augmented language models"
+      ]
+    },
+    "planning": {
+      "label": "automated planning",
+      "facet": "method",
+      "aliases": [],
+      "acronyms": {
+        "RL": "reinforcement learning"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ai"
+        ],
+        "related": [
+          "agents",
+          "robotics"
+        ]
+      },
+      "phrases": [
+        "task planning",
+        "planning and reasoning",
+        "sequential decision making",
+        "reinforcement learning",
+        "multi-agent reinforcement learning"
+      ]
+    },
+    "retrieval": {
+      "label": "information retrieval",
+      "facet": "method",
+      "aliases": [],
+      "acronyms": {
+        "IR": "information retrieval",
+        "QA": "question answering"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "llm",
+          "knowledge",
+          "nlp"
+        ]
+      },
+      "phrases": [
+        "document retrieval",
+        "question answering",
+        "search systems",
+        "grounded generation",
+        "knowledge-intensive NLP"
+      ]
+    },
+    "rag": {
+      "label": "retrieval-augmented generation",
+      "facet": "method",
+      "aliases": [
+        "retrieval augmented generation"
+      ],
+      "acronyms": {
+        "RAG": "retrieval-augmented generation"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "retrieval"
+        ],
+        "related": [
+          "llm",
+          "agents",
+          "evaluation"
+        ]
+      },
+      "phrases": [
+        "grounded language models",
+        "agentic retrieval",
+        "retrieval-enhanced generation"
+      ]
+    },
+    "evaluation": {
+      "label": "AI evaluation",
+      "facet": "method",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "llm",
+          "agents",
+          "trustworthy"
+        ]
+      },
+      "phrases": [
+        "model evaluation",
+        "agent evaluation",
+        "LLM evaluation",
+        "benchmarking language models",
+        "hallucination detection",
+        "factuality assessment",
+        "agent benchmarks",
+        "language model verification"
+      ]
+    },
+    "multimodal": {
+      "label": "multimodal learning",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "VLM": "vision-language model",
+        "VLMs": "vision-language models",
+        "VQA": "visual question answering",
+        "MLLM": "multimodal large language model"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ai"
+        ],
+        "related": [
+          "vision",
+          "llm",
+          "embodied"
+        ]
+      },
+      "phrases": [
+        "vision-language models",
+        "vision language models",
+        "multimodal foundation models",
+        "multimodal reasoning",
+        "visual grounding",
+        "grounded reasoning",
+        "visual question answering",
+        "multimodal large language models",
+        "vision-language model",
+        "multimodal large language model"
+      ]
+    },
+    "embodied": {
+      "label": "embodied AI",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "VLA": "vision-language-action models"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ai"
+        ],
+        "related": [
+          "robotics",
+          "agents",
+          "vision"
+        ]
+      },
+      "phrases": [
+        "embodied intelligence",
+        "embodied agents",
+        "vision-language-action models",
+        "robot learning"
+      ]
+    },
+    "knowledge": {
+      "label": "knowledge graphs",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "KG": "knowledge graphs"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "ai"
+        ],
+        "related": [
+          "spatial",
+          "retrieval"
+        ]
+      },
+      "phrases": [
+        "knowledge representation and reasoning",
+        "geospatial knowledge graphs",
+        "linked data",
+        "geospatial question answering",
+        "spatial knowledge representation"
+      ]
+    },
+    "geoai": {
+      "label": "geospatial artificial intelligence",
+      "facet": "topic",
+      "aliases": [
+        "geographic artificial intelligence"
+      ],
+      "acronyms": {
+        "GeoAI": "geospatial artificial intelligence"
+      },
+      "translations": {},
+      "locations": [
+        "geography",
+        "geosciences",
+        "geoinformation science"
+      ],
+      "relations": {
+        "broader": [
+          "ai",
+          "spatial"
+        ],
+        "related": [
+          "gis",
+          "eo",
+          "vision",
+          "knowledge"
+        ],
+        "method": [
+          "ml",
+          "deep"
+        ],
+        "application": [
+          "urban",
+          "environment"
+        ]
+      },
+      "phrases": [
+        "spatial artificial intelligence",
+        "geospatial machine learning",
+        "spatial machine learning",
+        "geospatial deep learning",
+        "geospatial foundation models",
+        "Earth observation foundation models",
+        "spatial AI",
+        "geospatial AI",
+        "spatial intelligence"
+      ]
+    },
+    "gis": {
+      "label": "geographic information science",
+      "facet": "topic",
+      "aliases": [
+        "geographical information science"
+      ],
+      "acronyms": {
+        "GIS": "geographic information systems",
+        "GIScience": "geographic information science",
+        "GISc": "geographic information science"
+      },
+      "translations": {
+        "de": [
+          "Geoinformatik"
+        ],
+        "sv": [
+          "geoinformatik"
+        ],
+        "nb": [
+          "geoinformatikk"
+        ],
+        "nn": [
+          "geoinformatikk"
+        ],
+        "da": [
+          "geoinformatik"
+        ],
+        "fr": [
+          "systèmes d’information géographique"
+        ],
+        "fa": [
+          "سامانه اطلاعات جغرافیایی"
+        ]
+      },
+      "locations": [
+        "geography",
+        "spatial planning",
+        "land administration"
+      ],
+      "relations": {
+        "related": [
+          "geomatics",
+          "spatial",
+          "geoai",
+          "mapping"
+        ]
+      },
+      "phrases": [
+        "geographic information systems",
+        "geographical information systems",
+        "geoinformatics",
+        "geoinformation science",
+        "geoinformation systems",
+        "geospatial information science",
+        "spatial information science"
+      ]
+    },
+    "spatial": {
+      "label": "spatial data science",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "gis",
+          "temporal",
+          "statistics",
+          "data",
+          "knowledge"
+        ],
+        "application": [
+          "mobility",
+          "environment",
+          "urban"
+        ]
+      },
+      "phrases": [
+        "geospatial data science",
+        "spatial analysis",
+        "spatial analytics",
+        "geospatial analytics",
+        "spatial statistics",
+        "geostatistics",
+        "spatial computing",
+        "spatial reasoning",
+        "location intelligence",
+        "spatial econometrics",
+        "spatial graphs"
+      ]
+    },
+    "temporal": {
+      "label": "spatiotemporal modelling",
+      "facet": "topic",
+      "aliases": [
+        "spatio-temporal modelling",
+        "spatiotemporal modeling"
+      ],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "spatial",
+          "mobility"
+        ]
+      },
+      "phrases": [
+        "space-time analysis",
+        "trajectory analysis",
+        "movement analytics",
+        "trajectory mining",
+        "spatiotemporal forecasting"
+      ]
+    },
+    "geomatics": {
+      "label": "geomatics",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [
+        "civil engineering",
+        "surveying",
+        "geodetic engineering"
+      ],
+      "relations": {
+        "related": [
+          "gis",
+          "geodesy",
+          "photo",
+          "mapping",
+          "eo"
+        ]
+      },
+      "phrases": [
+        "geomatics engineering",
+        "geospatial engineering",
+        "geoinformation engineering",
+        "geospatial science",
+        "land surveying"
+      ]
+    },
+    "eo": {
+      "label": "remote sensing",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "EO": "Earth observation",
+        "RS": "remote sensing"
+      },
+      "translations": {
+        "de": [
+          "Fernerkundung"
+        ],
+        "sv": [
+          "fjärranalys"
+        ],
+        "nb": [
+          "fjernmåling"
+        ],
+        "nn": [
+          "fjernmåling"
+        ],
+        "da": [
+          "telemåling",
+          "fjernmåling"
+        ],
+        "fr": [
+          "télédétection"
+        ],
+        "fa": [
+          "سنجش از دور"
+        ]
+      },
+      "locations": [
+        "earth sciences",
+        "geography",
+        "natural resources",
+        "physics",
+        "aerospace engineering"
+      ],
+      "relations": {
+        "related": [
+          "geoai",
+          "imaging",
+          "mapping",
+          "platforms",
+          "sar",
+          "insar",
+          "photo",
+          "spatial"
+        ],
+        "method": [
+          "vision",
+          "fusion"
+        ],
+        "modality": [
+          "spectral",
+          "thermal",
+          "radar",
+          "lidar"
+        ],
+        "application": [
+          "environment",
+          "climate",
+          "water",
+          "agriculture",
+          "forest",
+          "hazards",
+          "marine",
+          "urban"
+        ]
+      },
+      "phrases": [
+        "Earth observation",
+        "earth observation science",
+        "satellite imagery",
+        "satellite image analysis",
+        "aerial imagery",
+        "optical remote sensing",
+        "environmental sensing",
+        "land cover mapping",
+        "change detection",
+        "EO data cubes",
+        "cloud-native Earth observation",
+        "satellite remote sensing"
+      ]
+    },
+    "spectral": {
+      "label": "hyperspectral imaging",
+      "facet": "modality",
+      "aliases": [],
+      "acronyms": {
+        "HSI": "hyperspectral imaging",
+        "MSI": "multispectral imaging"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "eo"
+        ],
+        "related": [
+          "imaging"
+        ]
+      },
+      "phrases": [
+        "hyperspectral remote sensing",
+        "hyperspectral imagery",
+        "multispectral imaging",
+        "multispectral imagery",
+        "multispectral remote sensing",
+        "imaging spectroscopy",
+        "spectral unmixing",
+        "spectroscopy"
+      ]
+    },
+    "thermal": {
+      "label": "thermal imaging",
+      "facet": "modality",
+      "aliases": [],
+      "acronyms": {
+        "TIR": "thermal infrared imaging",
+        "LST": "land surface temperature"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "eo"
+        ],
+        "related": [
+          "imaging"
+        ]
+      },
+      "phrases": [
+        "thermal infrared remote sensing",
+        "thermal imagery",
+        "infrared imaging",
+        "land surface temperature",
+        "thermal remote sensing",
+        "thermal infrared imaging"
+      ]
+    },
+    "radar": {
+      "label": "radar remote sensing",
+      "facet": "modality",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "eo"
+        ],
+        "related": [
+          "sar",
+          "fusion"
+        ]
+      },
+      "phrases": [
+        "microwave remote sensing",
+        "radar imaging",
+        "radar signal processing"
+      ]
+    },
+    "sar": {
+      "label": "synthetic aperture radar",
+      "facet": "modality",
+      "aliases": [
+        "synthetic-aperture radar"
+      ],
+      "acronyms": {
+        "SAR": "synthetic aperture radar",
+        "PolSAR": "polarimetric synthetic aperture radar"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "radar"
+        ],
+        "related": [
+          "insar",
+          "eo"
+        ]
+      },
+      "phrases": [
+        "polarimetric SAR",
+        "SAR imagery",
+        "SAR polarimetry",
+        "polarimetric synthetic aperture radar"
+      ]
+    },
+    "insar": {
+      "label": "interferometric synthetic aperture radar",
+      "facet": "modality",
+      "aliases": [],
+      "acronyms": {
+        "InSAR": "interferometric synthetic aperture radar",
+        "DInSAR": "differential radar interferometry",
+        "PSInSAR": "persistent scatterer interferometry"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "sar"
+        ],
+        "related": [
+          "geodesy",
+          "hazards"
+        ]
+      },
+      "phrases": [
+        "radar interferometry",
+        "SAR interferometry",
+        "differential interferometry",
+        "persistent scatterer interferometry",
+        "surface deformation monitoring",
+        "differential radar interferometry"
+      ]
+    },
+    "lidar": {
+      "label": "light detection and ranging",
+      "facet": "modality",
+      "aliases": [],
+      "acronyms": {
+        "LiDAR": "light detection and ranging",
+        "ALS": "airborne laser scanning",
+        "TLS": "terrestrial laser scanning",
+        "MLS": "mobile laser scanning"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "eo"
+        ],
+        "related": [
+          "points",
+          "mapping",
+          "photo",
+          "robotics"
+        ]
+      },
+      "phrases": [
+        "laser scanning",
+        "airborne laser scanning",
+        "terrestrial laser scanning",
+        "mobile laser scanning",
+        "laser altimetry",
+        "full waveform lidar",
+        "lidar mapping",
+        "light detection and ranging systems"
+      ]
+    },
+    "points": {
+      "label": "point clouds",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "geometry",
+          "lidar",
+          "vision"
+        ],
+        "application": [
+          "infrastructure",
+          "twins"
+        ]
+      },
+      "phrases": [
+        "point cloud processing",
+        "point cloud analysis",
+        "3D point clouds",
+        "point cloud segmentation",
+        "point cloud registration",
+        "3D scene understanding"
+      ]
+    },
+    "fusion": {
+      "label": "sensor fusion",
+      "facet": "method",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "eo",
+          "robotics",
+          "navigation"
+        ]
+      },
+      "phrases": [
+        "multi-sensor fusion",
+        "multisensor data fusion",
+        "image fusion",
+        "data assimilation",
+        "multimodal data fusion"
+      ]
+    },
+    "geometry": {
+      "label": "3D reconstruction",
+      "facet": "method",
+      "aliases": [
+        "three-dimensional reconstruction"
+      ],
+      "acronyms": {
+        "NeRF": "neural radiance field",
+        "NeRFs": "neural radiance fields",
+        "MVS": "multi-view stereo",
+        "3DGS": "3D Gaussian splatting"
+      },
+      "translations": {},
+      "locations": [
+        "computer graphics",
+        "architecture",
+        "civil engineering"
+      ],
+      "relations": {
+        "broader": [
+          "vision"
+        ],
+        "related": [
+          "points",
+          "photo",
+          "sfm",
+          "slam"
+        ]
+      },
+      "phrases": [
+        "3D geometry",
+        "3D computer vision",
+        "geometric computer vision",
+        "multi-view geometry",
+        "multiview stereo",
+        "stereo vision",
+        "depth estimation",
+        "neural rendering",
+        "neural radiance fields",
+        "Gaussian splatting",
+        "implicit representations",
+        "surface reconstruction",
+        "implicit neural representations",
+        "multi-view stereo",
+        "neural radiance field",
+        "3D Gaussian splatting"
+      ]
+    },
+    "photo": {
+      "label": "photogrammetry",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {
+        "de": [
+          "Photogrammetrie"
+        ],
+        "sv": [
+          "fotogrammetri"
+        ],
+        "nb": [
+          "fotogrammetri"
+        ],
+        "nn": [
+          "fotogrammetri"
+        ],
+        "da": [
+          "fotogrammetri"
+        ],
+        "fr": [
+          "photogrammétrie"
+        ],
+        "fa": [
+          "فتوگرامتری"
+        ]
+      },
+      "locations": [],
+      "relations": {
+        "broader": [
+          "geomatics"
+        ],
+        "related": [
+          "geometry",
+          "lidar",
+          "mapping",
+          "platforms"
+        ],
+        "method": [
+          "sfm"
+        ],
+        "application": [
+          "heritage",
+          "infrastructure"
+        ]
+      },
+      "phrases": [
+        "digital photogrammetry",
+        "aerial photogrammetry",
+        "UAV photogrammetry",
+        "close-range photogrammetry",
+        "image-based 3D modelling",
+        "orthophotography"
+      ]
+    },
+    "sfm": {
+      "label": "structure from motion",
+      "facet": "method",
+      "aliases": [
+        "structure-from-motion"
+      ],
+      "acronyms": {
+        "SfM": "structure from motion"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "geometry"
+        ],
+        "related": [
+          "photo",
+          "slam"
+        ]
+      },
+      "phrases": [
+        "bundle adjustment",
+        "feature matching",
+        "camera pose estimation"
+      ]
+    },
+    "geodesy": {
+      "label": "geodesy",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {
+        "de": [
+          "Geodäsie"
+        ],
+        "sv": [
+          "geodesi"
+        ],
+        "nb": [
+          "geodesi"
+        ],
+        "nn": [
+          "geodesi"
+        ],
+        "da": [
+          "geodæsi"
+        ],
+        "fr": [
+          "géodésie"
+        ],
+        "fa": [
+          "ژئودزی"
+        ]
+      },
+      "locations": [
+        "geophysics",
+        "measurement science"
+      ],
+      "relations": {
+        "broader": [
+          "geomatics"
+        ],
+        "related": [
+          "gnss",
+          "insar",
+          "mapping"
+        ]
+      },
+      "phrases": [
+        "geodetic science",
+        "physical geodesy",
+        "satellite geodesy",
+        "geodetic surveying",
+        "geodetic deformation monitoring",
+        "reference frames"
+      ]
+    },
+    "gnss": {
+      "label": "global navigation satellite systems",
+      "facet": "modality",
+      "aliases": [
+        "global navigation satellite system"
+      ],
+      "acronyms": {
+        "GNSS": "global navigation satellite systems",
+        "GPS": "global positioning system",
+        "RTK": "real-time kinematic positioning"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "geodesy"
+        ],
+        "related": [
+          "navigation",
+          "fusion"
+        ]
+      },
+      "phrases": [
+        "satellite positioning",
+        "global positioning system",
+        "precise point positioning",
+        "real-time kinematic positioning"
+      ]
+    },
+    "mapping": {
+      "label": "mapping and surveying",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {
+        "DEM": "digital elevation model"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "geomatics"
+        ],
+        "related": [
+          "gis",
+          "photo",
+          "slam"
+        ]
+      },
+      "phrases": [
+        "surveying",
+        "cartography",
+        "digital mapping",
+        "mobile mapping",
+        "topographic mapping",
+        "geovisualization",
+        "terrain modelling",
+        "digital elevation models",
+        "cadastral mapping",
+        "mapping",
+        "geospatial mapping",
+        "digital elevation model"
+      ]
+    },
+    "robotics": {
+      "label": "robotics",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {
+        "de": [
+          "Robotik"
+        ],
+        "sv": [
+          "robotik"
+        ],
+        "nb": [
+          "robotikk"
+        ],
+        "nn": [
+          "robotikk"
+        ],
+        "da": [
+          "robotteknologi"
+        ],
+        "fr": [
+          "robotique"
+        ],
+        "fa": [
+          "رباتیک"
+        ]
+      },
+      "locations": [
+        "control engineering",
+        "mechanical engineering",
+        "mechatronics",
+        "measurement science"
+      ],
+      "relations": {
+        "related": [
+          "vision",
+          "embodied",
+          "planning",
+          "fusion"
+        ],
+        "method": [
+          "slam",
+          "navigation"
+        ],
+        "application": [
+          "vehicles",
+          "platforms"
+        ]
+      },
+      "phrases": [
+        "robotic systems",
+        "robot perception",
+        "robot navigation",
+        "autonomous systems",
+        "autonomy",
+        "autonomous robots",
+        "mobile robotics",
+        "field robotics",
+        "robotics and automation",
+        "robotic perception"
+      ]
+    },
+    "slam": {
+      "label": "simultaneous localization and mapping",
+      "facet": "method",
+      "aliases": [
+        "simultaneous localisation and mapping"
+      ],
+      "acronyms": {
+        "SLAM": "simultaneous localization and mapping",
+        "VIO": "visual-inertial odometry"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "broader": [
+          "robotics"
+        ],
+        "related": [
+          "navigation",
+          "geometry",
+          "sfm"
+        ]
+      },
+      "phrases": [
+        "visual SLAM",
+        "LiDAR SLAM",
+        "visual odometry",
+        "visual-inertial odometry",
+        "visual inertial navigation",
+        "loop closure"
+      ]
+    },
+    "navigation": {
+      "label": "navigation and positioning",
+      "facet": "topic",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "gnss",
+          "robotics",
+          "slam"
+        ]
+      },
+      "phrases": [
+        "localization",
+        "localisation",
+        "indoor positioning",
+        "path planning",
+        "inertial navigation",
+        "position estimation",
+        "visual navigation",
+        "inertial measurement"
+      ]
+    },
+    "platforms": {
+      "label": "satellite and aerial platforms",
+      "facet": "platform",
+      "aliases": [],
+      "acronyms": {
+        "UAV": "unmanned aerial vehicle",
+        "UAS": "unmanned aircraft systems"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "eo",
+          "photo",
+          "robotics"
+        ]
+      },
+      "phrases": [
+        "unmanned aerial vehicles",
+        "uncrewed aerial systems",
+        "drone mapping",
+        "satellite systems",
+        "Earth observation data cubes",
+        "cloud-native Earth observation",
+        "onboard processing",
+        "edge computing",
+        "edge processing",
+        "satellites",
+        "drones",
+        "unmanned aerial vehicle",
+        "unmanned aircraft systems"
+      ]
+    },
+    "vehicles": {
+      "label": "autonomous vehicles",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {
+        "ADAS": "advanced driver assistance systems"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "robotics",
+          "mobility"
+        ]
+      },
+      "phrases": [
+        "self-driving vehicles",
+        "automated driving",
+        "driver assistance systems",
+        "connected vehicles",
+        "advanced driver assistance systems"
+      ]
+    },
+    "environment": {
+      "label": "environmental modelling",
+      "facet": "application",
+      "aliases": [
+        "environmental modeling"
+      ],
+      "acronyms": {},
+      "translations": {},
+      "locations": [
+        "environmental studies",
+        "ecology",
+        "geoscience"
+      ],
+      "relations": {
+        "related": [
+          "eo",
+          "climate",
+          "water",
+          "forest",
+          "agriculture",
+          "hazards",
+          "marine"
+        ]
+      },
+      "phrases": [
+        "environmental monitoring",
+        "environmental science",
+        "ecology",
+        "biodiversity",
+        "computational sustainability",
+        "ecosystem monitoring",
+        "natural resources management"
+      ]
+    },
+    "climate": {
+      "label": "climate modelling",
+      "facet": "application",
+      "aliases": [
+        "climate modeling"
+      ],
+      "acronyms": {},
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "environment",
+          "eo",
+          "scientific"
+        ]
+      },
+      "phrases": [
+        "climate change",
+        "climate science",
+        "meteorology",
+        "atmospheric science",
+        "climate informatics"
+      ]
+    },
+    "water": {
+      "label": "hydrology",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {
+        "de": [
+          "Hydrologie"
+        ],
+        "sv": [
+          "hydrologi"
+        ],
+        "nb": [
+          "hydrologi"
+        ],
+        "nn": [
+          "hydrologi"
+        ],
+        "da": [
+          "hydrologi"
+        ],
+        "fr": [
+          "hydrologie"
+        ],
+        "fa": [
+          "هیدرولوژی"
+        ]
+      },
+      "locations": [
+        "water engineering",
+        "hydraulic engineering"
+      ],
+      "relations": {
+        "related": [
+          "climate",
+          "eo",
+          "hazards"
+        ]
+      },
+      "phrases": [
+        "water resources",
+        "hydrological modelling",
+        "flood mapping",
+        "flood forecasting",
+        "hydroinformatics",
+        "cryosphere",
+        "glaciology"
+      ]
+    },
+    "forest": {
+      "label": "forestry",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {
+        "de": [
+          "Forstwirtschaft"
+        ],
+        "sv": [
+          "skogsbruk"
+        ],
+        "nb": [
+          "skogbruk"
+        ],
+        "nn": [
+          "skogbruk"
+        ],
+        "da": [
+          "skovbrug"
+        ],
+        "fr": [
+          "sylviculture"
+        ],
+        "fa": [
+          "جنگلداری"
+        ]
+      },
+      "locations": [
+        "forest sciences"
+      ],
+      "relations": {
+        "related": [
+          "environment",
+          "lidar",
+          "eo"
+        ]
+      },
+      "phrases": [
+        "forest inventory",
+        "forest monitoring",
+        "forest ecology",
+        "biomass estimation",
+        "vegetation monitoring"
+      ]
+    },
+    "agriculture": {
+      "label": "precision agriculture",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {
+        "de": [
+          "Landwirtschaft"
+        ],
+        "sv": [
+          "jordbruk"
+        ],
+        "nb": [
+          "landbruk"
+        ],
+        "nn": [
+          "landbruk"
+        ],
+        "da": [
+          "landbrug"
+        ],
+        "fr": [
+          "agriculture"
+        ],
+        "fa": [
+          "کشاورزی"
+        ]
+      },
+      "locations": [
+        "agricultural sciences",
+        "biosystems engineering"
+      ],
+      "relations": {
+        "related": [
+          "environment",
+          "spectral",
+          "eo"
+        ]
+      },
+      "phrases": [
+        "agriculture",
+        "crop monitoring",
+        "agricultural remote sensing",
+        "digital agriculture",
+        "agronomy",
+        "soil science"
+      ]
+    },
+    "hazards": {
+      "label": "natural hazards",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [
+        "mining engineering",
+        "geotechnical engineering",
+        "geology",
+        "mining"
+      ],
+      "relations": {
+        "related": [
+          "eo",
+          "insar",
+          "water"
+        ]
+      },
+      "phrases": [
+        "wildfire monitoring",
+        "landslides",
+        "land subsidence",
+        "disaster management",
+        "disaster risk reduction",
+        "geohazards",
+        "earthquake monitoring",
+        "disaster response",
+        "risk mapping"
+      ]
+    },
+    "marine": {
+      "label": "marine science",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [
+        "ocean sciences",
+        "maritime studies"
+      ],
+      "relations": {
+        "related": [
+          "eo",
+          "environment"
+        ]
+      },
+      "phrases": [
+        "oceanography",
+        "ocean remote sensing",
+        "coastal monitoring",
+        "bathymetry",
+        "coastal engineering"
+      ]
+    },
+    "urban": {
+      "label": "urban analytics",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {
+        "de": [
+          "Stadtplanung"
+        ],
+        "sv": [
+          "stadsplanering"
+        ],
+        "nb": [
+          "byplanlegging"
+        ],
+        "nn": [
+          "byplanlegging"
+        ],
+        "da": [
+          "byplanlægning"
+        ],
+        "fr": [
+          "urbanisme"
+        ],
+        "fa": [
+          "برنامه‌ریزی شهری"
+        ]
+      },
+      "locations": [
+        "architecture",
+        "planning",
+        "urban studies"
+      ],
+      "relations": {
+        "related": [
+          "spatial",
+          "mobility",
+          "twins",
+          "infrastructure"
+        ]
+      },
+      "phrases": [
+        "urban computing",
+        "urban planning",
+        "smart cities",
+        "smart city",
+        "urban informatics",
+        "urban modelling",
+        "built environment"
+      ]
+    },
+    "mobility": {
+      "label": "transportation research",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {
+        "ITS": "intelligent transportation systems"
+      },
+      "translations": {},
+      "locations": [
+        "transport engineering",
+        "urban planning"
+      ],
+      "relations": {
+        "related": [
+          "temporal",
+          "urban",
+          "vehicles"
+        ]
+      },
+      "phrases": [
+        "transport",
+        "transportation",
+        "mobility",
+        "human mobility",
+        "transport planning",
+        "intelligent transportation systems",
+        "traffic engineering",
+        "travel behaviour",
+        "travel behavior"
+      ]
+    },
+    "twins": {
+      "label": "digital twins",
+      "facet": "application",
+      "aliases": [
+        "digital twin"
+      ],
+      "acronyms": {
+        "BIM": "building information modelling"
+      },
+      "translations": {},
+      "locations": [],
+      "relations": {
+        "related": [
+          "urban",
+          "infrastructure",
+          "points"
+        ]
+      },
+      "phrases": [
+        "urban digital twins",
+        "city modelling",
+        "3D city models",
+        "building information modelling",
+        "building information modeling"
+      ]
+    },
+    "infrastructure": {
+      "label": "infrastructure monitoring",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [
+        "civil engineering",
+        "construction engineering"
+      ],
+      "relations": {
+        "related": [
+          "twins",
+          "photo",
+          "lidar"
+        ]
+      },
+      "phrases": [
+        "structural health monitoring",
+        "infrastructure inspection",
+        "construction automation",
+        "asset management"
+      ]
+    },
+    "heritage": {
+      "label": "digital heritage",
+      "facet": "application",
+      "aliases": [],
+      "acronyms": {},
+      "translations": {},
+      "locations": [
+        "archaeology",
+        "heritage science"
+      ],
+      "relations": {
+        "related": [
+          "geometry",
+          "photo",
+          "eo"
+        ]
+      },
+      "phrases": [
+        "archaeological mapping",
+        "cultural heritage documentation",
+        "archaeological remote sensing"
+      ]
+    }
+  }
+}

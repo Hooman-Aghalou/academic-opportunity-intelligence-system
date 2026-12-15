@@ -1,0 +1,12 @@
+{
+  "schema": "aois-interests/1",
+  "scope": "Synthetic multi-field research inventory",
+  "include_all": true,
+  "languages": ["en", "de", "fr"],
+  "seeds": [
+    {"term": "CV", "language": "en", "origin": "background", "source": "Fictional methods course, p. 1"},
+    {"term": "LLM agents", "language": "en", "origin": "interest", "source": "Explore agent research independently"},
+    {"term": "télédétection", "language": "fr", "origin": "discovered", "source": "Synthetic department index"},
+    {"term": "estuarine soundscapes", "language": "en", "origin": "discovered", "source": "Synthetic project page"}
+  ]
+}
