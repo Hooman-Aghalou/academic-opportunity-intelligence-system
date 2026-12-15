@@ -34,3 +34,5 @@ i01-*/
 .aois-endpoint
 *.artifact
 *.release
+*.aois-interests.json
+*.aois-expansion.json

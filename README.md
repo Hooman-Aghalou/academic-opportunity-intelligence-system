@@ -2,7 +2,7 @@
 
 **AOIS Plan v2.1 · 14 December 2026 · Manual operation**
 
-AOIS is a portable academic research workbench. A reusable skill guides an investigation, private records preserve evidence across sessions, and a standalone HTML panel shows the portfolio. Codex on two computers, ChatGPT Work and Dot use the same release. The owner chooses when to investigate and what to monitor.
+AOIS is a portable academic research workbench. A reusable skill guides an investigation, private records preserve evidence across sessions, and a standalone HTML panel shows the portfolio. The target clients are Codex on two computers, ChatGPT Work and Dot. Cross-client verification is still in progress. The owner chooses when to investigate and what to monitor.
 
 ## Start here
 
@@ -27,9 +27,13 @@ This saves a new private report with separate entries for both local systems, Ch
 
 Run `python3 scripts/aois.py store init` to initialize an owner-only local directory. Use the [storage guide](docs/runbooks/private-storage.md) for per-machine configuration, saving with revision checks, exporting state and testing recovery. Only use synthetic records during development.
 
-## What to build next
+## Prepare private research terms
 
-[AOIS-I01](docs/tasks/AOIS-I01-tool-readiness.md) supplies the diagnostic and handoff tests. I02 adds [local checkpoints, backups and recovery](docs/runbooks/private-storage.md). I03 adds [research records and offline validation](docs/runbooks/research-records.md) to the checkpoint store. I10 adds [verified private handoff](docs/runbooks/handoff.md) with a frozen sender and explicit receipt. A first bounded investigation and evidence audits follow later. Later, each finding can anchor a new truthful CV and a personalized message for review. Scheduled monitoring is optional and requires a separate instruction.
+Use the [field vocabulary guide](docs/runbooks/field-vocabulary.md) and `python3 scripts/aois.py expand INPUT.json OUTPUT.json` to prepare separate research and academic unit searches. The ledger keeps original seeds, unknown terms, language gaps and remaining directions. It executes no searches.
+
+## Implementation status
+
+[AOIS-I01](docs/tasks/AOIS-I01-tool-readiness.md) supplies the diagnostic and handoff tests. I02 adds [local checkpoints, backups and recovery](docs/runbooks/private-storage.md). I03 adds [research records and offline validation](docs/runbooks/research-records.md) to the checkpoint store. I10 adds [verified private handoff](docs/runbooks/handoff.md) with a frozen sender and explicit receipt. I04 adds an offline field pack and query ledger. I05 will add private background intake. A first bounded investigation and evidence audits follow later. Later, each finding can anchor a new truthful CV and a personalized message for review. Scheduled monitoring is optional and requires a separate instruction.
 
 | Reference | Use |
 |---|---|
