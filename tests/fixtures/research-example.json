@@ -1,0 +1,28 @@
+{
+  "schema": "aois-research/1",
+  "records": {
+    "run1": {"kind":"run","institution":"uni","profile":"example","profile_version":"v1","workflow":"2.1","as_of":"2026-12-15","scope":"Synthetic unit","queue":["Check remaining pages"]},
+    "uni": {"kind":"institution","name":"Example University","country":"Fictional"},
+    "lab": {"kind":"unit","name":"Mapping Lab","institution":"uni","parent":null},
+    "person1": {"kind":"person","name":"Example Lee"},
+    "person2": {"kind":"person","name":"Example Lee"},
+    "role": {"kind":"role","person":"person1","unit":"lab","title":"Researcher","start":"2024-01-01","end":null,"evidence":["bio"]},
+    "paper": {"kind":"output","title":"Imaginary Maps","authors":["person1"],"published":"2025-03-01","evidence":["bio"]},
+    "project": {"kind":"project","title":"Example mapping","unit":"lab","investigators":["person1"],"start":"2024-02-01","end":null,"evidence":["bio"]},
+    "fund": {"kind":"funding","amount":"12000.00","currency":"EUR","period":"annual","basis":"unknown","fees":null,"duration":null,"benefits":null,"share":null,"evidence":["bio"]},
+    "award": {"kind":"grant","project":"project","title":"Mapping grant","funding":"fund","evidence":["bio"]},
+    "programme": {"kind":"programme","unit":"lab","name":"Mapping PhD","route":"doctoral"},
+    "cycle": {"kind":"cycle","programme":"programme","label":"2027 intake","start":"2026-12-01","end":"2027-01-31","rolling":false,"recurring":true},
+    "call": {"kind":"opportunity","title":"Mapping PhD call","cycle":"cycle","route":"doctoral","contacts":["person1"],"funding":[]},
+    "source": {"kind":"source","url":"https://example.org/lab","authority":"issuer","lineage":"lab"},
+    "visit": {"kind":"observation","source":"source","resolved":"https://example.org/lab","published":null,"captured":null,"retrieved":"2026-12-14","first_seen":"2026-12-01","language":"en","depth":"full","fidelity":"original"},
+    "bio": {"kind":"evidence","observation":"visit","passage":"Our researcher Example Lee joined in January 2024. The Example mapping project began in February 2024 with Lee as investigator and a EUR 12000 annual mapping grant. Lee published Imaginary Maps in March 2025. Another Example Lee works elsewhere.","locator":"Team","subjects":["person1","person2","paper","project","fund","award"]},
+    "ad": {"kind":"evidence","observation":"visit","passage":"The Mapping PhD call is open from December 1 through January 31. Example Lee accepts doctoral candidates subject to funding.","locator":"Apply","subjects":["call","person1"]},
+    "opening": {"kind":"claim","predicate":"opening","subject":"call","value":"open","route":"doctoral","effective":"2026-12-01","verified":"2026-12-14","status":"verified","confidence":"high","supports":["ad"],"refutes":[],"timezone":null},
+    "available": {"kind":"claim","predicate":"availability","subject":"person1","value":"conditional","route":"doctoral","effective":"2026-12-14","verified":"2026-12-14","status":"verified","confidence":"high","supports":["ad"],"refutes":[],"timezone":null},
+    "unknown": {"kind":"claim","predicate":"availability","subject":"person2","value":null,"route":"doctoral","effective":null,"verified":null,"status":"unknown","confidence":"unknown","supports":[],"refutes":[],"timezone":null},
+    "past": {"kind":"history","subject":"project","event":"started","occurred":"2024-02-01","evidence":["bio"]},
+    "branch": {"kind":"coverage","unit":"lab","status":"partial","gap":"Pagination pending","cursor":"page2"},
+    "decision": {"kind":"identity","person":"person1","other":"person2","external_id":null,"action":"separate","basis":"affiliation","reason":"Different institutional profiles","previous":null,"decided":"2026-12-14","evidence":["bio"]}
+  }
+}

@@ -10,8 +10,10 @@ import tempfile
 import uuid
 
 if __package__:
+    from . import records
     from .aois import create, external, load
 else:
+    import records
     from aois import create, external, load
 
 
@@ -103,6 +105,7 @@ def decode(raw, key, revision):
         raise StorageError("Invalid checkpoint or wrong institution.")
     for name in ("run", "profile", "save_id"):
         checked(doc.get(name))
+    records.check_transition(doc["state"], None)
     return doc
 
 
@@ -149,6 +152,8 @@ class Store:
             base = recovered or previous
             if not isinstance(state, dict):
                 raise StorageError("Checkpoint input must be a JSON object.")
+            records.check_transition(state, previous["state"] if previous else None,
+                                     restoring=recovered is not None)
             doc = {
                 "schema": "aois-checkpoint/1", "institution": key,
                 "run": base["run"] if base else uuid.uuid4().hex,

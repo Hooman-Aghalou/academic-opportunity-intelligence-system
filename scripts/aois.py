@@ -33,9 +33,16 @@ def invalid_number(_):
     raise ValueError("Invalid JSON number.")
 
 
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate JSON field.")
+    return result
+
+
 def load(path):
     return json.loads(external(path).read_text(encoding="utf-8-sig"),
-                      parse_constant=invalid_number)
+                      parse_constant=invalid_number, object_pairs_hook=unique_fields)
 
 
 def check(config):
@@ -140,8 +147,19 @@ def main():
         from . import storage
     else:
         import storage
+    validate = commands.add_parser("validate", help="Check a private research graph offline")
+    validate.add_argument("file", type=Path)
     storage.register(commands)
     args = parser.parse_args()
+    if args.action == "validate":
+        data = load(args.file)
+        try:
+            storage.records.validate(data)
+        except storage.records.Invalid as error:
+            print(f"Invalid research graph ({error}).")
+            return 1
+        print("AOIS research graph valid. Source accuracy requires separate review.")
+        return 0
     if args.action == "store":
         return storage.run(args)
     if args.action in {"doctor", "verify-probe"}:
