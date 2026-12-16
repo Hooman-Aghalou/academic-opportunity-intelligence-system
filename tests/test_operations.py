@@ -53,7 +53,7 @@ class Parity(PluginFixture):
         (self.work / "config.json").write_text(json.dumps(config()), encoding="utf-8")
         (self.work / "bad.json").write_text('{"private-canary":true}', encoding="utf-8")
 
-    def invoke(self, packaged, *args, error=None, api=False):
+    def invoke(self, packaged, *args, error=None, api=False, text_error=None):
         root = self.skill if packaged else self.repo
         home = str(self.work)
         env = dict(PATH=home if packaged else str(Path(shutil.which("git")).parent),
@@ -61,13 +61,19 @@ class Parity(PluginFixture):
         if "SYSTEMROOT" in os.environ:
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
         cmd = [root / "scripts/aois.py", "--json"]
-        if api:
+        if text_error is not None:
+            cmd = [root / "scripts/aois.py"]
+        elif api:
             # Import the real package in a clean interpreter with no source tree on sys.path.
             cmd = ["-I", "-c", "import json, sys; sys.path.insert(0,sys.argv[1]); "
                    "from scripts import aois; print(json.dumps(aois.operate(sys.argv[2:])))", root]
         proc = subprocess.run([sys.executable, "-B", *cmd, *args], env=env, cwd=self.work,
                               capture_output=True, text=True, timeout=30)
         self.assertEqual(proc.stderr, "")
+        if text_error is not None:
+            self.assertEqual(proc.returncode, 1)
+            self.assertEqual(proc.stdout, text_error + "\n")
+            return
         for secret in ("private-canary", "synthetic_root", str(self.root), "Traceback"):
             self.assertNotIn(secret, proc.stdout)
         self.assertEqual(proc.returncode, 0 if api or not error else 2 if error == "usage" else 1, proc.stdout)
@@ -83,6 +89,21 @@ class Parity(PluginFixture):
         manual = self.invoke(False, *args, error=error)
         self.assertEqual(manual, self.invoke(True, *args, error=error))
         return manual["result"]
+
+    def test_legacy_text_errors(self):
+        store = ["store", "--root", "cases"]
+        case = self.invoke(False, *store, "new", "graph.json")["result"]
+        stale = [*store, "save", case["institution"], "graph.json", "--expected", "0" * 64]
+        for mode in (False, True):
+            for args, message, code in (
+                (stale, "AOIS storage: Stale revision. Read the current manifest before retrying.", "conflict"),
+                (["handoff", "--root", "cases", "status", "bad"], "AOIS handoff: Use a full generated ID.", "storage"),
+                (["validate", "bad.json"], "Invalid research graph (schema).", "invalid_graph"),
+            ):
+                with self.subTest(packaged=mode, command=args[0]):
+                    self.invoke(mode, *args, text_error=message)
+                    self.assertEqual(self.invoke(mode, *args, error=code),
+                                     self.invoke(mode, *args, error=code, api=True))
 
     def test_resources_settings_and_python(self):
         manual = self.invoke(False, "resources")["result"]

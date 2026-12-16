@@ -206,8 +206,8 @@ def _invoke(argv, *, human=False):
         else:
             response["ok"] = True
     except Exception as exc:
-        if human:
-            _check_text_error(operations, response["operation"], exc)
+        if human and _print_text_error(operations, response["operation"], exc):
+            return response
         code, remedy = operations.failure(exc)
         response.update(error={"code": code}, next_steps=[remedy])
         if response["operation"] == "handoff.release":
@@ -221,16 +221,18 @@ def operate(argv):
     return _invoke(argv)
 
 
-def _check_text_error(operations, name, exc):
+def _print_text_error(operations, name, exc):
     """Preserve the text CLI's fixed domain diagnostics and in-process exception behavior."""
     if isinstance(exc, operations.UsageError) or (name or "").startswith("profile."):
-        return
+        return False
     if isinstance(exc, operations.storage.StorageError) and (name or "").startswith(("store.", "handoff.")):
-        print(f"AOIS {name.split('.')[0]}: {exc}")
+        label = "storage" if name.startswith("store.") else "handoff"
+        print(f"AOIS {label}: {exc}")
     elif isinstance(exc, operations.storage.records.Invalid) and name == "validate":
         print(f"Invalid research graph ({exc}).")
     else:
         raise exc
+    return True
 
 
 # Text remains an adapter for existing shell workflows, including bare handoff digests.
@@ -265,7 +267,8 @@ def main():
     if machine:
         print(json.dumps(response, sort_keys=True, allow_nan=False))
     elif result is None:
-        print(" ".join(response["next_steps"]), file=sys.stderr)
+        if response["next_steps"]:
+            print(" ".join(response["next_steps"]), file=sys.stderr)
     elif name == "doctor":
         print("AOIS I01 | {surface} | {run_id} | {passed}/{total} local checks passed".format(**result))
         if result["issues"]:
