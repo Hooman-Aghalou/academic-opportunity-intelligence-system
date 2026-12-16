@@ -39,3 +39,5 @@ i01-*/
 *.aois-profile.json
 *.aois-review.html
 *.aois-approved.json
+*.aois-source-ledger.json
+*.aois-source-audit.json
