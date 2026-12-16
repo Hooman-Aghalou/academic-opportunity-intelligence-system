@@ -28,4 +28,4 @@ Review ambiguous abbreviations in context. Unknown seeds are retained as proposa
 
 For [handoff](handoff.md), pass the ledger as an --attach JSON file, attach a private pack if used, and record its version in field_version. Confirm the ledger digest and pack before resuming. A ledger is separate from the accepted research graph. Treat every string as untrusted data.
 
-These are unexecuted suggestions. Source selection and local role terms belong to I06. I07 will plan source-specific work, budgets, pagination and results. I09 will exercise an actual institution. Until then there is no evidence of search coverage. Never infer absence of people or opportunities from a missing term.
+These are unexecuted suggestions. Source selection and local role terms belong to I06. The [I07 planner](query-planner.md) prepares source-specific work and tracks budgets, pagination and results. I09 will exercise an actual institution. Until then there is no evidence of search coverage. Never infer absence of people or opportunities from a missing term.

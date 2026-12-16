@@ -42,3 +42,6 @@ i01-*/
 *.aois-source-ledger.json
 *.aois-source-audit.json
 *.aois-scope.json
+*.aois-plan.json
+*.aois-results.json
+*.aois-bindings.json

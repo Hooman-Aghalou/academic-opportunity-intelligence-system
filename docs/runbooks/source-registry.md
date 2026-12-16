@@ -70,7 +70,7 @@ The audit links all attempts by zero-based index and shows the latest state. An 
 
 ## Remaining gate
 
-Follow the [I01 protocol](tool-readiness.md) only after live activity is authorized. Confirm actual endpoint ownership, language coverage, terms, allowed methods and current free access for each client and provider. Stop on unknown costs. I06 checks the shape and dates of submitted evidence. It cannot authenticate it, reserve shared quota, establish current availability or permit a single request. I07 will handle planning, budgets and resumption. Never treat a ledger, CLI invocation or pack as permission to begin research.
+Follow the [I01 protocol](tool-readiness.md) only after live activity is authorized. Confirm actual endpoint ownership, language coverage, terms, allowed methods and current free access for each client and provider. Stop on unknown costs. I06 checks the shape and dates of submitted evidence. It cannot authenticate it, reserve shared quota, establish current availability or permit a single request. The [I07 planner](query-planner.md) tracks offline page budgets and resumption. Never treat a ledger, CLI invocation or pack as permission to begin research.
 
 ### Reusable academic wording
 
