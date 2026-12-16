@@ -42,12 +42,25 @@ class VocabularyTests(unittest.TestCase):
         self.assertEqual(len(out["queries"]), len({q["id"] for q in out["queries"]}))
         for key, c in self.pack["concepts"].items():
             for kind, lang, phrase in v.labels(c):
-                if kind == "acronyms":
+                if kind in ("acronyms", "tools"):
                     self.assertNotIn(phrase, phrases)
-                    phrase += " " + c["acronyms"][phrase]
+                    phrase += " " + c[kind][phrase]
                 self.assertTrue(any(q["text"] == phrase and q["language"] == lang and any(
                     r.get("concept") == key and r["family"] == kind for r in q["reasons"])
                                     for q in out["queries"]), (key, phrase))
+
+    def test_method_and_tool_context(self):
+        for term, expected in (("Python", "Python scientific computing"),
+                               ("PostGIS", "PostGIS spatial databases"),
+                               ("OCR", "optical character recognition"),
+                               ("MLOps", "machine learning operations"),
+                               ("speech recognition", "automatic speech recognition"),
+                               ("voice agents", "spoken dialogue agents"),
+                               ("conversational AI", "dialogue systems")):
+            out = self.focus(term)
+            self.assertNotIn("unmapped", {i["issue"] for i in out["review"]})
+            self.assertIn(expected, {q["text"] for q in out["queries"]})
+            self.assertEqual(out["executed"], 0)
 
     def test_one_hop(self):
         out = self.focus("CV")

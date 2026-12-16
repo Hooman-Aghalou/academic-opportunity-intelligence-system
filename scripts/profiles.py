@@ -1,5 +1,5 @@
 """Private, offline background intake. Only explicit owner decisions authorize facts."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from io import BytesIO
 import json
 from pathlib import Path
@@ -111,8 +111,39 @@ def validate_fact(fact, sources):
         require(independent)
 
 
+def validate_preferences(prefs, facts):
+    shape(prefs, "as_of regions funding start_window routes language_scores coauthored")
+    text(prefs["as_of"])
+    require(date.fromisoformat(prefs["as_of"]).isoformat() == prefs["as_of"])
+    require(isinstance(prefs["regions"], dict))
+    seen = set()
+    for region, names in prefs["regions"].items():
+        text(region)
+        strings(names)
+        require(names)
+        for name in names:
+            key = normalize(name).casefold()
+            require(key not in seen)
+            seen.add(key)
+    require(prefs["funding"] in ("any_support", "unrestricted", None))
+    if prefs["start_window"] is not None:
+        text(prefs["start_window"])
+    strings(prefs["routes"])
+    require(len(set(prefs["routes"])) == len(prefs["routes"]))
+    if prefs["routes"]:
+        if __package__:
+            from .sources import ROUTES
+        else:
+            from sources import ROUTES
+        require(set(prefs["routes"]) <= ROUTES)
+    require(prefs["language_scores"] in ("none_reported", "reported", None))
+    strings(prefs["coauthored"])
+    require(all(key in facts and facts[key]["kind"] == "publication" for key in prefs["coauthored"]))
+
+
 def validate_content(content, sources):
-    shape(content, "facts interests goals constraints gaps")
+    shape(content, "facts interests goals constraints gaps" +
+          (" preferences" if isinstance(content, dict) and "preferences" in content else ""))
     for field in ("goals", "constraints", "gaps"):
         strings(content[field])
     require(isinstance(content["interests"], list))
@@ -126,6 +157,8 @@ def validate_content(content, sources):
     for key, fact in facts.items():
         require(re.fullmatch("[a-z][a-z0-9_-]{0,63}", key))
         validate_fact(fact, sources)
+    if "preferences" in content:
+        validate_preferences(content["preferences"], facts)
 
 
 def validate(doc, key):
@@ -221,6 +254,20 @@ def project(doc, rev, mode):
     common = dict(profile=doc["profile"], revision=rev)
     if mode == "template":
         return dict(common, content=doc["content"])
+    if mode == "scope":
+        if __package__:
+            from . import sources, vocabulary
+        else:
+            import sources, vocabulary
+        prefs = doc["content"].get("preferences")
+        require(prefs is not None)
+        registry = sources.shared_registry()
+        terms = registry["route_terms"]
+        selected = prefs["routes"] or list(terms)
+        return dict(common, schema="aois-scope/1", unit="one_university", live_authorized=False,
+                    preferences={k: prefs[k] for k in ("as_of", "regions", "funding", "start_window")},
+                    field_request=project(doc, rev, "seeds"), registry_sha256=vocabulary.digest(registry),
+                    route_terms_en={k: terms[k] for k in selected})
     if mode == "approved":
         return dict(common, schema="aois-approved/1", facts=approved(doc),
                     documents={k: {f: v[f] for f in ("sha256", "unit")} for k, v in doc["sources"].items()})
@@ -257,7 +304,7 @@ def register(commands):
             for name in ("approve", "reject"):
                 op.add_argument("--" + name, action="append", default=[])
         elif step == "export":
-            op.add_argument("mode", choices=("template", "approved", "review", "seeds"))
+            op.add_argument("mode", choices=("template", "approved", "review", "seeds", "scope"))
             op.add_argument("output", type=Path)
 
 

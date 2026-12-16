@@ -29,7 +29,7 @@ Run `python3 scripts/aois.py store init` to initialize an owner-only local direc
 
 ## Review a private background
 
-Follow the [I05 intake guide](docs/runbooks/profile-intake.md) for a PDF, DOCX, text summary or optional CV-free start. Use the private HTML review and approve factual claims individually. New documents require fresh review. PDF extraction needs Poppler. Original CVs remain outside Git.
+Follow the [I05 intake guide](docs/runbooks/profile-intake.md) for a PDF, DOCX, text summary or optional CV-free start. Use the private HTML review and approve factual claims individually. New documents require fresh review. PDF extraction needs Poppler. Original CVs remain outside Git. The optional private scope export keeps research topics and opportunity terms separate for each university.
 
 ## Prepare private research terms
 

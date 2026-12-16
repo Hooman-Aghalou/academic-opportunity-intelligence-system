@@ -94,6 +94,57 @@ class Profiles(unittest.TestCase):
         self.assertNotIn("internal-role", role.split("<details>")[0])
         self.assertIn("Internal record ID <code>internal-role</code>", role.split("<details>")[1])
 
+    def preferences(self):
+        prefs = dict(as_of="2026-01-02", regions={"Example": ["Northland", "Southland"]},
+                     funding="any_support", start_window=None, routes=[],
+                     language_scores="none_reported", coauthored=[])
+        self.content["preferences"] = prefs
+        return prefs
+
+    def test_scope_and_private_declarations(self):
+        prefs = self.preferences()
+        self.content["facts"]["work"] = dict(self.fact, kind="publication",
+                                             status="conference_abstract", value="Musicology")
+        prefs["coauthored"] = ["work"]
+        rev = self.submit()
+        doc = self.doc()
+        scope = p.project(doc, rev, "scope")
+        self.assertEqual(scope["unit"], "one_university")
+        self.assertFalse(scope["live_authorized"])
+        self.assertTrue(scope["field_request"]["include_all"])
+        self.assertEqual(scope["preferences"]["regions"], prefs["regions"])
+        self.assertIsNone(scope["preferences"]["start_window"])
+        self.assertNotIn("coauthored", scope["preferences"])
+        self.assertNotIn("language_scores", scope["preferences"])
+        self.assertNotIn("Northland", json.dumps(p.project(doc, rev, "seeds")))
+        self.assertEqual(len(scope["route_terms_en"]), 8)
+        for key, phrase in (("visiting", "paid internship"), ("masters", "funded MSc"),
+                            ("doctoral", "doctoral studentship"), ("career", "university jobs"),
+                            ("research", "research associate"), ("funding", "stipend")):
+            self.assertIn(phrase, scope["route_terms_en"][key])
+        html = profile_review.render(doc, rev)
+        self.assertIn("Target countries · 2", html)
+        self.assertIn("Coauthorship confirmed by applicant", html)
+        self.assertIn("No language exam scores reported", html)
+        self.assertFalse(p.approved(doc))
+
+    def test_invalid_preferences(self):
+        prefs = self.preferences()
+        for bad in (dict(regions={"one": ["Example"], "two": ["EXAMPLE"]}),
+                    dict(routes=["unspecified"]), dict(funding="inferred"),
+                    dict(as_of="2026-02-31"), dict(language_scores=0), dict(coauthored=["degree"])):
+            with self.subTest(bad=bad), patch.dict(prefs, bad), self.assertRaises(ValueError):
+                self.submit()
+        self.assertEqual(self.store.head(self.key), self.rev)
+
+    def test_legacy_and_limited_scope(self):
+        with self.assertRaises(ValueError):
+            p.project(self.doc(), self.rev, "scope")
+        self.preferences().update(routes=["research"], regions={"Test": ["<Region>"]})
+        rev = self.submit()
+        self.assertEqual(list(p.project(self.doc(), rev, "scope")["route_terms_en"]), ["research"])
+        self.assertIn("&lt;Region&gt;", profile_review.render(self.doc(), rev))
+
     def test_replacement_and_stale(self):
         proposal = self.submit()
         rev = p.decide(self.store, self.key, proposal, ["degree"], [])

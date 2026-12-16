@@ -57,6 +57,8 @@ def labels(c):
     for field in ("aliases", "phrases", "acronyms", "locations"):
         for phrase in c[field]:
             yield field, "en", phrase
+    for tool in c.get("tools", {}):
+        yield "tools", "en", tool
     for lang, words in c["translations"].items():
         for word in words:
             yield "translations", lang, word
@@ -76,16 +78,18 @@ def index(pack):
     lookup, edges = defaultdict(set), defaultdict(set)
     for key, c in concepts.items():
         text(key)
-        fields(c, "label facet aliases phrases acronyms translations locations relations")
+        fields(c, "label facet aliases phrases acronyms translations locations relations"
+               + (" tools" if isinstance(c, dict) and "tools" in c else ""))
         text(c["label"])
         text(c["facet"])
         for attr in ("aliases", "phrases", "locations"):
             items(c[attr])
-        require(isinstance(c["acronyms"], dict))
-        for short, context in c["acronyms"].items():
-            text(short)
-            text(context)
-            require(normalize(short) != normalize(context))
+        for mapping in (c["acronyms"], c.get("tools", {})):
+            require(isinstance(mapping, dict))
+            for short, context in mapping.items():
+                text(short)
+                text(context)
+                require(normalize(short) != normalize(context))
         require(isinstance(c["translations"], dict) and isinstance(c["relations"], dict))
         for lang, words in c["translations"].items():
             language(lang)
@@ -158,8 +162,8 @@ def expand(pack, request):
         c = concepts[key]
         for kind, lang, phrase in labels(c):
             channel = "units" if kind == "locations" else "research"
-            if kind == "acronyms":
-                phrase = f"{phrase} {c['acronyms'][phrase]}"
+            if kind in ("acronyms", "tools"):
+                phrase = f"{phrase} {c[kind][phrase]}"
             reason = dict(concept=key, family=kind)
             if kind == "translations":
                 reason.update(method="pack_suggestion", confidence="unverified")

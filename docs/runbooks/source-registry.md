@@ -71,3 +71,7 @@ The audit links all attempts by zero-based index and shows the latest state. An 
 ## Remaining gate
 
 Follow the [I01 protocol](tool-readiness.md) only after live activity is authorized. Confirm actual endpoint ownership, language coverage, terms, allowed methods and current free access for each client and provider. Stop on unknown costs. I06 checks the shape and dates of submitted evidence. It cannot authenticate it, reserve shared quota, establish current availability or permit a single request. I07 will handle planning, budgets and resumption. Never treat a ledger, CLI invocation or pack as permission to begin research.
+
+### Reusable academic wording
+
+The shared registry provides English route phrases independently of any country selection. The offline catalog combines those phrases with the selected pack's local wording. Keep broad terms alongside paid, salaried, scholarship and assistantship variants. An employment notice may list remuneration exclusively in its body or an attachment. Look for funding separately from the title. Record any newly encountered term with its original language and source. Shared phrases are starting points, never a complete list of local titles or current calls.

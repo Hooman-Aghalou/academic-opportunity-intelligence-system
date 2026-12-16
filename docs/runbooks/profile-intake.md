@@ -67,3 +67,31 @@ Personalized claims must use only the approved projection from the current revis
 Use profile intake --id "$ID" --expected "$REV" with the entire replacement source set for the same person. All prior content and decisions stay in history. Curate the new material from scratch. Use a new ID for a different person. If another writer advanced the head, reconcile manually. Do not copy a newer manifest over older work.
 
 Keep the authoritative profile local. A read-only review may be placed in the owner's verified, unshared Drive proposals folder using a unique revision name. Verify readback. A remote reviewer returns proposed changes to the owner with ID and REV. Never send a profile to a public panel or put it in Git. I10 transfers institutional checkpoints and does not transfer profile authority. Cross-machine profile migration and cloud execution are unverified.
+
+## Private preferences for one university
+
+An optional preferences object inside content keeps applicant targets separate from the shared vocabulary. Older profiles still work without it. Use a dated owner statement. This example is fictional.
+
+```json
+{
+  "as_of": "2026-01-02",
+  "regions": {"Example region": ["Example country"]},
+  "funding": "any_support",
+  "start_window": null,
+  "routes": [],
+  "language_scores": "none_reported",
+  "coauthored": []
+}
+```
+
+Regions contain unique country names. A list of target countries is not a request to investigate any of them. A null start window leaves dates unrestricted. An empty routes list selects every route in the [shared registry](../../config/sources/registry.json). The funding options are any_support, unrestricted or null. For any_support distinguish salary, full funding, partial awards and fee relief. Keep unclear funding for verification and confirmed unpaid items in the underlying inventory. Never require the word “funded” in every query.
+
+Language scores can be none_reported, reported or null. No scores reported does not imply a failed test or a waiver. Check individual programme requirements and deadlines. Coauthored lists publication record IDs the applicant has identified as joint work. Owner confirmation does not supply independent evidence, author order, author names or identifiers. A thesis title stays unknown until supplied.
+
+For a profile with preferences, export an offline brief outside Git.
+
+```sh
+python3 -B scripts/aois.py profile export "$ID" scope "$SCOPE_JSON" --expected "$REV"
+```
+
+The brief contains an I04 field request and separate English opportunity phrases by route. Keep the profile references private. It carries no authorization to run searches. For each explicitly selected university, use a separate case, source ledger and evidence history. Add local wording and the relevant country pack when available. Never apply another country's source assumptions. An interest or funded target changes the action view only. Preserve broad researcher, historical and opportunity inventories.

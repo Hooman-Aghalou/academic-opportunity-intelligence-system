@@ -7,3 +7,7 @@ Follow the [offline runbook](../runbooks/source-registry.md). Run `python3 -B -m
 During validation the visiting route contained a repeated group source. The validator rejected the duplicate. The entry was corrected and the regression case is covered. Tests use fictional observations only.
 
 The owner deferred searches. Country leads, terminology, current source access and free provider conditions remain unverified. External validation of the I06 acceptance gate is pending separate authorization. No automatic checks or spending. I07 can develop offline against these definitions while live access remains blocked.
+
+## Owner disposition · 16 December 2026
+
+The owner accepted the offline changes. PR #7 merged at 68863e0b27faf82dd21399a722dc47db136e38ef and PR #8 at 03f73ce60a13fd1f65e502094afbbb901d6e9586. The follow-up expands field and route terms and adds an optional private preferences brief. Review the exact follow-up commit against that second merge. Check backwards compatibility, independent whole-field expansion, regional isolation, role terminology, approval boundaries, HTML escaping and no network activity. Local checks used the offline test suite. Independent review and live source verification remain outstanding.

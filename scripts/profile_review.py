@@ -23,6 +23,30 @@ def directions(data):
     yield '</section>'
 
 
+def preferences(prefs):
+    total = sum(len(names) for names in prefs["regions"].values())
+    yield '<section id="scope"><h2>Opportunity preferences</h2>'
+    yield '<p>One university per investigation. These preferences do not start a search.</p>'
+    if prefs["funding"] == "any_support":
+        yield ('<article><h3>Paid or funded opportunities</h3>'
+               'Include salaries, stipends, scholarships, fee relief and partial support. '
+               'Keep uncertain funding for follow-up and verify amounts before relying on them.</article>')
+    if total:
+        yield f'<article><h3>Target countries · {total}</h3>'
+        for region, names in prefs["regions"].items():
+            yield f'<p><strong>{e(region)} · {len(names)}</strong></p>'
+            yield " ".join(f'<span class="term">{e(name)}</span>' for name in names)
+        yield '</article>'
+    yield '<article><h3>Timing and language tests</h3>'
+    yield '<p>Start window · ' + e(prefs["start_window"] or "No date filter specified") + '</p>'
+    if prefs["language_scores"] == "none_reported":
+        yield ('<p>No language exam scores reported. Check each programme’s evidence requirements, '
+               'waiver options and submission deadlines separately.</p>')
+    elif prefs["language_scores"] == "reported":
+        yield '<p>Exam results reported. Check the original evidence for scores and dates.</p>'
+    yield f'<small>Applicant update · {e(prefs["as_of"])}</small></article></section>'
+
+
 def render(doc, revision):
     data = doc["content"]
     facts = data["facts"]
@@ -56,13 +80,19 @@ summary{font-size:14px}li{margin:6px 0}ul{padding-left:22px}details{margin-top:1
              'under View evidence and the revision above. This page is read-only.</p>']
     groups = ["identity", "education", "publication", "service", "language", "role",
               "project", "achievement", "skill", "other"]
-    parts.append('<nav><a href="#directions">Academic search directions</a>')
+    prefs = data.get("preferences")
+    parts.append('<nav>')
+    if prefs:
+        parts.append('<a href="#scope">Opportunity preferences</a>')
+    parts.append('<a href="#directions">Academic search directions</a>')
     if data["gaps"]:
         parts.append('<a href="#questions">Open questions</a>')
     for group in groups:
         if any(f["kind"] == group for f in facts.values()):
             parts.append(f'<a href="#{group}">{group.title()}</a>')
     parts.append('<a href="#sources">Sources</a></nav>')
+    if prefs:
+        parts.extend(preferences(prefs))
     parts.extend(directions(data))
     for title, values in (("Open questions", data["gaps"]),
                           ("Goals", data["goals"]), ("Constraints", data["constraints"])):
@@ -79,6 +109,8 @@ summary{font-size:14px}li{margin:6px 0}ul{padding-left:22px}details{margin-top:1
         for key, f in rows:
             decision = doc["decisions"].get(key, "pending")
             parts.append(f'<article><p class="{group}">{e(f["value"])}</p><b>{e(decision)}</b>')
+            if prefs and key in prefs["coauthored"]:
+                parts.append('<p>Coauthorship confirmed by applicant.</p>')
             badges = (f["dates"], f["status"], f["basis"])
             parts.extend(f'<b>{e(v.replace("_", " "))}</b>' for v in badges if v)
             if f["terms"] and group != "identity":

@@ -1,7 +1,7 @@
 {
   "schema": "aois-field/1",
   "id": "technical",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "source": "AOIS Plan 2.1 §4 and PROJECT_CHARTER, project-authored search suggestions",
   "concepts": {
     "ai": {
@@ -63,7 +63,8 @@
       "facet": "topic",
       "aliases": [],
       "acronyms": {
-        "ML": "machine learning"
+        "ML": "machine learning",
+        "MLOps": "machine learning operations"
       },
       "translations": {
         "de": [
@@ -122,7 +123,13 @@
         "semi-supervised learning",
         "weakly supervised learning",
         "representation learning",
-        "online learning"
+        "online learning",
+        "machine learning systems",
+        "machine learning operations",
+        "model deployment",
+        "machine learning engineering",
+        "model serving",
+        "AI infrastructure"
       ]
     },
     "deep": {
@@ -255,8 +262,17 @@
       "phrases": [
         "data mining",
         "data analytics",
-        "big data analytics"
-      ]
+        "big data analytics",
+        "scientific programming",
+        "scientific computing",
+        "research software engineering",
+        "data engineering",
+        "data systems",
+        "data-intensive computing"
+      ],
+      "tools": {
+        "Python": "scientific computing"
+      }
     },
     "statistics": {
       "label": "statistical modelling",
@@ -382,14 +398,18 @@
         "computer aided vision",
         "visual learning",
         "aerial image analysis",
-        "remote sensing image segmentation"
+        "remote sensing image segmentation",
+        "computer vision and pattern recognition",
+        "visual computing for Earth observation"
       ]
     },
     "imaging": {
       "label": "image analysis",
       "facet": "topic",
       "aliases": [],
-      "acronyms": {},
+      "acronyms": {
+        "OCR": "optical character recognition"
+      },
       "translations": {
         "de": [
           "Bildanalyse"
@@ -440,7 +460,12 @@
         "image restoration",
         "signal processing",
         "acoustic imaging",
-        "signal and image processing"
+        "signal and image processing",
+        "optical character recognition",
+        "document image analysis",
+        "document understanding",
+        "handwriting recognition",
+        "scene text recognition"
       ]
     },
     "medical": {
@@ -472,7 +497,8 @@
       "facet": "topic",
       "aliases": [],
       "acronyms": {
-        "NLP": "natural language processing"
+        "NLP": "natural language processing",
+        "ASR": "automatic speech recognition"
       },
       "translations": {},
       "locations": [
@@ -493,7 +519,16 @@
         "computational linguistics",
         "language understanding",
         "text mining",
-        "information extraction"
+        "information extraction",
+        "conversational AI",
+        "dialogue systems",
+        "spoken language processing",
+        "speech recognition",
+        "automatic speech recognition",
+        "speech and language technology",
+        "speech synthesis",
+        "speech-to-text",
+        "human-computer interaction"
       ]
     },
     "llm": {
@@ -623,7 +658,11 @@
         "LLM-based agents",
         "agent orchestration",
         "language model agents",
-        "tool-using agents"
+        "tool-using agents",
+        "voice agents",
+        "spoken dialogue agents",
+        "conversational agents",
+        "human-agent interaction"
       ]
     },
     "tools": {
@@ -951,8 +990,16 @@
         "geospatial information science",
         "spatial information science",
         "geographic information systems and science",
-        "geographic data science"
-      ]
+        "geographic data science",
+        "geospatial databases",
+        "spatial databases",
+        "geospatial data infrastructure",
+        "geospatial computing",
+        "spatial indexing"
+      ],
+      "tools": {
+        "PostGIS": "spatial databases"
+      }
     },
     "spatial": {
       "label": "spatial data science",
@@ -986,7 +1033,11 @@
         "spatial reasoning",
         "location intelligence",
         "spatial econometrics",
-        "spatial graphs"
+        "spatial graphs",
+        "spatial modelling",
+        "spatial modeling",
+        "geocomputation",
+        "geospatial intelligence"
       ]
     },
     "temporal": {
@@ -1133,7 +1184,13 @@
         "satellite Earth observation",
         "satellite image understanding",
         "land use and land cover change",
-        "multi-temporal change detection"
+        "multi-temporal change detection",
+        "earth observation data science",
+        "satellite data analysis",
+        "geospatial image analysis",
+        "remote sensing applications",
+        "environmental informatics",
+        "land surface monitoring"
       ]
     },
     "spectral": {
@@ -1406,7 +1463,9 @@
         "implicit neural representations",
         "multi-view stereo",
         "neural radiance field",
-        "3D Gaussian splatting"
+        "3D Gaussian splatting",
+        "3D scene understanding",
+        "computational geometry"
       ]
     },
     "photo": {

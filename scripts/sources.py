@@ -63,12 +63,20 @@ def resource(path):
                       object_pairs_hook=unique_fields, parse_constant=invalid_number)
 
 
-def validate(registry, pack):
-    fields(registry, "schema version basis policy providers families")
-    fields(pack, "schema version country languages authored review basis gaps sources routes")
-    require(registry["schema"] == "aois-sources/1" and pack["schema"] == "aois-country/1")
-    for item in (registry, pack):
-        require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", item["version"]))
+def shared_registry():
+    registry = resource("sources/registry.json")
+    validate_registry(registry)
+    return registry
+
+
+def validate_registry(registry):
+    fields(registry, "schema version basis policy providers families route_terms")
+    mapping(registry["route_terms"])
+    require(registry["route_terms"].keys() == ROUTES)
+    for words in registry["route_terms"].values():
+        strings(words)
+    require(registry["schema"] == "aois-sources/1")
+    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", registry["version"]))
     text(registry["basis"])
     policy = registry["policy"]
     fields(policy, "incremental_spend_usd live unknown_cost access_checks")
@@ -90,6 +98,14 @@ def validate(registry, pack):
         strings(family["channels"])
         for attr in ("use", "limit", "traversal"):
             text(family[attr])
+
+
+def validate(registry, pack):
+    validate_registry(registry)
+    families = registry["families"]
+    fields(pack, "schema version country languages authored review basis gaps sources routes")
+    require(pack["schema"] == "aois-country/1")
+    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", pack["version"]))
     day(pack["authored"])
     strings(pack["basis"])
     strings(pack["gaps"])
@@ -126,6 +142,11 @@ def catalog():
     registry = resource("sources/registry.json")
     pack = resource("countries/no.json")
     validate(registry, pack)
+    # Country wording is additive. Keep the shared English inventory accessible
+    # without imposing this country's institutions or language on other regions.
+    for key, route in pack["routes"].items():
+        route["terms"]["en"] = list(dict.fromkeys(
+            route["terms"]["en"] + registry["route_terms"][key]))
     return registry, pack
 
 
