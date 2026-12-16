@@ -21,6 +21,10 @@ class StorageError(ValueError):
     """Only fixed, non-sensitive messages may be displayed."""
 
 
+class RevisionConflict(StorageError):
+    """The caller must reconcile with the current writer and revision."""
+
+
 def encode(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
 
@@ -169,9 +173,9 @@ class Store:
         with writer(folder):
             current, transfer = self.manifest(key)
             if transfer and transfer["owner"] != self.endpoint():
-                raise StorageError("Frozen after handoff. Accept a verified return first.")
+                raise RevisionConflict("Frozen after handoff. Accept a verified return first.")
             if current != expected:
-                raise StorageError("Stale revision. Read the current manifest before retrying.")
+                raise RevisionConflict("Stale revision. Read the current manifest before retrying.")
             previous = None if expected == "new" else self.read(key, expected)
             if recovered and previous and recovered["profile"] != previous["profile"]:
                 raise StorageError("Backup belongs to another profile.")
@@ -197,7 +201,7 @@ class Store:
             return revision
 
     def backup(self, key, revision, destination):
-        destination = external(destination)
+        destination = external(destination, output=True)
         if self.root == destination or self.root in destination.parents:
             raise StorageError("Keep backups outside the store.")
         doc = self.read(key, revision)
@@ -228,32 +232,27 @@ def register(commands):
 
 
 def run(args):
-    try:
-        store = Store(args.root)
-        action = args.operation
-        if action == "init":
-            print("Private local storage ready.")
-            return
-        key = uuid.uuid4().hex if action == "new" else checked(args.institution)
-        if action in ("new", "save"):
-            expected = "new" if action == "new" else args.expected
-            if action == "save" and not valid_hash(expected):
-                raise StorageError("Supply the revision returned by the last save.")
-            revision = store.save(key, expected, load(args.file))
-        elif action == "restore":
-            revision = store.restore(key, args.expected, args.revision, args.file)
-        elif action == "backup":
-            revision = args.revision
-            store.backup(key, revision, args.file)
-        else:
-            revision = store.head(key)
-            doc = store.read(key, revision)
-            if action == "export":
-                destination = external(args.file)
-                if store.root in destination.parents:
-                    raise StorageError("Export outside the store.")
-                create(destination, encode(doc["state"]))
-        print(f"institution={key} revision={revision}")
-    except StorageError as error:
-        print(f"AOIS storage: {error}")
-        return 1
+    store = Store(args.root)
+    action = args.operation
+    if action == "init":
+        return dict(ready=True)
+    key = uuid.uuid4().hex if action == "new" else checked(args.institution)
+    if action in ("new", "save"):
+        expected = "new" if action == "new" else args.expected
+        if action == "save" and not valid_hash(expected):
+            raise StorageError("Supply the revision returned by the last save.")
+        revision = store.save(key, expected, load(args.file))
+    elif action == "restore":
+        revision = store.restore(key, args.expected, args.revision, args.file)
+    elif action == "backup":
+        revision = args.revision
+        store.backup(key, revision, args.file)
+    else:
+        revision = store.head(key)
+        doc = store.read(key, revision)
+        if action == "export":
+            destination = external(args.file, output=True)
+            if store.root in destination.parents:
+                raise StorageError("Export outside the store.")
+            create(destination, encode(doc["state"]))
+    return dict(institution=key, revision=revision)

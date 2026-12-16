@@ -19,6 +19,10 @@ See [delivery status](docs/manager/REGISTER.md), [plugin lifecycle](docs/runbook
 
 **Checks, reminders and notifications are off.** No university, researcher or position is enrolled. Opening the panel or investigating a target never schedules anything. This release has no scheduler, autonomous collector, automatic sync, CV generator or mail sender.
 
+## Offline operations
+
+Use `python3 -B scripts/aois.py --json resources` to compare versions and resource hashes. The [operation guide](docs/runbooks/operations.md) covers the Python interface, structured errors and next steps in manual and packaged modes. Existing text commands remain available.
+
 ## Readiness checks
 
 With the private configuration installed, run the following from the checkout on computer A. Use `local-b` on the second computer.

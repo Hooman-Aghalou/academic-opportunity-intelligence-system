@@ -29,8 +29,11 @@ python3 -B build_plugin.py verify --revision "$REV" --inventory-sha256 "$HASH" f
 mkdir extracted
 python3 -B -m zipfile -e first/aois-0.1.0.zip extracted
 python3 -B build_plugin.py verify --revision "$REV" --inventory-sha256 "$HASH" extracted
+python3 -B extracted/skills/aois/scripts/aois.py --json resources
 python3 -B extracted/skills/aois/scripts/aois.py sources --offline --country no
 ```
+
+Compare the resource report with `python3 -B scripts/aois.py --json resources` from the clean source root. Follow [offline operations](operations.md) for the shared Python interface, mode differences and failure handling. The package checks its stamped version, revision and inventoried resources before dispatch. The independent verifier also checks for unexpected entries.
 
 Open `extracted/skills/aois/panel/index.html` locally. Select **View sample**, check the fictional notice and exit the sample. Without a browser, transfer the HTML to an authorized offline viewer. Without Python 3.10+, use the viewer and manual guidance only. Without Poppler's `pdftotext`, use text, DOCX or no CV. Use `-B` for CLI examples to avoid adding bytecode to the verified tree. Keep settings, private files and output outside the entire plugin directory. The builder marks the generated CLI as packaged so it rejects resolved paths inside the installation even if the manifest or inventory goes missing. A damaged package still requires replacement before use. Packaged diagnostics use the skill digest and build SHA, skip repository checks and do not certify client activation. The configuration, workflow and handoff versions remain 2.1.
 

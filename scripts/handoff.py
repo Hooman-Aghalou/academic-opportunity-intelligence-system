@@ -45,9 +45,16 @@ def read_file(path, expected):
     return obj
 
 
+def destination(store, path):
+    path = external(path, output=True)
+    require(store.root not in path.parents and store.root != path, "Choose a destination outside the store.")
+    if path.exists():
+        raise FileExistsError
+    return path
+
+
 def write_file(store, path, value):
-    path = external(path)
-    require(store.root not in path.parents, "Choose a destination outside the store.")
+    path = destination(store, path)
     create(path, st.encode(value))
     read_file(path, checksum(value))
     return checksum(value)
@@ -117,7 +124,7 @@ def validate(bundle):
 
 
 def prepare(store, key, expected, recipient, path, files=(), metadata=None):
-    path = external(path)  # Reject protected destinations before creating a release nonce.
+    path = destination(store, path)  # Check before creating a release nonce.
     folder = store.folder(key)
     with st.writer(folder):
         head, transfer = store.manifest(key)
@@ -174,7 +181,7 @@ def keep(folder, name, obj):
 
 def release(store, path, sha, receipt):
     """Run on the source using a verified readback. A retry recreates lost proof."""
-    receipt = external(receipt)  # Check before freezing the sender. write_file rechecks on publication.
+    receipt = destination(store, receipt)  # Check before freezing. Publication is still exclusive.
     b = verified(path, sha)
     require(b["sender"] == store.endpoint(), "Wrong source.")
     key = b["institution"]
@@ -261,7 +268,7 @@ def register(commands):
 
 def extract(bundle, output):
     # Never use an embedded path as a filename.
-    folder = external(output)
+    folder = external(output, output=True)
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     doc = bundle["history"][bundle["revision"]]
     create(folder / "state.json", st.encode(doc["state"]))
@@ -271,30 +278,24 @@ def extract(bundle, output):
 
 
 def run(args):
-    try:
-        if args.step in {"verify", "extract"}:
-            b = verified(args.bundle, args.sha256)
-            if args.step == "extract":
-                extract(b, args.output)
-            print(f"Verified recipient={b['recipient']} epoch={b['epoch']} revision={b['revision']} "
-                  f"checkpoints={len(b['history'])} files={len(b['files'])}")
-            return
-        store = st.Store(args.root)
-        if args.step == "endpoint":
-            print(store.endpoint())
-        elif args.step == "status":
-            head, info = store.manifest(args.key)
-            owner = info["owner"] if info else store.endpoint()
-            mode = "active" if owner == store.endpoint() else "frozen"
-            print(f"{mode} owner={owner} epoch={len(info['chain']) if info else 0} revision={head}")
-        elif args.step == "prepare":
-            print(prepare(store, args.key, args.expected, args.to, args.bundle, args.attach,
-                          st.load(args.metadata) if args.metadata else None))
-        elif args.step == "release":
-            print(release(store, args.bundle, args.sha256, args.receipt))
-        else:
-            print(accept(store, args.bundle, args.sha256, args.receipt,
-                         args.receipt_sha, args.expected))
-    except st.StorageError as error:
-        print(f"AOIS handoff: {error}")
-        return 1
+    if args.step in {"verify", "extract"}:
+        b = verified(args.bundle, args.sha256)
+        if args.step == "extract":
+            extract(b, args.output)
+        return dict(recipient=b["recipient"], epoch=b["epoch"], revision=b["revision"],
+                    checkpoints=len(b["history"]), files=len(b["files"]))
+    store = st.Store(args.root)
+    if args.step == "endpoint":
+        return dict(endpoint=store.endpoint())
+    if args.step == "status":
+        head, info = store.manifest(args.key)
+        owner = info["owner"] if info else store.endpoint()
+        mode = "active" if owner == store.endpoint() else "frozen"
+        return dict(mode=mode, owner=owner, epoch=len(info["chain"]) if info else 0, revision=head)
+    if args.step == "prepare":
+        return dict(bundle_sha256=prepare(store, args.key, args.expected, args.to, args.bundle,
+                                          args.attach, st.load(args.metadata) if args.metadata else None))
+    if args.step == "release":
+        return dict(receipt_sha256=release(store, args.bundle, args.sha256, args.receipt))
+    return dict(revision=accept(store, args.bundle, args.sha256, args.receipt,
+                                args.receipt_sha, args.expected))

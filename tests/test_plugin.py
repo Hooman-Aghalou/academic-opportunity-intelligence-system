@@ -18,7 +18,7 @@ from scripts import build_plugin as plugin
 from test_aois import config
 
 
-class PluginTests(unittest.TestCase):
+class PluginFixture(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -61,6 +61,8 @@ class PluginTests(unittest.TestCase):
         self.trusted = result["inventory_sha256"]
         return result
 
+
+class PluginTests(PluginFixture):
     def test_reproducible_isolated_marketplace_and_single_source(self):
         first = self.build()
         other = self.root / "second"

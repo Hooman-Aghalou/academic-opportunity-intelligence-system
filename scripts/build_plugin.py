@@ -21,16 +21,16 @@ PLUGIN = "marketplace/plugins/" + NAME
 ASSETS = (
     "config/defaults.json", "config/countries/no.json", "config/fields/technical.json",
     "config/sources/registry.json", "panel/index.html",
-    "scripts/aois.py", "scripts/handoff.py", "scripts/planner.py", "scripts/profile_review.py",
-    "scripts/profiles.py", "scripts/readiness.py", "scripts/records.py", "scripts/sources.py",
-    "scripts/storage.py", "scripts/vocabulary.py",
+    "scripts/aois.py", "scripts/operations.py", "scripts/handoff.py", "scripts/planner.py",
+    "scripts/profile_review.py", "scripts/profiles.py", "scripts/readiness.py", "scripts/records.py",
+    "scripts/sources.py", "scripts/storage.py", "scripts/vocabulary.py",
     "tests/fixtures/readiness/SHA256SUMS", "tests/fixtures/readiness/aois-i01-r1.html",
     "tests/fixtures/readiness/aois-i01-r1.json", "tests/fixtures/readiness/aois-i01-r2.json",
     "tests/fixtures/interests-example.json", "tests/fixtures/research-example.json",
     "docs/PROJECT_CHARTER.md", "docs/runbooks/connections.md", "docs/runbooks/workspace.md",
     "docs/runbooks/field-vocabulary.md", "docs/runbooks/handoff.md", "docs/runbooks/profile-intake.md",
     "docs/runbooks/private-storage.md", "docs/runbooks/query-planner.md",
-    "docs/runbooks/research-records.md", "docs/runbooks/source-registry.md",
+    "docs/runbooks/operations.md", "docs/runbooks/research-records.md", "docs/runbooks/source-registry.md",
 )
 SOURCE = ".agents/skills/aois/SKILL.md"
 OPTIONAL_DOCS = {
@@ -230,6 +230,13 @@ def build(output, revision):
     data["SKILL.md"] = data.pop(SOURCE)
     files = {SKILL + name: portable(name, raw, revision) for name, raw in data.items()}
     files["plugin.json"] = manifest()
+    # Bind the runtime to this resource set without a circular self-hash.
+    entry = SKILL + "scripts/aois.py"
+    hashes = {name: digest(raw) for name, raw in files.items() if name != entry}
+    stamp = (revision, VERSION, digest(json.dumps(hashes, sort_keys=True).encode()))
+    if files[entry].count(b"BUILD = None") != 1:
+        raise ValueError("Missing or ambiguous runtime stamp")
+    files[entry] = files[entry].replace(b"BUILD = None", f"BUILD = {stamp!r}".encode())
     files[RECORD] = inventory(files, revision)
     trusted = digest(files[RECORD])
     package = archive(files)

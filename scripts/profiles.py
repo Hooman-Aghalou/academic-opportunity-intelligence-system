@@ -7,7 +7,7 @@ import re
 import subprocess
 import uuid
 from xml.etree import ElementTree
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZipFile
 
 if __package__:
     from . import storage as st
@@ -201,7 +201,8 @@ def update(store, key, expected, operation):
     st.sync_dir(store.root)
     with st.writer(folder):
         # An interrupted first publication can leave an orphan. Never reuse that namespace.
-        require(store.manifest(key) == (expected, None))
+        if store.manifest(key) != (expected, None):
+            raise st.RevisionConflict("Profile revision changed.")
         previous = None if expected == "new" else read(store, key, expected)
         doc = operation(previous)
         doc.update(schema="aois-profile/1", profile=key, parent=expected,
@@ -309,43 +310,33 @@ def register(commands):
 
 
 def run(args):
-    try:
-        store = st.Store(args.root)
-        key = args.id
-        if args.step == "intake":
-            require((key is None) == (args.expected == "new"))
-            require(key is None or args.source or args.evidence)
-            key = key or uuid.uuid4().hex
-            rev = intake(store, key, args.expected, args.source, args.evidence)
-        elif args.step == "propose":
-            rev = propose(store, key, args.expected, load(args.file))
-        elif args.step == "decide":
-            rev = decide(store, key, args.expected, args.approve, args.reject)
-        else:
-            rev = store.head(key)
-        doc = read(store, key, rev)
-        if args.step == "export":
-            require(rev == args.expected and store.root not in external(args.output).parents)
-            if args.mode == "review":
-                if __package__:
-                    from .profile_review import render
-                else:
-                    from profile_review import render
-                require(args.output.suffix.lower() == ".html")
-                create(args.output, render(doc, rev))
+    store = st.Store(args.root)
+    key = args.id
+    if args.step == "intake":
+        require((key is None) == (args.expected == "new"))
+        require(key is None or args.source or args.evidence)
+        key = key or uuid.uuid4().hex
+        rev = intake(store, key, args.expected, args.source, args.evidence)
+    elif args.step == "propose":
+        rev = propose(store, key, args.expected, load(args.file))
+    elif args.step == "decide":
+        rev = decide(store, key, args.expected, args.approve, args.reject)
+    else:
+        rev = store.head(key)
+    doc = read(store, key, rev)
+    if args.step == "export":
+        if rev != args.expected:
+            raise st.RevisionConflict("Profile revision changed.")
+        require(store.root not in external(args.output).parents)
+        if args.mode == "review":
+            if __package__:
+                from .profile_review import render
             else:
-                require(args.output.suffix.lower() == ".json")
-                create(args.output, json.dumps(project(doc, rev, args.mode), ensure_ascii=False, indent=2) + "\n")
-        print(f"profile={key} revision={rev} sources={len(doc['sources'])} "
-              f"facts={len(doc['content']['facts'])} approved={len(approved(doc))}")
-    except FileNotFoundError as error:
-        if error.filename == "pdftotext":
-            print("PDF extraction needs pdftotext from Poppler. No new profile version was saved.")
+                from profile_review import render
+            require(args.output.suffix.lower() == ".html")
+            create(args.output, render(doc, rev))
         else:
-            print("Check private input files and the profile ID.")
-        return 1
-    except (BadZipFile, ElementTree.ParseError, subprocess.SubprocessError, OSError, ValueError,
-            TypeError, KeyError, RuntimeError) as error:
-        print(f"Profile operation failed ({type(error).__name__}). Check private paths, source text, "
-              "PDF reader, evidence, decisions and current revision.")
-        return 1
+            require(args.output.suffix.lower() == ".json")
+            create(args.output, json.dumps(project(doc, rev, args.mode), ensure_ascii=False, indent=2) + "\n")
+    return dict(profile=key, revision=rev, sources=len(doc["sources"]),
+                facts=len(doc["content"]["facts"]), approved=len(approved(doc)))
