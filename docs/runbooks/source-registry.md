@@ -14,7 +14,7 @@ The blank baseline contains 20 source entries and three language checks per entr
 
 The [registry](../../config/sources/registry.json) separates retrieval providers and I01 readiness checks from source families, authority, permitted interpretations and traversal guidance. The [country pack](../../config/countries/no.json) records candidate hosts and hints, review gaps, language variants, route sources and questions to verify. The eight routes cover doctoral, joint and industrial pathways, Master's and thesis work, research jobs, teaching and combined assistantships, funding, visiting arrangements and later careers. Keep people and institutional mapping independent of vacancy routes. Terms are discovery suggestions. Preserve original titles without assigning legal equivalence.
 
-The source list draws on [Plan §6](../architecture/implementation-plan-v2.1.md) and the Norway scope of [legacy task 07](../archive/implementation-blueprint-v1.md). Its authorship date is not a provider verification date. No external sources were checked for this release. Names and candidate domains are unverified leads. Derive an actual entry point only from inspected evidence in a later authorized run. Never infer an API from a product name.
+The source list draws on [Plan §6](../architecture/implementation-plan-v2.2.md) and the Norway scope of [legacy task 07](../archive/implementation-blueprint-v1.md). Its authorship date is not a provider verification date. No external sources were checked for this release. Names and candidate domains are unverified leads. Derive an actual entry point only from inspected evidence in a later authorized run. Never infer an API from a product name.
 
 ## Save a blank ledger or audit a private copy
 

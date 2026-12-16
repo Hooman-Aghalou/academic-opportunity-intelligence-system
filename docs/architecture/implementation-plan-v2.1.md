@@ -1,3 +1,5 @@
+> Historical baseline. [Plan v2.2](implementation-plan-v2.2.md) supersedes the product plan. Existing 2.1 data contracts remain in use.
+
 # AOIS Plan v2.1 · Portable academic research workbench
 
 14 December 2026 · Replaces the October v2 baseline. See [Decision 0003](../decisions/0003-aois-v2.1.md). One shared repository, one private portfolio and an explicitly requested research workflow.

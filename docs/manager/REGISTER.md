@@ -1,0 +1,29 @@
+# AOIS management register
+
+**Product goal** · One installation. One personal profile. Multiple universities. Persistent academic intelligence.
+
+Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/implementation-plan-v2.2.md), [requirements](../FEATURE_COVERAGE.md) and [operating protocol](OPERATING_PROTOCOL.md). This register captures the last documented transitions. Reconcile with the actual branch, PR head, approval record and merge history on every restart.
+
+| Work | Recorded state | Evidence or gate |
+| --- | --- | --- |
+| I01, I02, I03, I10, I04, I05 | Accepted foundation | PRs #2–#6. Local diagnostics, storage, research records, [handoff](AOIS-I10-review.md), vocabulary and profile intake |
+| I06 and vocabulary extension | Accepted offline | PRs #7–#8 and [follow-up](AOIS-I06-review.md). Only Norway has a source pack. Live validation is outstanding |
+| I07 | Accepted offline | [PR #9 closure](AOIS-I07-review.md), merge `0e30e05880b083a859d14a047f90efb66657c715`, 94 tests, no live requests |
+| M01 | Management transition | [Review packet](AOIS-M01-review.md). Pending acceptance while its PR is open. Verify the merged revision before issuing work |
+| I11.1 | Proposed | [First plugin brief](../tasks/AOIS-I11.1-plugin.md). Requires accepted M01 and separate owner assignment |
+| I11.2–I11.6, I08.1–I08.4, I11.7 | Queued | First complete [installation walkthrough](../runbooks/plugin.md) |
+| I09.1–I09.4 | Queued | [Benchmark](../runbooks/benchmark.md). No live work authorized |
+| I12–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
+
+## Resume before assigning
+
+1. Confirm the repository identity, clean status, current main and active PRs. Record a single named task, owner, base SHA, reviewed head and disposition. If a PR is already in flight, recover its worker and review status before considering another assignment.
+2. Check the last owner instruction against the exact task. An open proposal, a passing test and an accepted merge have different meanings. With no authorization, present the next brief and wait.
+3. Keep session IDs, private approval evidence, paths, account details and observed client reports outside public Git. Copy only sanitized summaries and review links into the register. Use the [task record](../../templates/task-record.md).
+4. At task close, verify the GitHub merge SHA and clean local revision. Record the closure in the next reviewed register update. Use the PR and private handoff for intervening changes. No self-referential commit hashes or extra direct pushes to main.
+
+## Outstanding proof
+
+- The I10 Drive rehearsal used two roots on one machine. Real computer B, fresh ChatGPT Work and Dot with both machines off still need evidence. Per-client checks cannot be inferred from installation.
+- No production plugin, integrated collector, full dashboard, validated live sources, MCP service, published listing or scheduled task has been demonstrated.
+- Use the user's approved private profile only in authorized private work. Never embed personal interests, accounts, credentials or target countries as product defaults.
