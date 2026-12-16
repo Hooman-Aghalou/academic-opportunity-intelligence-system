@@ -38,6 +38,8 @@ Keep the template's profile and revision. Replace content with the following sha
 
 Use one stable lowercase ID per decision. Preserve original date precision or null. Use null status for identity, education, role, service, skill, achievement and other facts. For publication, language and project use the explicit [status vocabulary](../../scripts/profiles.py), including unknown. Distinguish an abstract from an article and self-assessment from an exam result. Never infer citizenship, test scores, authorship, equivalence or eligibility. Use corroborated only after independent verification and cite that source. Approval never changes the evidence basis.
 
+The review displays the actual role description first. Internal IDs appear under **View evidence and record ID**. Use these identifiers for corrections and provenance only. Keep the professional headline in identity. Its tags are excluded from background expansion. Never turn names, internal IDs, employers, role descriptions or the headline into required search strings.
+
 Use short English terms for background expansion. Keep user-directed interests in their original language with a language tag and rationale. Goals, constraints and gaps are lists of strings. Keep unconfirmed preferences in gaps. A new proposal is a complete replacement and resets all decisions. Prior versions survive. Use fresh private outputs for each export.
 
 ```sh
@@ -58,7 +60,7 @@ python3 -B scripts/aois.py profile export "$ID" seeds "$INTERESTS_JSON" --expect
 python3 -B scripts/aois.py expand "$INTERESTS_JSON" "$LEDGER_JSON"
 ```
 
-Personalized claims must use only the approved projection from the current revision. Review supporting quotes as evidence only, never as additional approvals. The I04 request includes explicit interests and terms from approved facts, with the full catalog enabled. No personal evaluation, searches or outreach run. For I03, pin ID as profile and REV as profile_version. Recheck both before reuse.
+Personalized claims must use only the approved projection from the current revision. Review supporting quotes as evidence only, never as additional approvals. The I04 request includes explicit interests and curated terms from approved, non-identity facts, with the full catalog enabled. Use each interest independently even before approving experience. Never require co-occurrence with a professional title or another topic. Keep separate university, unit, people and opportunity passes. For future opportunity planning, try both topic-only phrases and pairings with local academic role terms. For example, preserve a standalone Earth observation pass alongside a doctoral fellowship in Earth observation. Avoid using the profile as a keyword filter on the inventory. No personal evaluation, searches or outreach run. For I03, pin ID as profile and REV as profile_version. Recheck both before reuse.
 
 ## New documents and other clients
 

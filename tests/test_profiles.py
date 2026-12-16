@@ -52,6 +52,48 @@ class Profiles(unittest.TestCase):
         self.assertFalse(p.approved(self.doc()))
         self.assertIn("degree", p.approved(self.doc(rev)))
 
+    def test_academic_directions_independent_of_headline_and_role(self):
+        self.content["interests"] = [
+            dict(term=t, language="en", source="Academic interests")
+            for t in ("remote sensing", "computer vision", "AI agents")]
+        self.content["facts"].update({
+            "caption": dict(self.fact, kind="identity", value="Studio Manager", terms=["Studio Manager"]),
+            "studio-lead": dict(self.fact, kind="role", value="Manager at Example Studio", terms=["acoustics"]),
+        })
+        proposal = self.submit()
+        before = p.project(self.doc(), proposal, "seeds")
+        self.assertTrue(before["include_all"])
+        self.assertEqual(len(before["seeds"]), 3)
+        rev = p.decide(self.store, self.key, proposal, ["caption", "studio-lead"], [])
+        request = p.project(self.doc(), rev, "seeds")
+        self.assertEqual([s["term"] for s in request["seeds"]],
+                         ["remote sensing", "computer vision", "AI agents", "acoustics"])
+        pack = vocabulary.technical()
+        for seeds in (before, request):
+            expansion = vocabulary.expand(pack, seeds)
+            self.assertEqual(expansion["executed"], 0)
+            phrases = {q["text"] for q in expansion["queries"]}
+            self.assertTrue({"remote sensing", "remote sensing engineering", "Earth observation",
+                             "satellite image processing", "geoinformatics", "geospatial computer vision",
+                             "computer vision", "AI agents", "photogrammetry", "large language models",
+                             "synthetic aperture radar", "laser scanning", "fjernmåling"} <= phrases)
+            self.assertFalse(any(forbidden in phrase for phrase in phrases
+                                 for forbidden in ("Studio Manager", "studio-lead", "Example Studio")))
+            for concept in ("eo", "vision", "agents"):
+                self.assertTrue(any(v["relation"] == "seed" for v in expansion["paths"][concept]))
+
+    def test_record_id_is_in_evidence_only(self):
+        self.content["interests"] = [dict(term="A & B", language="en", source="<Research>")]
+        self.content["facts"]["internal-role"] = dict(self.fact, kind="role", value="Workshop coordinator")
+        html = profile_review.render(self.doc(self.submit()), self.store.head(self.key))
+        self.assertIn("Academic search directions", html)
+        self.assertIn("&lt;Research&gt;", html)
+        self.assertIn("A &amp; B", html)
+        role = html.split('<p class="role">')[1].split("</article>")[0]
+        self.assertTrue(role.startswith("Workshop coordinator"))
+        self.assertNotIn("internal-role", role.split("<details>")[0])
+        self.assertIn("Internal record ID <code>internal-role</code>", role.split("<details>")[1])
+
     def test_replacement_and_stale(self):
         proposal = self.submit()
         rev = p.decide(self.store, self.key, proposal, ["degree"], [])
