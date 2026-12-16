@@ -9,17 +9,23 @@ import re
 import sys
 import tempfile
 
+# The builder stamps this flag. Neither a directory name nor mutable JSON selects the boundary.
+PACKAGED = False
 ROOT = Path(__file__).resolve().parents[1]
+PRIVATE_EXCLUSION = ROOT.parent.parent if PACKAGED else ROOT
+if PACKAGED and __name__ == "__main__":
+    sys.dont_write_bytecode = True  # Keep the verified tree intact even if the caller omits -B.
+
 DEFAULTS = json.loads((ROOT / "config/defaults.json").read_text(encoding="utf-8"))
 NAME = DEFAULTS["private_config"]
 
 
 def external(path):
     path = Path(path).expanduser().resolve()
-    if path == ROOT or ROOT in path.parents or any(
+    if path.is_relative_to(PRIVATE_EXCLUSION) or any(
         (p / ".git").is_file() or (p / ".git" / "HEAD").exists() for p in (path.parent, *path.parent.parents)
     ):
-        raise ValueError("Choose a private location outside Git checkouts.")
+        raise ValueError("Choose a private location outside the AOIS installation and Git checkouts.")
     return path
 
 

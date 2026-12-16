@@ -117,6 +117,7 @@ def validate(bundle):
 
 
 def prepare(store, key, expected, recipient, path, files=(), metadata=None):
+    path = external(path)  # Reject protected destinations before creating a release nonce.
     folder = store.folder(key)
     with st.writer(folder):
         head, transfer = store.manifest(key)
@@ -173,6 +174,7 @@ def keep(folder, name, obj):
 
 def release(store, path, sha, receipt):
     """Run on the source using a verified readback. A retry recreates lost proof."""
+    receipt = external(receipt)  # Check before freezing the sender. write_file rechecks on publication.
     b = verified(path, sha)
     require(b["sender"] == store.endpoint(), "Wrong source.")
     key = b["institution"]

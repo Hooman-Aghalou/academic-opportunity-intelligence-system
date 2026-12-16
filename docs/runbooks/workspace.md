@@ -23,15 +23,15 @@ cd AOIS
 On an existing checkout inspect `git status -sb`, confirm the origin, preserve any work, and update clean main with `git pull --ff-only origin main`. Confirm `git rev-parse HEAD` matches the approved revision. Download the private JSON outside the checkout. Use Python 3.10+ and a local filesystem supporting hard links.
 
 ```sh
-python3 scripts/aois.py setup "$HOME/Downloads/aois.private.json"
-python3 scripts/aois.py status
+python3 -B scripts/aois.py setup "$HOME/Downloads/aois.private.json"
+python3 -B scripts/aois.py status
 ```
 
 PowerShell equivalent
 
 ```powershell
-py -3 scripts/aois.py setup "$HOME\Downloads\aois.private.json"
-py -3 scripts/aois.py status
+py -3 -B scripts/aois.py setup "$HOME\Downloads\aois.private.json"
+py -3 -B scripts/aois.py status
 ```
 
 The command installs a user-only file on Unix under `$XDG_CONFIG_HOME/aois/` (default `~/.config/aois/`) or in the Windows user profile under `%APPDATA%\aois\`. Repeating setup with the same configuration is safe. A conflicting file is preserved for manual comparison. Keep a separate private backup. A new applicant must create their own private folder tree and IDs using the [defaults](../../config/defaults.json) and the structure in [the setup tests](../../tests/test_aois.py).
@@ -69,7 +69,7 @@ Download the HTML and open it locally. Sample records are fictional and separate
 For a private offline copy containing the selected data, run the following with fresh output paths.
 
 ```sh
-python3 scripts/aois.py panel ~/AOIS-private/portfolio-r1.json ~/AOIS-private/portfolio-r1.html
+python3 -B scripts/aois.py panel ~/AOIS-private/portfolio-r1.json ~/AOIS-private/portfolio-r1.html
 ```
 
 Use a new filename per revision. Share the verified pair between authorized devices through private exports. The full JSON inside an HTML copy is readable even when its rows are filtered. Never include a full applicant profile in this projection.

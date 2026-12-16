@@ -4,7 +4,7 @@ I11.1 provides a private build and offline verification. Installation and activa
 
 ## Build and verify offline
 
-Use Python 3.10+ and Git in a clean checkout. Set `REV` to the independently confirmed full commit SHA. Choose a real, writable parent outside Git with no symlink components. The following POSIX example creates new destinations. On Windows use equivalent paths and `py -3`.
+Use Python 3.10+ and Git in a clean checkout. Set `REV` to the independently confirmed full commit SHA. Choose a real, writable parent outside Git with no symlink components. The following POSIX example creates new destinations. On Windows use equivalent paths and `py -3 -B`.
 
 ```sh
 WORK=$(mktemp -d)
@@ -32,7 +32,7 @@ python3 -B build_plugin.py verify --revision "$REV" --inventory-sha256 "$HASH" e
 python3 -B extracted/skills/aois/scripts/aois.py sources --offline --country no
 ```
 
-Open `extracted/skills/aois/panel/index.html` locally. Select **View sample**, check the fictional notice and exit the sample. Without a browser, transfer the HTML to an authorized offline viewer. Without Python 3.10+, use the viewer and manual guidance only. Without Poppler's `pdftotext`, use text, DOCX or no CV. Use `-B` for CLI examples to avoid adding bytecode to the verified tree. Leave settings, private files and output outside the installation. Packaged diagnostics use the skill digest and build SHA, skip repository checks and do not certify client activation. The configuration, workflow and handoff versions remain 2.1.
+Open `extracted/skills/aois/panel/index.html` locally. Select **View sample**, check the fictional notice and exit the sample. Without a browser, transfer the HTML to an authorized offline viewer. Without Python 3.10+, use the viewer and manual guidance only. Without Poppler's `pdftotext`, use text, DOCX or no CV. Use `-B` for CLI examples to avoid adding bytecode to the verified tree. Keep settings, private files and output outside the entire plugin directory. The builder marks the generated CLI as packaged so it rejects resolved paths inside the installation even if the manifest or inventory goes missing. A damaged package still requires replacement before use. Packaged diagnostics use the skill digest and build SHA, skip repository checks and do not certify client activation. The configuration, workflow and handoff versions remain 2.1.
 
 ## Activation evidence
 

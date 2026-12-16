@@ -118,6 +118,11 @@ def portable(name, raw, revision):
     if re.search(r"(?i)(?:/(?:home|Users|root)/|[a-z]:[\\/]Users[\\/]|-----BEGIN [A-Z ]*PRIVATE KEY|"
                  r"\bBearer\s+[a-z0-9._-]{12,}|\b(?:api[_-]?key|password|access_token)[\x22']?\s*[:=]\s*[\x22']?[a-z0-9_-]{8,})", text):
         raise ValueError(f"Possible private path or credential in {name}")
+    if name == "scripts/aois.py":
+        # In the generated layout the resource root is two levels below the plugin root.
+        text, count = re.subn(r"^PACKAGED = False(?=\r?$)", "PACKAGED = True", text, flags=re.M)
+        if count != 1:
+            raise ValueError("Missing or ambiguous package mode flag")
     if name.endswith(".md"):
         stamp = (f"Private AOIS plugin {VERSION} · source {revision}. Read build.json beside this "
                  "skill and confirm the version and source SHA. Resolve every resource and CLI "

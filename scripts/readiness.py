@@ -10,9 +10,9 @@ import sys
 import uuid
 
 if __package__:
-    from .aois import ROOT, check, create, external, load, location, report
+    from .aois import PACKAGED, ROOT, check, create, external, load, location, report
 else:
-    from aois import ROOT, check, create, external, load, location, report
+    from aois import PACKAGED, ROOT, check, create, external, load, location, report
 
 
 FIXTURES = ROOT / "tests" / "fixtures" / "readiness"
@@ -196,17 +196,16 @@ def run(surface, private_root):
         "panel-render": exercise_panel,
         "browser-discovery": browser,
     }
-    packaged = ROOT.parts[-2:] == ("skills", "aois") or (ROOT / "build.json").is_file()
-    if packaged:
+    if PACKAGED:
         checks["skill-file"] = package_revision
     else:
         checks["repository"] = read_revision
         checks["instructions-file"] = lambda: resource("AGENTS.md", ["AOIS repository instructions"])
         checks["skill-file"] = lambda: resource(".agents/skills/aois/SKILL.md", ["name: aois", "AGENTS.md"])
     observed = {op: observe(fn) for op, fn in checks.items()}
-    state, sha = observed["skill-file" if packaged else "repository"]
+    state, sha = observed["skill-file" if PACKAGED else "repository"]
     revision = sha if state == "passed" else "unknown"
-    if packaged:
+    if PACKAGED:
         for op in ("repository", "instructions-file", "instructions-auto"):
             observed[op] = "not-applicable", "Package mode, no repository checks."
     rows = []
