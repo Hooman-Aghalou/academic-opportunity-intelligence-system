@@ -1,5 +1,11 @@
 # One workspace across two computers, ChatGPT and Dot
 
+## Choose a workspace
+
+For local use, follow [private storage](private-storage.md) and [profile intake](profile-intake.md). The current setup and status commands specifically validate a Drive configuration. Local planning and the sample viewer work without it. Keep config and workflow fields at 2.1 under the v2.2 product plan.
+
+For shared use, connect Drive separately on each supported client. Follow [Connections & Integrations](connections.md) for optional provider setup and limits. A Drive folder cannot transport authentication. The [plugin walkthrough](plugin.md) describes the planned guided setup.
+
 ## Existing owner setup
 
 Use the same account that owns **AOIS Private**. In the folder root locate **aois.private.json**. Match the root and all seven folder IDs against Drive. Resolve duplicates or a different signed-in account before continuing. Folder IDs are private pointers. They grant no authentication. Never paste an access token into a chat, this file or the public checkout.
@@ -33,7 +39,7 @@ Authenticate Git and provider tools per device. Use connected apps for Drive and
 
 Use the following handoff, pinning the checked Git revision for the duration of a run.
 
-> Open Hooman-Aghalou/academic-opportunity-intelligence-system on GitHub. Verify main and report its commit. Read AGENTS.md, the AOIS skill, Plan v2.1 and this runbook from that commit. Use my connected private Drive and verify AOIS Private/aois.private.json, the accepted data revision and any active writer before resuming. Keep all monitoring, reminders and delivery disabled. Report mismatches or unavailable tools. Wait for my investigation target.
+> Open Hooman-Aghalou/academic-opportunity-intelligence-system on GitHub. Verify main and report its commit. Read AGENTS.md, the AOIS skill, Plan v2.2 and this runbook from that commit. If I have connected Drive, verify AOIS Private/aois.private.json, the accepted data revision and any active writer before resuming. Otherwise report which local records are available and leave shared state unchanged. Keep all monitoring, reminders and delivery disabled. Report mismatches or unavailable tools. Wait for my investigation target.
 
 Local skills need a connected computer. For cloud-only work, provide the same files through a tested cloud-accessible route. Manually loading a skill is distinct from installation. Never depend on a previous conversation containing the files. See [Dot connections](https://learn.chatgpt.com/docs/dots/computers-and-apps) and [scheduled task limitations](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt).
 

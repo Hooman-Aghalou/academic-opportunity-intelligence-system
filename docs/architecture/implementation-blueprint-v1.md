@@ -1,4 +1,4 @@
-> Historical record only. Use [Plan v2.1](../architecture/implementation-plan-v2.1.md) for current decisions and client requirements.
+> Historical record only. Use [Plan v2.2](../architecture/implementation-plan-v2.2.md) for current decisions and client requirements.
 
 # Historical Blueprint v1 — superseded
 

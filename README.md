@@ -1,13 +1,19 @@
 # Academic Opportunity Intelligence System
 
-**AOIS Plan v2.1 · 14 December 2026 · Manual operation**
+**AOIS Plan v2.2 · 16 December 2026 · Manual operation**
 
-AOIS is a portable academic research workbench. A reusable skill guides an investigation, private records preserve evidence across sessions, and a standalone HTML panel shows the portfolio. The target clients are Codex on two computers, ChatGPT Work and Dot. Cross-client verification is still in progress. The owner chooses when to investigate and what to monitor.
+**One installation. One personal profile. Multiple universities. Persistent academic intelligence.**
+
+AOIS is becoming an installable academic research plugin for ChatGPT, Codex and Dot. Users will be able to set up a private profile, connect optional research tools, investigate universities and reopen a portfolio in a fresh conversation.
+
+**Available today** — a manual skill, offline Python tools, a sample HTML portfolio and versioned private handoff. The planner prepares queries without contacting universities. The [first plugin task](docs/tasks/AOIS-I11.1-plugin.md) is proposed. Installation, integrated research, real provider access and four-client recovery still need testing.
+
+See [delivery status](docs/manager/REGISTER.md), [plugin lifecycle](docs/runbooks/plugin.md) and [Connections & Integrations](docs/runbooks/connections.md). The product plan is v2.2. Existing settings and transfer files continue to use 2.1.
 
 ## Start here
 
 1. Open [panel/index.html](panel/index.html) locally in a browser. Use **View sample** for fictional records or **Open JSON** for a private portfolio export. Download the file first if a cloud preview shows source text. The panel runs offline and exports filtered CSV.
-2. Follow [Workspace setup](docs/runbooks/workspace.md) to install a private Drive configuration outside Git on each device. Run `python scripts/aois.py status` with Python 3.10 or later. A valid configuration proves only that local settings were read.
+2. For optional shared storage, follow [Workspace setup](docs/runbooks/workspace.md) to install a private Drive configuration outside Git on each device. Run `python scripts/aois.py status` with Python 3.10 or later. A valid configuration proves only that local settings were read.
 3. For an explicit one-time investigation, use the [AOIS skill](.agents/skills/aois/SKILL.md) with the [charter](docs/PROJECT_CHARTER.md). On the web, load the resources from the same commit manually until cloud packaging passes verification.
 4. Save private findings outside this public repository. Open a snapshot or build a self-contained HTML copy with `python scripts/aois.py panel INPUT.json OUTPUT.html`. Use private paths for both files.
 
@@ -45,10 +51,10 @@ Run `python3 -B scripts/aois.py sources --offline --country no` to validate the 
 
 | Reference | Use |
 |---|---|
-| [Plan v2.1](docs/architecture/implementation-plan-v2.1.md) | Architecture, privacy, operating modes and release criteria |
-| [Decision 0003](docs/decisions/0003-aois-v2.1.md) | Changes from the October baseline |
+| [Plan v2.2](docs/architecture/implementation-plan-v2.2.md) | Architecture, privacy, operating modes and release criteria |
+| [Decision 0004](docs/decisions/0004-aois-v2.2.md) | Private plugin first, MCP decision before publication |
 | [Roadmap](docs/ROADMAP.md) | Dependencies and acceptance gates |
-| [Requirements](docs/FEATURE_COVERAGE.md) | F01–F64 and verification targets |
+| [Requirements](docs/FEATURE_COVERAGE.md) | F01–F76 and verification targets |
 | [Operating protocol](docs/manager/OPERATING_PROTOCOL.md) | Revision control, review and ownership |
 | [Agent instructions](AGENTS.md) | Mandatory repository behavior |
 

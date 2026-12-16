@@ -1,14 +1,14 @@
 # AOIS project charter
 
-Updated 14 December 2026 under Plan v2.1. This charter describes the intended product. See the [README](../README.md) for what works today.
+Updated 16 December 2026 under Plan v2.2. This charter describes the intended product. See the [README](../README.md) for what works today.
 
 ## Purpose and users
 
-Build a professional academic opportunity intelligence workbench and a reusable set of research skills. A person supplies a university, a CV or background summary, optional keywords, research interests, desired routes, and constraints. AOIS expands that starting point into a systematic university investigation and returns evidence-backed researchers, routes, current opportunities, historical signals, and useful next actions.
+Deliver an installable academic intelligence plugin with a reusable research methodology, one private profile and persistent cases for multiple universities. A person supplies a university, a CV or background summary, optional keywords, research interests, desired routes, and constraints. AOIS expands that starting point into a systematic university investigation and returns evidence-backed researchers, routes, current opportunities, historical signals, and useful next actions.
 
 The maintainer's private profile is the first real acceptance case. Other students and researchers must be able to use the same core with their own data and goals. Initial field content is strongest in AI, vision, remote sensing, spatial science, geometry, robotics, LLMs and agents. Additional disciplines use reviewed field packs; being configurable does not establish tested competence in every discipline.
 
-The complete product retains discovery, enrichment, comparison, deep dives, outreach preparation, application management, optional cloud monitoring and later explicit messenger/email notifications. Sharing skills is a second delivery form of the same research process. Support Codex on local A and local B, ChatGPT Work web and Dot cloud using the same procedures and compatible private bundles. A hosted multi-tenant service is not required.
+The complete product retains discovery, enrichment, comparison, deep dives, outreach preparation, application management, optional cloud monitoring and later explicit messenger/email notifications. Package the skills, Python operations and resources together. Offer a local start and optional [connections](runbooks/connections.md) during setup and later in settings. Support Codex on local A and local B, ChatGPT Work web and Dot cloud using the same procedures and compatible private bundles. A hosted multi-tenant service is not required.
 
 “Complete” means a professional, auditable process with explicit scope, unresolved gaps and preserved evidence. No internet search can certify that every person or opportunity has been found. Coverage-complete is a scope/as-of claim with strict gates, never a marketing guarantee.
 
@@ -115,4 +115,4 @@ Use one private authority per institution and verified revisioned handoffs. Clou
 
 Success requires independently audited university coverage, no unsupported actionable openings, safe identities, interruption/resumption/restore, private-data isolation, broad recovery under changed interests, and improvements measured against credible held-out references. Add synthetic profiles beyond the initial technical domain before broad distribution claims. Record recall, errors, source health, costs, time and uncertainty; never invent achieved performance.
 
-See [feature coverage](FEATURE_COVERAGE.md), [roadmap](ROADMAP.md), [Implementation Plan v2.1](architecture/implementation-plan-v2.1.md), and [review protocol](manager/OPERATING_PROTOCOL.md). Specific repository-backed Codex Cloud environments are optional evaluated routes; web execution is explicitly supported. All additional service spending remains $0 unless separately approved.
+See [feature coverage](FEATURE_COVERAGE.md), [roadmap](ROADMAP.md), [Implementation Plan v2.2](architecture/implementation-plan-v2.2.md), and [review protocol](manager/OPERATING_PROTOCOL.md). Specific repository-backed Codex Cloud environments are optional evaluated routes; web execution is explicitly supported. All additional service spending remains $0 unless separately approved.
