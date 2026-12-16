@@ -225,7 +225,11 @@ def project(doc, rev, mode):
         return dict(common, schema="aois-approved/1", facts=approved(doc),
                     documents={k: {f: v[f] for f in ("sha256", "unit")} for k, v in doc["sources"].items()})
     seeds = [dict(row, origin="interest") for row in doc["content"]["interests"]]
+    # Identity fields include professional headlines. Only explicit academic interests
+    # and curated topic annotations can supply query terms. IDs stay in provenance.
     for key, fact in approved(doc).items():
+        if fact["kind"] == "identity":
+            continue
         for term in fact["terms"]:
             seeds.append(dict(term=term, language="en", origin="background",
                               source=f"{doc['profile']}/{rev}/{key}"))

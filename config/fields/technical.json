@@ -1,7 +1,7 @@
 {
   "schema": "aois-field/1",
   "id": "technical",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "source": "AOIS Plan 2.1 §4 and PROJECT_CHARTER, project-authored search suggestions",
   "concepts": {
     "ai": {
@@ -379,7 +379,10 @@
         "visual perception",
         "visual computing",
         "pattern analysis",
-        "computer aided vision"
+        "computer aided vision",
+        "visual learning",
+        "aerial image analysis",
+        "remote sensing image segmentation"
       ]
     },
     "imaging": {
@@ -618,7 +621,9 @@
         "agent-based systems",
         "agentic systems",
         "LLM-based agents",
-        "agent orchestration"
+        "agent orchestration",
+        "language model agents",
+        "tool-using agents"
       ]
     },
     "tools": {
@@ -693,7 +698,9 @@
         "question answering",
         "search systems",
         "grounded generation",
-        "knowledge-intensive NLP"
+        "knowledge-intensive NLP",
+        "neural information retrieval",
+        "hybrid retrieval"
       ]
     },
     "rag": {
@@ -745,7 +752,9 @@
         "hallucination detection",
         "factuality assessment",
         "agent benchmarks",
-        "language model verification"
+        "language model verification",
+        "language model evaluation",
+        "retrieval evaluation"
       ]
     },
     "multimodal": {
@@ -879,7 +888,11 @@
         "Earth observation foundation models",
         "spatial AI",
         "geospatial AI",
-        "spatial intelligence"
+        "spatial intelligence",
+        "geospatial computer vision",
+        "machine learning for Earth observation",
+        "deep learning for remote sensing",
+        "AI for Earth observation"
       ]
     },
     "gis": {
@@ -936,7 +949,9 @@
         "geoinformation science",
         "geoinformation systems",
         "geospatial information science",
-        "spatial information science"
+        "spatial information science",
+        "geographic information systems and science",
+        "geographic data science"
       ]
     },
     "spatial": {
@@ -1109,7 +1124,16 @@
         "change detection",
         "EO data cubes",
         "cloud-native Earth observation",
-        "satellite remote sensing"
+        "satellite remote sensing",
+        "remote sensing engineering",
+        "remote sensing of the environment",
+        "remote sensing image analysis",
+        "satellite image processing",
+        "satellite time series",
+        "satellite Earth observation",
+        "satellite image understanding",
+        "land use and land cover change",
+        "multi-temporal change detection"
       ]
     },
     "spectral": {
@@ -1215,7 +1239,9 @@
         "polarimetric SAR",
         "SAR imagery",
         "SAR polarimetry",
-        "polarimetric synthetic aperture radar"
+        "polarimetric synthetic aperture radar",
+        "SAR image analysis",
+        "synthetic aperture radar imaging"
       ]
     },
     "insar": {
@@ -1278,7 +1304,9 @@
         "laser altimetry",
         "full waveform lidar",
         "lidar mapping",
-        "light detection and ranging systems"
+        "light detection and ranging systems",
+        "LiDAR point clouds",
+        "LiDAR remote sensing"
       ]
     },
     "points": {
@@ -1327,7 +1355,10 @@
         "multisensor data fusion",
         "image fusion",
         "data assimilation",
-        "multimodal data fusion"
+        "multimodal data fusion",
+        "multi-modal remote sensing",
+        "remote sensing data fusion",
+        "optical and SAR fusion"
       ]
     },
     "geometry": {
@@ -1431,7 +1462,9 @@
         "UAV photogrammetry",
         "close-range photogrammetry",
         "image-based 3D modelling",
-        "orthophotography"
+        "orthophotography",
+        "photogrammetry and remote sensing",
+        "geospatial 3D reconstruction"
       ]
     },
     "sfm": {
@@ -1978,7 +2011,10 @@
         "geohazards",
         "earthquake monitoring",
         "disaster response",
-        "risk mapping"
+        "risk mapping",
+        "wildfire detection",
+        "wildfire risk mapping",
+        "forest fire detection"
       ]
     },
     "marine": {
