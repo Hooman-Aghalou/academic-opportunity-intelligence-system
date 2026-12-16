@@ -4,7 +4,7 @@ Use the approved commit and Python 3.10+. This command only creates private JSON
 
 ## Rehearse without a CV
 
-From the checkout, choose a fresh private directory outside Git. These examples use a fictional university.
+From the AOIS resource root, choose a fresh private directory outside Git. These examples use a fictional university.
 
 ```sh
 D=$(mktemp -d)

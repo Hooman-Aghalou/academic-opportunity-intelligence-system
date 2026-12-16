@@ -10,9 +10,9 @@ import sys
 import uuid
 
 if __package__:
-    from .aois import ROOT, check, create, external, load, location, report
+    from .aois import PACKAGED, ROOT, check, create, external, load, location, report
 else:
-    from aois import ROOT, check, create, external, load, location, report
+    from aois import PACKAGED, ROOT, check, create, external, load, location, report
 
 
 FIXTURES = ROOT / "tests" / "fixtures" / "readiness"
@@ -83,6 +83,16 @@ def read_revision():
     sha = run.stdout.strip().decode("ascii")
     if not re.fullmatch("[0-9a-f]{40}(?:[0-9a-f]{24})?", sha):
         raise ValueError("Missing local revision")
+    return sha
+
+
+def package_revision():
+    build = json.loads((ROOT / "build.json").read_bytes())
+    sha = build["source_sha"]
+    if not re.fullmatch("[0-9a-f]{40}", sha) or build["name"] != "aois":
+        raise ValueError("Invalid package revision")
+    if digest((ROOT / "SKILL.md").read_bytes()) != build["sha256"]["skills/aois/SKILL.md"]:
+        raise ValueError("Mismatched package skill")
     return sha
 
 
@@ -180,18 +190,24 @@ def run(surface, private_root):
     timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     checks = {
         "python": python_version,
-        "repository": read_revision,
-        "instructions-file": lambda: resource("AGENTS.md", ["AOIS repository instructions"]),
-        "skill-file": lambda: resource(".agents/skills/aois/SKILL.md", ["name: aois", "AGENTS.md"]),
         "config": configuration,
         "private-storage": lambda: immutable_probe(folder),
         "restore": lambda: recover(folder),
         "panel-render": exercise_panel,
         "browser-discovery": browser,
     }
+    if PACKAGED:
+        checks["skill-file"] = package_revision
+    else:
+        checks["repository"] = read_revision
+        checks["instructions-file"] = lambda: resource("AGENTS.md", ["AOIS repository instructions"])
+        checks["skill-file"] = lambda: resource(".agents/skills/aois/SKILL.md", ["name: aois", "AGENTS.md"])
     observed = {op: observe(fn) for op, fn in checks.items()}
-    repo_state, sha = observed["repository"]
-    revision = sha if repo_state == "passed" else "unknown"
+    state, sha = observed["skill-file" if PACKAGED else "repository"]
+    revision = sha if state == "passed" else "unknown"
+    if PACKAGED:
+        for op in ("repository", "instructions-file", "instructions-auto"):
+            observed[op] = "not-applicable", "Package mode, no repository checks."
     rows = []
     for target in SURFACES:
         for op, follow_up in FOLLOW_UP.items():
@@ -204,8 +220,8 @@ def run(surface, private_root):
                 "surface": target, "operation": op, "status": state,
                 "evidence": evidence, "next_action": follow_up if state not in ("passed", "not-applicable") else "",
                 "limitation": "Offline CLI only." if target == surface else "Different execution surface.",
-                "observed_by": "aois doctor" if target == surface and op in observed else None,
-                "observed_utc": timestamp if target == surface and op in observed else None,
+                "observed_by": "aois doctor" if target == surface and op in checks else None,
+                "observed_utc": timestamp if target == surface and op in checks else None,
                 "client": "AOIS CLI" if target == surface else "unknown",
                 "version": "2.1" if target == surface else "unknown",
                 "revision": revision if target == surface else "unknown",

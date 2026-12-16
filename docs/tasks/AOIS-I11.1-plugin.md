@@ -1,6 +1,6 @@
 # I11.1 · First private AOIS plugin package
 
-**Proposed, awaiting owner assignment.** Depends on accepted M01. Pin the verified main SHA when issued. Covers F42, F43, F51 and F65. I11.2 handles deeper Python interface changes. I11.7 covers the integrated two-university experience.
+**Assigned after M01 acceptance.** Base `761204c939986428b96904907eba900d3201b7a7` on main. One Codex implementer on `aois-i11-1-private-plugin`. Return a review PR to main and stop before merge. Installation is outside this assignment. Covers F42, F43, F51 and F65. I11.2 handles deeper Python interface changes. I11.7 covers the integrated two-university experience.
 
 ## User outcome
 

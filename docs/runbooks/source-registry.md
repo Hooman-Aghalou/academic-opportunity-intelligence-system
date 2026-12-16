@@ -4,7 +4,7 @@ Use the same approved commit on every client. I06 prepares a checklist and audit
 
 ## Inspect without searching
 
-From the checkout run
+From the AOIS resource root run
 
 ```sh
 python3 -B scripts/aois.py sources --offline --country no

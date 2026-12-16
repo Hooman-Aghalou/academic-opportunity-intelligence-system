@@ -4,9 +4,9 @@ Use the approved commit and one writable profile directory per owner. The defaul
 
 ## Capture
 
-Python 3.10+ reads DOCX body paragraphs, including table cells, and UTF-8 text lines. For text PDFs install or provide Poppler's pdftotext on PATH before using the PDF route. No automatic installation, OCR, conversion or upload occurs. On Windows use py -3 and private paths. Scans, text boxes, headers, revisions, link targets, footnotes and complex layouts can require manual inspection. Check all pages visually, including empty or partially extracted pages. For a summary use --source with a .txt file. With no CV, start a fresh profile without --source or use [broad discovery](field-vocabulary.md) directly.
+Python 3.10+ reads DOCX body paragraphs, including table cells, and UTF-8 text lines. For text PDFs install or provide Poppler's pdftotext on PATH before using the PDF route. No automatic installation, OCR, conversion or upload occurs. On Windows use py -3 -B and private paths. Scans, text boxes, headers, revisions, link targets, footnotes and complex layouts can require manual inspection. Check all pages visually, including empty or partially extracted pages. For a summary use --source with a .txt file. With no CV, start a fresh profile without --source or use [broad discovery](field-vocabulary.md) directly.
 
-Run the commands below from the checkout using private filenames. Use the printed profile ID as ID and the full revision as REV. **Update REV after every successful write.** The status command reads the latest revision. No personal contents appear in normal console output.
+Run the commands below from the AOIS resource root using private filenames. Use the printed profile ID as ID and the full revision as REV. **Update REV after every successful write.** The status command reads the latest revision. No personal contents appear in normal console output.
 
 ```sh
 python3 -B scripts/aois.py profile intake --source "$PDF" --source "$DOCX"

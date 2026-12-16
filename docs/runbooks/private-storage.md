@@ -8,22 +8,22 @@ Python 3.10+ and a local filesystem with hard links, atomic rename and OS locks 
 
 ## Save and resume
 
-Run from the checkout. The following shell example uses fictional data. Keep the institution ID and full 64-character revision returned by each write in your private notes. Replace the sample variable values with those exact strings. Use new filenames for each export.
+Run from the AOIS resource root. The following shell example uses fictional data. Keep the institution ID and full 64-character revision returned by each write in your private notes. Replace the sample variable values with those exact strings. Use new filenames for each export.
 
 ```sh
-python3 scripts/aois.py store init
+python3 -B scripts/aois.py store init
 cp tests/fixtures/readiness/aois-i01-r1.json ~/AOIS-private/example.json
-python3 scripts/aois.py store new ~/AOIS-private/example.json
+python3 -B scripts/aois.py store new ~/AOIS-private/example.json
 ID=replace_with_institution_id
 REV=replace_with_first_revision
-python3 scripts/aois.py store status "$ID"
-python3 scripts/aois.py store export "$ID" ~/AOIS-private/resumed.json
+python3 -B scripts/aois.py store status "$ID"
+python3 -B scripts/aois.py store export "$ID" ~/AOIS-private/resumed.json
 ```
 
 Edit the exported JSON privately, preserving the original revision on which the edit was based. Save the whole object.
 
 ```sh
-python3 scripts/aois.py store save "$ID" ~/AOIS-private/resumed.json --expected "$REV"
+python3 -B scripts/aois.py store save "$ID" ~/AOIS-private/resumed.json --expected "$REV"
 ```
 
 If stale, keep your proposal, export the latest version separately and reconcile before retrying. Never substitute a newer hash blindly. A busy writer must finish or exit. The OS releases the per-institution lock on exit. Never delete writer.lock or take over based on its age. The lock covers each write transaction. Revision checks protect the interval between reading and saving.
@@ -33,14 +33,14 @@ If stale, keep your proposal, export the latest version separately and reconcile
 Set BACKUP to a new file on a separate private, encrypted volume outside the store. Retain the expected digest independently. The backup is a single self-contained revision with provenance. Back up each revision you need. The file is plaintext and the checksum detects corruption, not malicious substitution of both file and recorded digest.
 
 ```sh
-python3 scripts/aois.py store backup "$ID" "$BACKUP" --revision "$REV"
-python3 scripts/aois.py store --root ~/AOIS-private/recovery restore "$ID" "$BACKUP" --revision "$REV" --expected new
+python3 -B scripts/aois.py store backup "$ID" "$BACKUP" --revision "$REV"
+python3 -B scripts/aois.py store --root ~/AOIS-private/recovery restore "$ID" "$BACKUP" --revision "$REV" --expected new
 ```
 
 A restore into a fresh recovery root uses the original institution, profile and run IDs and creates a new revision linked to the backup. Verify with status and export before designating any recovered copy as the writer. Keep the old writer frozen. To restore an older backup to a healthy active case use the current revision as the expected value.
 
 ```sh
-python3 scripts/aois.py store restore "$ID" "$BACKUP" --revision "$REV" --expected "$CURRENT"
+python3 -B scripts/aois.py store restore "$ID" "$BACKUP" --revision "$REV" --expected "$CURRENT"
 ```
 
 The previous active revision remains intact. A wrong digest, wrong institution, profile conflict or stale base blocks the restore. If the current manifest or snapshot is damaged, preserve it and restore a verified backup to a fresh root. An intact known older revision can still be exported with backup and its recorded digest.

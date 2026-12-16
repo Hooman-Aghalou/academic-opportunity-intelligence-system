@@ -2,7 +2,7 @@
 
 The private format is `aois-research/1`. Its top-level fields are schema and records. The latter is a dictionary keyed by stable case-local IDs. Each record has a kind and exactly the fields defined in [FIELDS](../../scripts/records.py). References use IDs, never display names. An ID is an ASCII letter or digit followed by up to 127 letters, digits, dots, underscores or hyphens.
 
-Try the [fictional graph](../../tests/fixtures/research-example.json) without modifying the checkout. Use a fresh private filename.
+Try the [fictional graph](../../tests/fixtures/research-example.json) without modifying the bundled resources. Use a fresh private filename.
 
 ```sh
 python3 -B scripts/aois.py store init

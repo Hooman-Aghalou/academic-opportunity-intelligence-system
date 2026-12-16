@@ -4,7 +4,10 @@
 
 For local use, follow [private storage](private-storage.md) and [profile intake](profile-intake.md). The current setup and status commands specifically validate a Drive configuration. Local planning and the sample viewer work without it. Keep config and workflow fields at 2.1 under the v2.2 product plan.
 
-For shared use, connect Drive separately on each supported client. Follow [Connections & Integrations](connections.md) for optional provider setup and limits. A Drive folder cannot transport authentication. The [plugin walkthrough](plugin.md) describes the planned guided setup.
+For shared use, connect Drive separately on each supported client. Follow [Connections & Integrations](connections.md) for optional provider setup and limits. A Drive folder cannot transport authentication.
+
+<!-- manual-only -->
+The [plugin walkthrough](plugin.md) describes the planned guided setup.
 
 ## Existing owner setup
 
@@ -20,15 +23,15 @@ cd AOIS
 On an existing checkout inspect `git status -sb`, confirm the origin, preserve any work, and update clean main with `git pull --ff-only origin main`. Confirm `git rev-parse HEAD` matches the approved revision. Download the private JSON outside the checkout. Use Python 3.10+ and a local filesystem supporting hard links.
 
 ```sh
-python3 scripts/aois.py setup "$HOME/Downloads/aois.private.json"
-python3 scripts/aois.py status
+python3 -B scripts/aois.py setup "$HOME/Downloads/aois.private.json"
+python3 -B scripts/aois.py status
 ```
 
 PowerShell equivalent
 
 ```powershell
-py -3 scripts/aois.py setup "$HOME\Downloads\aois.private.json"
-py -3 scripts/aois.py status
+py -3 -B scripts/aois.py setup "$HOME\Downloads\aois.private.json"
+py -3 -B scripts/aois.py status
 ```
 
 The command installs a user-only file on Unix under `$XDG_CONFIG_HOME/aois/` (default `~/.config/aois/`) or in the Windows user profile under `%APPDATA%\aois\`. Repeating setup with the same configuration is safe. A conflicting file is preserved for manual comparison. Keep a separate private backup. A new applicant must create their own private folder tree and IDs using the [defaults](../../config/defaults.json) and the structure in [the setup tests](../../tests/test_aois.py).
@@ -42,6 +45,8 @@ Use the following handoff, pinning the checked Git revision for the duration of 
 > Open Hooman-Aghalou/academic-opportunity-intelligence-system on GitHub. Verify main and report its commit. Read AGENTS.md, the AOIS skill, Plan v2.2 and this runbook from that commit. If I have connected Drive, verify AOIS Private/aois.private.json, the accepted data revision and any active writer before resuming. Otherwise report which local records are available and leave shared state unchanged. Keep all monitoring, reminders and delivery disabled. Report mismatches or unavailable tools. Wait for my investigation target.
 
 Local skills need a connected computer. For cloud-only work, provide the same files through a tested cloud-accessible route. Manually loading a skill is distinct from installation. Never depend on a previous conversation containing the files. See [Dot connections](https://learn.chatgpt.com/docs/dots/computers-and-apps) and [scheduled task limitations](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt).
+
+<!-- /manual-only -->
 
 ## Private layout and handoff
 
@@ -64,7 +69,7 @@ Download the HTML and open it locally. Sample records are fictional and separate
 For a private offline copy containing the selected data, run the following with fresh output paths.
 
 ```sh
-python3 scripts/aois.py panel ~/AOIS-private/portfolio-r1.json ~/AOIS-private/portfolio-r1.html
+python3 -B scripts/aois.py panel ~/AOIS-private/portfolio-r1.json ~/AOIS-private/portfolio-r1.html
 ```
 
 Use a new filename per revision. Share the verified pair between authorized devices through private exports. The full JSON inside an HTML copy is readable even when its rows are filtered. Never include a full applicant profile in this projection.

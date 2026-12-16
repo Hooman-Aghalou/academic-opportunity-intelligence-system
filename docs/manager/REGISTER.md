@@ -9,8 +9,8 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I01, I02, I03, I10, I04, I05 | Accepted foundation | PRs #2–#6. Local diagnostics, storage, research records, [handoff](AOIS-I10-review.md), vocabulary and profile intake |
 | I06 and vocabulary extension | Accepted offline | PRs #7–#8 and [follow-up](AOIS-I06-review.md). Only Norway has a source pack. Live validation is outstanding |
 | I07 | Accepted offline | [PR #9 closure](AOIS-I07-review.md), merge `0e30e05880b083a859d14a047f90efb66657c715`, 94 tests, no live requests |
-| M01 | Management transition | [Review packet](AOIS-M01-review.md). Pending acceptance while its PR is open. Verify the merged revision before issuing work |
-| I11.1 | Proposed | [First plugin brief](../tasks/AOIS-I11.1-plugin.md). Requires accepted M01 and separate owner assignment |
+| M01 | Accepted and closed | [Review packet](AOIS-M01-review.md), [PR #10](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/10) merged at `761204c939986428b96904907eba900d3201b7a7`. Clean local main and origin matched before assignment |
+| I11.1 | Assigned to one Codex implementer, offline implementation pending independent review | [Brief and base](../tasks/AOIS-I11.1-plugin.md), [build and verification](../runbooks/plugin.md). Installation and fresh-chat activation blocked pending permission. No client certified. I11.2 remains queued |
 | I11.2–I11.6, I08.1–I08.4, I11.7 | Queued | First complete [installation walkthrough](../runbooks/plugin.md) |
 | I09.1–I09.4 | Queued | [Benchmark](../runbooks/benchmark.md). No live work authorized |
 | I12–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
