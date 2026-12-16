@@ -1,6 +1,6 @@
 # AOIS project charter
 
-Updated 16 December 2026 under Plan v2.2. This charter describes the intended product. See the [README](../README.md) for what works today.
+Updated 16 December 2026 under Plan v2.2. This charter describes the intended product.
 
 ## Purpose and users
 
@@ -107,7 +107,10 @@ Application planning tracks linked admissions/employment/funding processes, docu
 
 Optional checks of a specified university, researcher or position run only on the owner’s requested schedule and period. All reminders and checks start disabled. Authorized cloud checks must work with both local machines off and include both known-page comparison and new-URL discovery for calls, deadlines, funding conditions, researchers, labs, grants and relevant history. Persist last successful baselines, meaningful before/after field/text evidence, deterministic event deduplication, source health, costs and no-change run status. Failed extraction cannot replace a successful baseline. One scheduler; reviewed dry runs and explicit activation before live watches.
 
+<!-- manual-only -->
 ## Distribution, operation and success
+
+See the [README](../README.md) for what works today.
 
 Use a field-neutral core, reviewed vocabulary packs and the single AOIS skill source. The current skill guides manual work. Future modules cover intake, query planning, mapping, independent researcher and opportunity discovery, history, audit, dossiers and opt-in monitoring. Publish to additional clients only from a tested revision.
 
@@ -116,3 +119,4 @@ Use one private authority per institution and verified revisioned handoffs. Clou
 Success requires independently audited university coverage, no unsupported actionable openings, safe identities, interruption/resumption/restore, private-data isolation, broad recovery under changed interests, and improvements measured against credible held-out references. Add synthetic profiles beyond the initial technical domain before broad distribution claims. Record recall, errors, source health, costs, time and uncertainty; never invent achieved performance.
 
 See [feature coverage](FEATURE_COVERAGE.md), [roadmap](ROADMAP.md), [Implementation Plan v2.2](architecture/implementation-plan-v2.2.md), and [review protocol](manager/OPERATING_PROTOCOL.md). Specific repository-backed Codex Cloud environments are optional evaluated routes; web execution is explicitly supported. All additional service spending remains $0 unless separately approved.
+<!-- /manual-only -->

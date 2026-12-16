@@ -8,7 +8,7 @@ Python 3.10+ and a local filesystem with hard links, atomic rename and OS locks 
 
 ## Save and resume
 
-Run from the checkout. The following shell example uses fictional data. Keep the institution ID and full 64-character revision returned by each write in your private notes. Replace the sample variable values with those exact strings. Use new filenames for each export.
+Run from the AOIS resource root. The following shell example uses fictional data. Keep the institution ID and full 64-character revision returned by each write in your private notes. Replace the sample variable values with those exact strings. Use new filenames for each export.
 
 ```sh
 python3 scripts/aois.py store init

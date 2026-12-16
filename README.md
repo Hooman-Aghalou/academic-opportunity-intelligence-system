@@ -6,7 +6,7 @@
 
 AOIS is becoming an installable academic research plugin for ChatGPT, Codex and Dot. Users will be able to set up a private profile, connect optional research tools, investigate universities and reopen a portfolio in a fresh conversation.
 
-**Available today** — a manual skill, offline Python tools, a sample HTML portfolio and versioned private handoff. The planner prepares queries without contacting universities. The [first plugin task](docs/tasks/AOIS-I11.1-plugin.md) is proposed. Installation, integrated research, real provider access and four-client recovery still need testing.
+**Available today** — a manual skill, offline Python tools, a sample HTML portfolio and versioned private handoff. The planner prepares queries without contacting universities. The [private package builder](docs/runbooks/plugin.md) is available for offline review. Installation, integrated research, real provider access and four-client recovery still need testing.
 
 See [delivery status](docs/manager/REGISTER.md), [plugin lifecycle](docs/runbooks/plugin.md) and [Connections & Integrations](docs/runbooks/connections.md). The product plan is v2.2. Existing settings and transfer files continue to use 2.1.
 

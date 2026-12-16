@@ -6,7 +6,7 @@ The bundle holds the entire accepted parent chain including past observations, e
 
 ## 1. Prepare
 
-Check `git rev-parse HEAD` on both clients. On the destination run `python3 scripts/aois.py handoff endpoint` and provide the resulting ID privately to the source as TO. Select the root through AOIS_PRIVATE_ROOT or the handoff --root option. Keep it stable. On the source obtain the institution ID from the [checkpoint](private-storage.md) and its current revision from status. Shell variables below represent those exact values. Use fresh private paths outside Git for every output.
+Compare the approved source SHA on both clients using the package build record or the manual revision. On the destination run `python3 scripts/aois.py handoff endpoint` and provide the resulting ID privately to the source as TO. Select the root through AOIS_PRIVATE_ROOT or the handoff --root option. Keep it stable. On the source obtain the institution ID from the [checkpoint](private-storage.md) and its current revision from status. Shell variables below represent those exact values. Use fresh private paths outside Git for every output.
 
 ```sh
 python3 scripts/aois.py handoff status "$ID"
@@ -47,4 +47,4 @@ The receipt reveals the precommitted random value. It is not a digital signature
 
 ## Fresh cloud session test
 
-With both local computers offline, start a new Work or Dot cloud session. Load the pinned code through GitHub and retrieve the original bundle from the confirmed private Drive folder with the expected digest. Run verify and extract in a new private directory. Compare every revision, queue, coverage cursor, profile version and attachment to the recorded baseline. Record the client, commit, UTC and evidence privately. A temporary cloud session may review or prepare proposals only. Do not release to it. Only a proven durable unique endpoint may take ownership. Drive cannot enforce a distributed lock or prevent an administrator from cloning a store. No scheduled tasks are needed.
+With both local computers offline, start a new Work or Dot cloud session. Load the same verified package or pinned manual resources and retrieve the original bundle from the confirmed private Drive folder with the expected digest. Run verify and extract in a new private directory. Compare every revision, queue, coverage cursor, profile version and attachment to the recorded baseline. Record the client, commit, UTC and evidence privately. A temporary cloud session may review or prepare proposals only. Do not release to it. Only a proven durable unique endpoint may take ownership. Drive cannot enforce a distributed lock or prevent an administrator from cloning a store. No scheduled tasks are needed.

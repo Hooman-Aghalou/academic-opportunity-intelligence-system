@@ -95,4 +95,4 @@ I09 precedes production skills. Disclose manual fallbacks and incomplete coverag
 
 The owner accepted I01, I02, I03, I10, I04 and I05 on 15 December 2026. PRs #2–#6 merged. On 16 December the owner accepted the offline [I06 registry](manager/AOIS-I06-review.md) and academic vocabulary changes. PRs #7 and #8 merged. The [private profile brief](runbooks/profile-intake.md) captures preferences for separate university investigations.
 
-The owner accepted the [I07 offline planner](manager/AOIS-I07-review.md) and PR #9 merged. M01 establishes the manager workflow. I11.1 is the next proposal. Keep searches on hold. Verify the Norway pack, local terminology, provider access, second computer and fresh cloud sessions before making readiness claims.
+The owner accepted the [I07 offline planner](manager/AOIS-I07-review.md) and PR #9 merged. M01 was accepted and PR #10 merged. I11.1 covers private packaging. Client activation requires separate permission. Keep searches on hold. Verify the Norway pack, local terminology, provider access, second computer and fresh cloud sessions before making readiness claims.
