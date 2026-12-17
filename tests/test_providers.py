@@ -91,9 +91,9 @@ class Providers(unittest.TestCase):
                 for failure in failures:
                     result = self.attempt(grant, result, failure, failure)
                     self.assertEqual(result["pending"], [0, 1, 2])
-                    self.assertEqual(result["remaining"], 4)
+                    self.assertIsNone(result["remaining"])
                 self.assertEqual(fetch.call_count, before)
-                result = self.attempt(grant, result)
+                result = self.attempt(grant, result, extra=["--refresh"])
                 self.assertEqual(result["cursor"], 1)
                 self.assertEqual(result["history"][-1]["released"], 1)
                 self.assertFalse(result["live_access"])
@@ -160,6 +160,76 @@ class Providers(unittest.TestCase):
             self.attempt(a, result, error="exhausted", extra=["--refresh"])
             fetch.assert_not_called()
 
+    def test_mismatch_cannot_refresh_shared_allowance(self):
+        for service, state in (("firecrawl", "unknown"), ("openalex", "stale")):
+            a, b = self.connect(service), self.connect(service, "local-b")
+            first = self.attempt(a, None, state, state)
+            with patch.object(providers, "observe") as observe:
+                mismatch = self.attempt(a, first, "wrong-account", "wrong-account", extra=["--refresh"])
+                observe.assert_not_called()
+            for key in ("allowance", "checked", "expires", "remaining"):
+                self.assertEqual(mismatch[key], first[key])
+            self.assertEqual(self.status(b, "two")["allowance"], state)
+            blocked = self.attempt(b, run="two", error=state)
+            self.assertFalse(blocked["evidence"])
+            self.assertEqual(self.attempt(b, blocked, run="two", extra=["--refresh"])["cursor"], 1)
+
+    def test_failed_proofs_cannot_recertify_stale_allowance(self):
+        for service, failures in (("openalex", ("unavailable", "anonymous", "pagination")),
+                                  ("drive", ("shared-root", "shared-child", "changed-bytes")),
+                                  ("firecrawl", ("terms", "paid", "uncertain", "top-up"))):
+            a, b = self.connect(service), self.connect(service, "local-b")
+            previous = self.attempt(a, None, "stale", "stale")
+            with patch.object(providers, "observe") as observe:
+                for failure in failures:
+                    previous = self.attempt(a, previous, failure, failure, extra=["--refresh"])
+                    self.assertEqual(self.status(b, "two")["allowance"], "stale")
+                observe.assert_not_called()
+            self.attempt(b, run="two", error="stale")
+
+    def test_failed_observation_barrier_prevents_probe(self):
+        a = self.connect()
+        gap = self.attempt(a, None, "rate-limit", "rate-limit")
+        with patch.object(providers, "save", side_effect=OSError), patch.object(
+                providers, "proof") as proof, patch.object(connections, "simulate") as simulate:
+            self.attempt(a, gap, "wrong-account", "unavailable")
+            proof.assert_not_called()
+            simulate.assert_not_called()
+        self.assertEqual(self.status(a)["revision"], gap["revision"])
+
+    def test_observation_failure_freezes_gap_and_shared_account(self):
+        for reason in ("wrong-account", "terms", "unknown", "exhausted"):
+            with self.subTest(reason=reason):
+                self.root = self.root.parent / reason
+                self.workspace = self.call("onboard", "create", str(self.root), "--no-cv")["workspace"]
+                a, b = self.connect(), self.connect(client="local-b")
+                native, other = self.connect("native"), self.connect("drive")
+                before = self.attempt(other)
+                first = self.attempt(a)
+                gap = self.attempt(a, first, "rate-limit", "rate-limit")
+                save = providers.save
+
+                def fail_observation(path, data):
+                    if data["runs"]["firecrawl-one"]["history"][-1]["gap"] == reason:
+                        raise OSError(self.secret)
+                    save(path, data)
+
+                with patch.object(providers, "save", side_effect=fail_observation):
+                    self.attempt(a, gap, reason, "unavailable", extra=["--refresh"])
+                frozen = self.status(b)
+                self.assertEqual(frozen["allowance"], "interrupted")
+                self.assertIsNone(frozen["remaining"])
+                self.assertEqual(frozen["reserved"], 0)
+                self.assertEqual(frozen["pending"], gap["pending"])
+                self.assertEqual(frozen["evidence"], gap["evidence"])
+                self.attempt(native, gap, error="conflict")
+                self.attempt(native, frozen, error="interrupted")
+                self.attempt(b, run="two", error="interrupted", extra=["--refresh"])
+                self.assertEqual(self.status(other), before)
+                self.assertEqual(self.attempt(other, before)["cursor"], 2)
+                beta = self.connect("firecrawl", "dot-cloud", "beta")
+                self.assertEqual(self.attempt(beta, run="two")["remaining"], 3)
+
     def test_real_clock_expiry(self):
         grant = self.connect()
         result = self.attempt(grant)
@@ -185,7 +255,7 @@ class Providers(unittest.TestCase):
         self.attempt(actor, gap, extra=[*approval[:3], self.secret], error="usage")
         self.attempt(self.connect("apify", "local-b", "beta"), gap, extra=approval, error="conflict")
         blocked = self.attempt(actor, gap, "paid", "paid", extra=approval)
-        result = self.attempt(actor, blocked, extra=approval)
+        result = self.attempt(actor, blocked, extra=[*approval, "--refresh"])
         self.assertEqual(result["history"][-1]["actor"], "sample-map")
         self.assertEqual(result["cursor"], 1)
         self.assertEqual(self.status(original)["evidence"], result["evidence"])
@@ -226,7 +296,7 @@ class Providers(unittest.TestCase):
         save = providers.save
 
         def fail_final(path, data):
-            if not data["accounts"]["firecrawl-alpha"]["reserved"]:
+            if data["runs"]["firecrawl-one"]["history"][-1]["gap"] is None:
                 raise OSError(self.secret)
             save(path, data)
 

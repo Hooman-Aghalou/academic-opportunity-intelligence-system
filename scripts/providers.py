@@ -62,7 +62,7 @@ def finding(run_id, source, event):
 def validate(ledger):
     """Reconcile stored receipts and projections before exposing any prior results."""
     require(set(ledger) == {"schema", "workspace", "runs", "accounts"})
-    debits, holds = {}, {}
+    debits, holds, checking = {}, {}, set()
     for key, work in ledger["runs"].items():
         primary, run_id = key.split("-")
         require(run_id in ("one", "two") and work["alias"] in connections.ACCOUNTS)
@@ -81,7 +81,10 @@ def validate(ledger):
                         and event["ceiling_usd"] == 0)
             budget = f"{service}-{work['alias']}"
             debits.setdefault(budget, 0)
-            if event["reserved"] == BOUND:
+            if gap == "interrupted" and event["reserved"] == 0:
+                require(used == 0 and event is work["history"][-1] and budget not in checking)
+                checking.add(budget)
+            elif event["reserved"] == BOUND:
                 fields.update(("operation", "approved", "ceiling_usd", "top_up"))
                 require(event["operation"] == ROUTES[service][0] and event["approved"] is True
                         and event["ceiling_usd"] == 0 and event["top_up"] is False)
@@ -102,7 +105,11 @@ def validate(ledger):
         require(work["evidence"] == evidence and work["cursor"] == len(evidence))
     require(ledger["accounts"].keys() == debits.keys())
     for key, account in ledger["accounts"].items():
-        require(set(account) == {"remaining", "reserved", "checked", "expires"})
+        fields = {"remaining", "reserved", "checked", "expires"}
+        if key in checking:
+            fields.add("checking")
+            require(account["checking"] is True and key not in holds)
+        require(set(account) == fields)
         require(account["reserved"] == holds.get(key, 0))
         require(type(account["remaining"]) is int and
                 0 <= account["remaining"] <= LIMIT - account["reserved"] - debits[key])
@@ -138,7 +145,7 @@ def save(path, ledger):
 
 
 def allowance(account, now):
-    if account.get("reserved"):
+    if account.get("reserved") or account.get("checking"):
         return "interrupted"
     if not account.get("checked"):
         return "unknown"
@@ -224,14 +231,30 @@ def checkpoint(run, event):
     run["revision"] = storage.digest(storage.encode(run["history"]).encode())
 
 
-def attempt(args, now, path, ledger, run, account):
+def attempt(args, now, path, ledger, run, account, binding, settings):
     event = dict(client=args.client, service=args.service, cursor=args.cursor,
                  checked=now.isoformat(), used=0, reserved=0, gap=None)
     if args.service == "apify":
         event.update(actor=args.approve_actor, inputs=args.inputs, ceiling_usd=0)
-    reason = observe(account, args.simulate, now, args.refresh)
-    if args.simulate in ("wrong-account", "terms") or not reason:
-        reason = proof(args.service, args.simulate, run["alias"])
+    # Suspend both prior quota and fallback eligibility before any observation.
+    # No units are debited here. On a crash the last usable receipt is ambiguous.
+    first = not account
+    if first:
+        account.update(remaining=LIMIT, reserved=0, checked=None, expires=None)
+    account["checking"] = True
+    checkpoint(run, dict(event, gap="interrupted"))
+    save(path, ledger)
+    run["history"].pop()
+    del account["checking"]
+
+    reason = proof(args.service, args.simulate, run["alias"])
+    if reason == "wrong-account":
+        # Invalidate this binding through the settings interruption barrier.
+        # A mismatched reply cannot supply a balance for the requested alias.
+        verify = Namespace(**{**vars(args), "step": "verify", "expected": args.binding})
+        binding.update(connections.settings(verify, settings))
+    if not reason:
+        reason = observe(account, args.simulate, now, first or args.refresh)
     if reason:
         event.update(gap=reason)
         checkpoint(run, event)
@@ -268,6 +291,11 @@ def run(args):
     operation, unit = ROUTES[args.service]
     require(args.operation == operation)
     require(bool(args.fallback_from) == (args.service in ("native", "apify")))
+    if args.step == "attempt":
+        if args.simulate in ("shared-root", "shared-child", "changed-bytes"):
+            require(args.service == "drive")
+        if args.simulate in ("anonymous", "pagination"):
+            require(args.service == "openalex")
     primary = args.fallback_from or args.service
     with connections.locked(args) as settings:
         binding = connections.settings(Namespace(**{**vars(args), "step": "status"}), settings)
@@ -303,14 +331,9 @@ def run(args):
             if not blocked and allowance(account, now) == "interrupted":
                 blocked = "interrupted"
             if not blocked:
-                if args.simulate == "wrong-account":
-                    # Use the settings pre-check barrier. Interruption must also
-                    # invalidate the old grant for other runs on this client.
-                    verify = Namespace(**{**vars(args), "step": "verify", "expected": args.binding})
-                    binding = connections.settings(verify, settings)
                 ledger["runs"][key] = work
                 ledger["accounts"][budget] = account
-                blocked = attempt(args, now, path, ledger, work, account)
+                blocked = attempt(args, now, path, ledger, work, account, binding, settings)
         state = allowance(account, now)
         if not blocked and args.step == "status" and state == "interrupted":
             blocked = state
@@ -327,6 +350,6 @@ def run(args):
                     evidence=work["evidence"], gaps=[e for e in work["history"] if e["gap"]],
                     history=work["history"], observed=binding["observed"], allowance=state,
                     checked=account.get("checked"), expires=account.get("expires"), unit=unit,
-                    remaining=account.get("remaining") if state not in ("unknown", "stale") else None,
+                    remaining=account.get("remaining") if state not in ("unknown", "stale", "interrupted") else None,
                     reserved=account.get("reserved", 0), maximum=BOUND, ceiling_usd=0, top_up=False,
                     blocked=blocked, next_step=next_step)
