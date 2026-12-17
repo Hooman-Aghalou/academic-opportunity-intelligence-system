@@ -201,7 +201,8 @@ def start(institution, scope, budget, bindings=None, pack=None):
 
 
 def resume(saved, expected, budget=None, submission=None):
-    require(v.digest(saved) == expected)
+    if v.digest(saved) != expected:
+        raise storage.RevisionConflict("Plan revision changed.")
     plan = build(**saved["inputs"])
     previous = saved["progress"]["batches"]
     plan["progress"] = replay(plan, previous)
@@ -246,8 +247,7 @@ def run(args):
                       load(args.submission) if args.submission else None)
     create(args.output, json.dumps(plan, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
     state = plan["progress"]
-    print(f"AOIS | revision={v.digest(plan)} | {len(plan['tasks'])} tasks | "
-          f"{len(state['preview'])} preview | {len(state['frontier'])} pending | "
-          f"{len(plan['review_tasks'])} held | {len(state['blocked'])} blocked | "
-          f"{state['used']}/{state['budget']} slots | "
-          "partial coverage | 0 requests")
+    return dict(revision=v.digest(plan), tasks=len(plan["tasks"]), preview=len(state["preview"]),
+                pending=len(state["frontier"]), held=len(plan["review_tasks"]),
+                blocked=len(state["blocked"]), used=state["used"], budget=state["budget"],
+                coverage=plan["coverage"], requests=0)

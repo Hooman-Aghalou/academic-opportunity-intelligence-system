@@ -186,5 +186,5 @@ def expand(pack, request):
 def run(args):
     result = expand(technical() if args.pack is None else load(args.pack), load(args.request))
     create(args.output, json.dumps(result, indent=2, ensure_ascii=False) + "\n")
-    print(f"AOIS | {len(result['paths'])} concepts | {len(result['queries'])} candidates | "
-          f"{len(result['review'])} review items | 0 searches executed")
+    return dict(concepts=len(result["paths"]), candidates=len(result["queries"]),
+                review=len(result["review"]), executed=result["executed"])

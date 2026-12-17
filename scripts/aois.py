@@ -1,6 +1,6 @@
 """Portable, offline AOIS setup and report builder. Requires Python 3.10+."""
-import argparse
 from datetime import date
+from hashlib import sha256
 from urllib.parse import urlsplit
 import json
 import os
@@ -11,28 +11,43 @@ import tempfile
 
 # The builder stamps this flag. Neither a directory name nor mutable JSON selects the boundary.
 PACKAGED = False
+BUILD = None  # Stamped source SHA, plugin version and resource digest.
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE_EXCLUSION = ROOT.parent.parent if PACKAGED else ROOT
 if PACKAGED and __name__ == "__main__":
     sys.dont_write_bytecode = True  # Keep the verified tree intact even if the caller omits -B.
 
-DEFAULTS = json.loads((ROOT / "config/defaults.json").read_text(encoding="utf-8"))
-NAME = DEFAULTS["private_config"]
+if __name__ == "__main__":
+    # Direct script execution and imports by sibling handlers share one runtime.
+    sys.modules["aois"] = sys.modules[__name__]
+
+try:
+    DEFAULTS = json.loads((ROOT / "config/defaults.json").read_text(encoding="utf-8"))
+    NAME = DEFAULTS["private_config"]
+except (OSError, ValueError, KeyError, TypeError, RecursionError):
+    DEFAULTS = None  # Report damaged resources through the same safe entry point.
 
 
-def external(path):
-    path = Path(path).expanduser().resolve()
+class PrivatePathError(ValueError):
+    pass
+
+
+def external(path, *, output=False):
+    path = Path(path).expanduser()
+    if output and path.is_symlink():
+        raise PrivatePathError("Choose a new private file.")
+    path = path.resolve()
     if path.is_relative_to(PRIVATE_EXCLUSION) or any(
         (p / ".git").is_file() or (p / ".git" / "HEAD").exists() for p in (path.parent, *path.parent.parents)
     ):
-        raise ValueError("Choose a private location outside the AOIS installation and Git checkouts.")
+        raise PrivatePathError("Choose a private location outside the AOIS installation and Git checkouts.")
     return path
 
 
 def location():
     base = Path(os.environ.get("APPDATA", Path.home())) if os.name == "nt" else Path(
         os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
-    return external(base / "aois" / NAME)
+    return external(base / "aois" / NAME, output=True)
 
 
 def invalid_number(_):
@@ -69,7 +84,7 @@ def check(config):
 
 
 def create(path, content):
-    path = external(path)
+    path = external(path, output=True)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     # Exclusive creation keeps an existing config or published snapshot intact.
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
@@ -135,91 +150,145 @@ def report(data):
     return html.replace(marker, marker.replace("null", raw))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="action", required=True)
-    commands.add_parser("setup").add_argument("config", type=Path)
-    commands.add_parser("status")
-    render = commands.add_parser("panel")
-    render.add_argument("snapshot", type=Path)
-    render.add_argument("output", type=Path)
-    doctor = commands.add_parser("doctor", help="Run local readiness checks without network access")
-    doctor.add_argument("--offline", action="store_true", required=True)
-    doctor.add_argument("--surface", choices=("local-a", "local-b"), required=True)
-    doctor.add_argument("--private-root", type=Path, required=True)
-    verify = commands.add_parser("verify-probe", help="Check a downloaded synthetic probe set")
-    verify.add_argument("directory", type=Path)
-    if __package__:
-        from . import storage, handoff, profiles, sources, planner
-    else:
-        import storage, handoff, profiles, sources, planner
-    validate = commands.add_parser("validate", help="Check a private research graph offline")
-    validate.add_argument("file", type=Path)
-    expand = commands.add_parser("expand", help="Build a private, unsearched vocabulary ledger")
-    expand.add_argument("request", type=Path)
-    expand.add_argument("output", type=Path)
-    expand.add_argument("--pack", type=Path)
-    storage.register(commands)
-    handoff.register(commands)
-    profiles.register(commands)
-    sources.register(commands)
-    planner.register(commands)
-    args = parser.parse_args()
-    if args.action == "plan":
-        return planner.run(args)
-    if args.action == "sources":
-        return sources.run(args)
-    if args.action == "profile":
-        return profiles.run(args)
-    if args.action == "expand":
-        if __package__:
-            from . import vocabulary
-        else:
-            import vocabulary
-        return vocabulary.run(args)
-    if args.action == "handoff":
-        return handoff.run(args)
-    if args.action == "validate":
-        data = load(args.file)
-        try:
-            storage.records.validate(data)
-        except storage.records.Invalid as error:
-            print(f"Invalid research graph ({error}).")
-            return 1
-        print("AOIS research graph valid. Source accuracy requires separate review.")
-        return 0
-    if args.action == "store":
-        return storage.run(args)
-    if args.action in {"doctor", "verify-probe"}:
-        if __package__:
-            from . import readiness
-        else:
-            import readiness
-        if args.action == "verify-probe":
-            readiness.verify_probe(external(args.directory))
-            print("AOIS I01 | all three probe hashes verified")
-            return
-        return readiness.run(args.surface, args.private_root)
-    if args.action == "panel":
-        if args.output.suffix.lower() != ".html":
-            raise ValueError("Use an HTML output file.")
-        create(args.output, report(load(args.snapshot)))
-        print("Private panel created. No network activity.")
+def verify_runtime():
+    """Detect drift before importing handlers or touching any private files."""
+    if not DEFAULTS or DEFAULTS.get("plan") != "2.1":
+        raise ValueError
+    if not PACKAGED:
         return
-    path = location()
-    config = load(args.config if args.action == "setup" else path)
-    check(config)
-    if args.action == "setup":
-        if not path.exists():
-            create(path, json.dumps(config, indent=2) + "\n")
-        if load(path) != config:
-            raise ValueError("A different configuration already exists. Review it first.")
-    print("AOIS 2.1 | private config valid | checks, reminders and alerts OFF")
-    print("Drive pointers only. Access and synchronization require a connected client.")
+    revision, version, expected = BUILD
+    record = ROOT / "build.json"
+    if record.is_symlink():
+        raise ValueError
+    raw = record.read_bytes()
+    build = json.loads(raw, object_pairs_hook=unique_fields)
+    if raw != (json.dumps(build, sort_keys=True, indent=2) + "\n").encode():
+        raise ValueError
+    hashes = build.pop("sha256")
+    if build != dict(name="aois", source_sha=revision, version=version):
+        raise ValueError
+    # The builder pins every other file in this entry point. Its own hash is in build.json.
+    entry = "skills/aois/scripts/aois.py"
+    if hashes.pop(entry) != sha256(Path(__file__).read_bytes()).hexdigest():
+        raise ValueError
+    if sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest() != expected:
+        raise ValueError
+    for name, digest in hashes.items():
+        path = PRIVATE_EXCLUSION / name
+        if path.resolve() != path or not path.is_file() or sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError
+
+
+def _invoke(argv, *, human=False):
+    response = dict(schema="aois-operation/1", mode="packaged" if PACKAGED else "manual",
+                    operation=None, ok=False, result=None, error=None, next_steps=[])
+    try:
+        verify_runtime()
+        if __package__:
+            from . import operations
+        else:
+            import operations
+    except Exception:
+        response.update(error={"code": "resources"},
+                        next_steps=["Restore the verified AOIS resources from the approved revision."])
+        return response
+
+    try:
+        args = operations.parse(argv, human=human)
+        step = getattr(args, "step", None) or getattr(args, "operation", None)
+        name = args.action + ("." + step if step else "")
+        response["operation"] = name
+        result = operations.HANDLERS[args.action](args)
+        response["result"] = result
+        response["next_steps"] = [operations.NEXT.get(name, operations.NEXT[args.action])]
+        if name == "doctor" and not result["ready"]:
+            response["error"] = {"code": "readiness"}
+        else:
+            response["ok"] = True
+    except Exception as exc:
+        if human and _print_text_error(operations, response["operation"], exc):
+            return response
+        code, remedy = operations.failure(exc)
+        response.update(error={"code": code}, next_steps=[remedy])
+        if response["operation"] == "handoff.release":
+            response["next_steps"].append(
+                "Check sender status. If frozen, retry the same bundle with a fresh receipt.")
+    return response
+
+
+def operate(argv):
+    """Run one offline command from a list of strings. Return JSON-compatible data without printing."""
+    return _invoke(argv)
+
+
+def _print_text_error(operations, name, exc):
+    """Preserve the text CLI's fixed domain diagnostics and in-process exception behavior."""
+    if isinstance(exc, operations.UsageError) or (name or "").startswith("profile."):
+        return False
+    if isinstance(exc, operations.storage.StorageError) and (name or "").startswith(("store.", "handoff.")):
+        label = "storage" if name.startswith("store.") else "handoff"
+        print(f"AOIS {label}: {exc}")
+    elif isinstance(exc, operations.storage.records.Invalid) and name == "validate":
+        print(f"Invalid research graph ({exc}).")
+    else:
+        raise exc
+    return True
+
+
+# Text remains an adapter for existing shell workflows, including bare handoff digests.
+FORMATS = {
+    "panel": "Private panel created. No network activity.",
+    "validate": "AOIS research graph valid. Source accuracy requires separate review.",
+    "verify-probe": "AOIS I01 | all three probe hashes verified",
+    "store.init": "Private local storage ready.",
+    "store": "institution={institution} revision={revision}",
+    "profile": "profile={profile} revision={revision} sources={sources} facts={facts} approved={approved}",
+    "handoff.endpoint": "{endpoint}",
+    "handoff.status": "{mode} owner={owner} epoch={epoch} revision={revision}",
+    "handoff.prepare": "{bundle_sha256}",
+    "handoff.release": "{receipt_sha256}",
+    "handoff.accept": "{revision}",
+    "handoff": "Verified recipient={recipient} epoch={epoch} revision={revision} "
+               "checkpoints={checkpoints} files={files}",
+    "sources": "AOIS | {country} | {sources} sources | {routes} routes | {rows} source/language rows | "
+               "{unresolved} unresolved | live access unverified | {requests} requests",
+    "expand": "AOIS | {concepts} concepts | {candidates} candidates | {review} review items | "
+              "{executed} searches executed",
+    "plan": "AOIS | revision={revision} | {tasks} tasks | {preview} preview | {pending} pending | "
+            "{held} held | {blocked} blocked | {used}/{budget} slots | {coverage} coverage | {requests} requests",
+}
+
+
+def main():
+    argv = sys.argv[1:]
+    machine = argv[:1] == ["--json"]
+    response = operate(argv[1:]) if machine else _invoke(argv, human=True)
+    name, result = response["operation"], response["result"]
+    if machine:
+        print(json.dumps(response, sort_keys=True, allow_nan=False))
+    elif result is None:
+        if response["next_steps"]:
+            print(" ".join(response["next_steps"]), file=sys.stderr)
+    elif name == "doctor":
+        print("AOIS I01 | {surface} | {run_id} | {passed}/{total} local checks passed".format(**result))
+        if result["issues"]:
+            print("Review " + ", ".join(result["issues"]))
+        print("Private report saved. Cloud, network and client activation require separate checks.")
+    elif name in ("setup", "status"):
+        print("AOIS 2.1 | private config valid | checks, reminders and alerts OFF")
+        print("Drive pointers only. Access and synchronization require a connected client.")
+    elif name == "resources":
+        print(json.dumps(result, sort_keys=True, indent=2))
+    else:
+        print((FORMATS.get(name) or FORMATS[name.split(".")[0]]).format(**result))
+    if not response["ok"]:
+        return 2 if response["error"] == {"code": "usage"} else 1
+    if machine or name in ("validate", "doctor"):
+        return 0
 
 
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, TypeError, KeyError, RuntimeError, RecursionError) as error:
-        sys.exit(f"AOIS {type(error).__name__}. Check input format, private paths and existing files.")
+    except Exception:
+        sys.exit("AOIS operation failed. Check input format, private paths and existing files.")

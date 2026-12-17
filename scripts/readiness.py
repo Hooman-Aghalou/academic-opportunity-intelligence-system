@@ -178,7 +178,7 @@ def observe(fn):
         return "failed", "Local check did not validate."
 
 
-def run(surface, private_root):
+def diagnose(surface, private_root):
     if surface not in SURFACES[:2]:
         raise ValueError("Local surface required")
     root = external(private_root)
@@ -234,8 +234,10 @@ def run(surface, private_root):
         raise ValueError("Report did not round-trip")
     required = set(checks) - {"browser-discovery"}
     issues = [op for op in checks if observed[op][0] != "passed"]
-    print(f"AOIS I01 | {surface} | {run_id} | {len(checks)-len(issues)}/{len(checks)} local checks passed")
-    if issues:
-        print("Review " + ", ".join(issues))
-    print("Private report saved. Cloud, network and client activation require separate checks.")
-    return int(bool(required.intersection(issues)))
+    return dict(surface=surface, run_id=run_id, passed=len(checks) - len(issues),
+                total=len(checks), issues=issues, ready=not required.intersection(issues))
+
+
+def run(surface, private_root):
+    """Compatibility entry point for callers that only need the exit code."""
+    return int(not diagnose(surface, private_root)["ready"])

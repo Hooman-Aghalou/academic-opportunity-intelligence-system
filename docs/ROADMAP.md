@@ -26,7 +26,7 @@ Each task below depends on acceptance of the preceding row. The [walkthrough](ru
 | --- | --- | --- |
 | M01 | Management transition after I07 | Plan, register, handoff review, working manager session and explicit next brief |
 | I11.1 | [Private plugin package](tasks/AOIS-I11.1-plugin.md) | Portable manifest, reproducible artifact, isolated local marketplace and clean new-chat activation |
-| I11.2 | Python operations and resources | CLI and packaged calls agree on synthetic inputs, errors, versions and resource hashes outside Git |
+| I11.2 | [Python operations and resources](tasks/AOIS-I11.2-python-operations.md) | CLI and packaged calls agree on synthetic inputs, errors, versions and resource hashes outside Git |
 | I11.3 | Guided onboarding | Local start without Drive, optional CV, capability feedback, safe reopen and conflict handling |
 | I11.4 | Connections and settings | Per-client account selection, authorize, verify, reconnect, disable, forget and status via synthetic adapters |
 | I11.5 | Drive, OpenAlex, Firecrawl and Apify readiness | [Provider matrix](runbooks/connections.md), simulated revocation, exhaustion and fallback, live checks deferred to I09.2 |
@@ -95,4 +95,4 @@ I09 precedes production skills. Disclose manual fallbacks and incomplete coverag
 
 The owner accepted I01, I02, I03, I10, I04 and I05 on 15 December 2026. PRs #2–#6 merged. On 16 December the owner accepted the offline [I06 registry](manager/AOIS-I06-review.md) and academic vocabulary changes. PRs #7 and #8 merged. The [private profile brief](runbooks/profile-intake.md) captures preferences for separate university investigations.
 
-The owner accepted the [I07 offline planner](manager/AOIS-I07-review.md) and PR #9 merged. M01 was accepted and PR #10 merged. I11.1 covers private packaging. Client activation requires separate permission. Keep searches on hold. Verify the Norway pack, local terminology, provider access, second computer and fresh cloud sessions before making readiness claims.
+The owner accepted the [I07 offline planner](manager/AOIS-I07-review.md) and PR #9 merged. M01 was accepted and PR #10 merged. I11.1 was accepted for offline packaging and PR #11 merged. I11.2 covers shared offline operations. Client activation requires separate permission. Keep searches on hold. Verify the Norway pack, local terminology, provider access, second computer and fresh cloud sessions before making readiness claims.

@@ -304,6 +304,6 @@ def run(args):
         # Keep the original ledger separate from the derived audit, never update in place.
         value = summary if args.ledger else ledger
         create(args.output, json.dumps(value, ensure_ascii=False, indent=2) + "\n")
-    print(f"AOIS | {pack['country']} | {len(pack['sources'])} sources | {len(pack['routes'])} routes | "
-          f"{len(summary['rows'])} source/language rows | {summary['unresolved']} unresolved | "
-          "live access unverified | 0 requests")
+    return dict(country=pack["country"], sources=len(pack["sources"]), routes=len(pack["routes"]),
+                rows=len(summary["rows"]), unresolved=summary["unresolved"],
+                live_authorized=False, requests=0)

@@ -1,0 +1,291 @@
+"""Synthetic parity checks in separate processes, with no plugin installation."""
+from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
+from io import StringIO
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import unittest
+from unittest.mock import Mock, patch
+from zipfile import ZipFile
+
+from scripts import aois, build_plugin as plugin, operations
+from test_aois import config
+from test_plugin import PluginFixture
+
+
+class PythonInterface(unittest.TestCase):
+    def test_return_only_and_redaction(self):
+        log = StringIO()
+        with redirect_stdout(log), redirect_stderr(log), patch("socket.socket", side_effect=AssertionError):
+            for args in ([], None, ["--help"], ["plan", "--help"], ["private-canary"]):
+                response = aois.operate(args)
+                self.assertEqual(response["error"], {"code": "usage"})
+                self.assertIsNone(response["operation"])
+                self.assertNotIn("private-canary", json.dumps(response))
+            with patch.dict(operations.HANDLERS, status=Mock(
+                    side_effect=RuntimeError("private-canary"))):
+                response = aois.operate(["status"])
+                self.assertEqual(response["error"], {"code": "failed"})
+                self.assertNotIn("private-canary", json.dumps(response))
+        self.assertEqual(log.getvalue(), "")
+
+
+class Parity(PluginFixture):
+    def setUp(self):
+        super().setUp()
+        self.build()
+        self.package = self.root / "extracted"
+        with ZipFile(self.zip) as archive:
+            archive.extractall(self.package)
+        self.prepare()
+
+    def prepare(self):
+        self.skill = self.package / plugin.SKILL
+        self.work = self.root / "private-canary"
+        self.work.mkdir(mode=0o700)
+        for src, dst in (("readiness/aois-i01-r1.json", "panel.json"),
+                         ("interests-example.json", "terms.json"), ("research-example.json", "graph.json")):
+            shutil.copyfile(self.skill / "tests/fixtures" / src, self.work / dst)
+        (self.work / "config.json").write_text(json.dumps(config()), encoding="utf-8")
+        (self.work / "bad.json").write_text('{"private-canary":true}', encoding="utf-8")
+
+    def invoke(self, packaged, *args, error=None, api=False, text_error=None):
+        root = self.skill if packaged else self.repo
+        home = str(self.work)
+        env = dict(PATH=home if packaged else str(Path(shutil.which("git")).parent),
+                   HOME=home, USERPROFILE=home, XDG_CONFIG_HOME=home, APPDATA=home, PYTHONNOUSERSITE="1")
+        if "SYSTEMROOT" in os.environ:
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        cmd = [root / "scripts/aois.py", "--json"]
+        if text_error is not None:
+            cmd = [root / "scripts/aois.py"]
+        elif api:
+            # Import the real package in a clean interpreter with no source tree on sys.path.
+            cmd = ["-I", "-c", "import json, sys; sys.path.insert(0,sys.argv[1]); "
+                   "from scripts import aois; print(json.dumps(aois.operate(sys.argv[2:])))", root]
+        proc = subprocess.run([sys.executable, "-B", *cmd, *args], env=env, cwd=self.work,
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(proc.stderr, "")
+        if text_error is not None:
+            self.assertEqual(proc.returncode, 1)
+            self.assertEqual(proc.stdout, text_error + "\n")
+            return
+        for secret in ("private-canary", "synthetic_root", str(self.root), "Traceback"):
+            self.assertNotIn(secret, proc.stdout)
+        self.assertEqual(proc.returncode, 0 if api or not error else 2 if error == "usage" else 1, proc.stdout)
+        response = json.loads(proc.stdout)
+        self.assertEqual(response["schema"], "aois-operation/1")
+        self.assertEqual(response.pop("mode"), "packaged" if packaged else "manual")
+        self.assertEqual(response["ok"], error is None, response)
+        self.assertEqual(response["error"], {"code": error} if error else None)
+        self.assertTrue(response["next_steps"])
+        return response
+
+    def both(self, *args, error=None):
+        manual = self.invoke(False, *args, error=error)
+        self.assertEqual(manual, self.invoke(True, *args, error=error))
+        return manual["result"]
+
+    def test_legacy_text_errors(self):
+        store = ["store", "--root", "cases"]
+        case = self.invoke(False, *store, "new", "graph.json")["result"]
+        stale = [*store, "save", case["institution"], "graph.json", "--expected", "0" * 64]
+        for mode in (False, True):
+            for args, message, code in (
+                (stale, "AOIS storage: Stale revision. Read the current manifest before retrying.", "conflict"),
+                (["handoff", "--root", "cases", "status", "bad"], "AOIS handoff: Use a full generated ID.", "storage"),
+                (["validate", "bad.json"], "Invalid research graph (schema).", "invalid_graph"),
+            ):
+                with self.subTest(packaged=mode, command=args[0]):
+                    self.invoke(mode, *args, text_error=message)
+                    self.assertEqual(self.invoke(mode, *args, error=code),
+                                     self.invoke(mode, *args, error=code, api=True))
+
+    def test_resources_settings_and_python(self):
+        manual = self.invoke(False, "resources")["result"]
+        packaged = self.invoke(True, "resources")["result"]
+        self.assertEqual(packaged.pop("plugin_version"), plugin.VERSION)
+        self.assertIsNone(manual.pop("plugin_version"))
+        self.assertEqual(manual, packaged)
+        self.assertEqual(packaged["source_sha"], self.sha)
+        self.assertEqual(packaged["versions"]["policy"], "2.1")
+        for name, digest in packaged["sha256"].items():
+            self.assertEqual(digest, sha256((self.repo / name).read_bytes()).hexdigest())
+        args = ["sources", "--offline", "--country", "no"]
+        expected = aois.operate(args)
+        expected.pop("mode")
+        for packaged in (False, True):
+            for api in (False, True):
+                self.assertEqual(expected, self.invoke(packaged, *args, api=api))
+                self.invoke(packaged, "private-canary", api=api, error="usage")
+        self.assertEqual(self.both("setup", "config.json"), self.both("status"))
+        self.assertFalse(any(self.both("status")["automation"].values()))
+        bad = config()
+        bad["automation"]["checks"] = True
+        (self.work / "bad.json").write_text(json.dumps(bad))
+        self.both("setup", "bad.json", error="invalid_input")
+        self.both("status")
+        plugin.verify(self.package, self.sha, self.trusted)
+
+    def test_private_diagnostics(self):
+        # The synthetic manual fixture has a placeholder AGENTS.md. Check only common probes.
+        settings = self.work / "aois/aois.private.json"
+        settings.parent.mkdir()
+        settings.write_text("private-canary")
+        for mode in (False, True):
+            result = self.invoke(mode, "doctor", "--offline", "--surface", "local-a",
+                                 "--private-root", "reports", error="readiness")["result"]
+            self.assertIn("config", result["issues"])
+            raw = (self.work / "reports" / result["run_id"] / "report.json").read_text()
+            self.assertNotIn("private-canary", raw)
+            self.assertNotIn(str(self.root), raw)
+            report = json.loads(raw)
+            self.assertEqual(report["head"], self.sha)
+            statuses = {row["operation"]: row["status"] for row in report["rows"]
+                        if row["surface"] == "local-a"}
+            self.assertEqual(statuses["repository"], "not-applicable" if mode else "passed")
+            self.assertEqual(statuses["restore"], "passed")
+            self.assertEqual(statuses["config"], "failed")
+            self.assertEqual(statuses["drive-save"], "not-tested")
+
+    def test_planning_validation_and_views(self):
+        self.assertTrue(self.both("validate", "graph.json")["valid"])
+        self.both("validate", "bad.json", error="invalid_graph")
+        self.both("panel", "bad.json", "refused.html", error="invalid_input")
+        self.assertFalse((self.work / "refused.html").exists())
+        start = ["plan", "--offline", "start", "--country", "no", "--budget", "2",
+                 "--institution", "private-canary", "terms.json"]
+        for args, output in ((["panel", "panel.json"], "view.html"),
+                             (["expand", "terms.json"], "terms-out.json"),
+                             (["sources", "--offline", "--country", "no", "--output"], "ledger.json"),
+                             (start, "plan.json")):
+            with self.subTest(output=output):
+                result = self.invoke(False, *args, output)
+                self.assertEqual(result, self.invoke(True, *args, "second-" + output))
+                original = (self.work / output).read_bytes()
+                self.assertEqual(original, (self.work / ("second-" + output)).read_bytes())
+                self.both(*args, output, error="exists")
+                self.assertEqual(original, (self.work / output).read_bytes())
+        self.assertEqual(result["result"]["requests"], 0)
+        resume = ["plan", "--offline", "resume", "plan.json", "--budget", "3", "--expected"]
+        self.both(*resume, "0" * 64, "refused.json", error="conflict")
+        self.assertFalse((self.work / "refused.json").exists())
+        rev = result["result"]["revision"]
+        self.assertEqual(self.invoke(False, *resume, rev, "more.json"),
+                         self.invoke(True, *resume, rev, "more2.json"))
+        self.assertEqual((self.work / "more.json").read_bytes(), (self.work / "more2.json").read_bytes())
+
+    def test_profile_review_and_stale_export(self):
+        (self.work / "summary.txt").write_text("private-canary")
+        args = ["profile", "--root", "profiles"]
+        profile = self.invoke(True, *args, "intake", "--source", "summary.txt", api=True)["result"]
+        key, rev = profile["profile"], profile["revision"]
+        self.assertEqual(profile, self.both(*args, "status", key))
+        self.assertEqual(profile["approved"], 0)
+        export = [*args, "export", key, "review", "--expected"]
+        self.both(*export, "0" * 64, "bad.html", error="conflict")
+        self.assertFalse((self.work / "bad.html").exists())
+        self.assertEqual(self.invoke(False, *export, rev, "first.html"),
+                         self.invoke(True, *export, rev, "second.html"))
+        self.assertEqual((self.work / "first.html").read_bytes(), (self.work / "second.html").read_bytes())
+        self.both(*args, "decide", key, "--expected", rev, "--approve", "private-canary",
+                  error="invalid_input")
+        self.assertEqual(profile, self.both(*args, "status", key))
+
+    def test_checkpoint_recovery_and_frozen_writer(self):
+        store = ["store", "--root", "a"]
+        saved = self.invoke(False, *store, "new", "graph.json")["result"]
+        key, rev = saved["institution"], saved["revision"]
+        self.assertEqual(saved, self.both(*store, "status", key))
+        backup = [*store, "backup", key, "--revision", rev]
+        self.assertEqual(self.invoke(True, *backup, "copy"), self.invoke(False, *backup, "copy2"))
+        self.assertEqual(sha256((self.work / "copy").read_bytes()).hexdigest(), rev)
+        self.assertEqual((self.work / "copy").read_bytes(), (self.work / "copy2").read_bytes())
+        restore = [*store, "restore", key, "--expected", rev, "--revision", rev]
+        self.both(*restore, "bad.json", error="storage")
+        self.assertEqual(saved, self.both(*store, "status", key))
+        restored = self.invoke(True, *restore, "copy")["result"]
+        self.assertNotEqual(restored, saved)
+        self.both(*restore, "copy", error="conflict")
+        self.assertEqual(restored, self.both(*store, "status", key))
+        rev = restored["revision"]
+        src, dest = ["handoff", "--root", "a"], ["handoff", "--root", "b"]
+        endpoint = self.both(*dest, "endpoint")["endpoint"]
+        prepare = [*src, "prepare", "--key", key, "--expected", rev, "--to", endpoint]
+        digest = self.invoke(True, *prepare, "bundle")["result"]["bundle_sha256"]
+        self.assertEqual(self.both(*dest, "verify", "bundle", "--sha256", digest)["checkpoints"], 2)
+        release = [*src, "release", "bundle", "--sha256", digest, "--receipt"]
+        for mode, root in ((False, self.repo), (True, self.package)):
+            self.invoke(mode, *release, root / "receipt", error="permission")
+        self.both(*release, "copy", error="exists")
+        self.both(*release, "a/receipt", error="storage")
+        self.assertEqual(sha256((self.work / "copy").read_bytes()).hexdigest(), saved["revision"])
+        self.assertEqual(self.both(*src, "status", key)["mode"], "active")
+        proof = self.invoke(False, *release, "receipt")["result"]["receipt_sha256"]
+        self.both(*store, "save", key, "--expected", rev, "graph.json", error="conflict")
+        self.assertEqual(self.both(*src, "status", key)["mode"], "frozen")
+        accepted = self.both(*dest, "accept", "bundle", "--sha256", digest, "--receipt", "receipt",
+                             "--receipt-sha", proof, "--expected", "new")
+        self.assertEqual(accepted["revision"], rev)
+        self.assertEqual(self.both(*dest, "status", key)["mode"], "active")
+
+    def test_permissions_and_redaction(self):
+        self.both("sources", "--offline", "--country", "private-canary", error="usage")
+        self.both("validate", "private-canary", error="missing")
+        self.both("panel", "panel.json", self.repo / "private-canary.html", error="permission")
+        if os.name == "posix":
+            public = self.work / "public"
+            public.mkdir()
+            public.chmod(0o755)
+            self.both("store", "--root", public, "init", error="storage")
+            self.assertFalse(list(public.iterdir()))
+        for mode, root in ((False, self.repo), (True, self.package)):
+            target = root / "private-canary.html"
+            self.invoke(mode, "panel", "panel.json", target, error="permission")
+            self.assertFalse(target.exists())
+            self.invoke(mode, "store", "--root", root / "bad", "init", error="permission")
+            self.assertFalse((root / "bad").exists())
+        plugin.verify(self.package, self.sha, self.trusted)
+
+    def test_linked_output_and_git_boundary(self):
+        target = self.work / "unexpected.html"
+        link = self.work / "linked.html"
+        try:
+            link.symlink_to(target)
+        except OSError:
+            self.skipTest("Symlinks unavailable")
+        self.both("panel", "panel.json", link, error="permission")
+        self.assertFalse(target.exists())
+        link.unlink()
+        link.symlink_to(self.repo, target_is_directory=True)
+        self.both("store", "--root", link / "unexpected", "init", error="permission")
+        self.assertFalse((self.repo / "unexpected").exists())
+
+    def test_corrupt_package_fails_before_writes(self):
+        record = self.package / plugin.RECORD
+        old = record.read_bytes()
+        args = ["store", "--root", "never-created", "init"]
+        for key in ("source_sha", "version"):
+            data = json.loads(old)
+            data[key] = "private-canary"
+            record.write_bytes(plugin.encoded(data))
+            self.invoke(True, *args, error="resources")
+        record.write_bytes(old)
+        for name in ("config/defaults.json", "panel/index.html", "scripts/operations.py"):
+            path = self.skill / name
+            original = path.read_bytes()
+            path.write_bytes(b"private-canary")
+            self.invoke(True, *args, error="resources")
+            # A matching edit of the untrusted inventory must also fail.
+            data = json.loads(old)
+            data["sha256"][plugin.SKILL + name] = sha256(path.read_bytes()).hexdigest()
+            record.write_bytes(plugin.encoded(data))
+            self.invoke(True, *args, error="resources")
+            path.write_bytes(original)
+            record.write_bytes(old)
+        self.assertFalse((self.work / "never-created").exists())
+        plugin.verify(self.package, self.sha, self.trusted)
