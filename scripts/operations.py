@@ -8,9 +8,9 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile
 
 if __package__:
-    from . import aois, handoff, planner, profiles, readiness, sources, storage, vocabulary
+    from . import aois, handoff, onboarding, planner, profiles, readiness, sources, storage, vocabulary
 else:
-    import aois, handoff, planner, profiles, readiness, sources, storage, vocabulary
+    import aois, handoff, onboarding, planner, profiles, readiness, sources, storage, vocabulary
 
 
 class UsageError(ValueError):
@@ -53,7 +53,7 @@ def parse(argv, *, human=False):
     expand.add_argument("request", type=Path)
     expand.add_argument("output", type=Path)
     expand.add_argument("--pack", type=Path)
-    for module in (storage, handoff, profiles, sources, planner):
+    for module in (storage, handoff, onboarding, profiles, sources, planner):
         module.register(commands)
     return parser.parse_args(argv)
 
@@ -104,6 +104,7 @@ def settings(args):
 
 # Both modes use exactly these handlers. No callback names or arbitrary paths from JSON.
 HANDLERS = {
+    "onboard": onboarding.run,
     "setup": settings, "status": settings, "panel": panel, "validate": validate,
     "resources": resources, "verify-probe": verify_probe,
     "doctor": lambda args: readiness.diagnose(args.surface, args.private_root),
@@ -112,6 +113,8 @@ HANDLERS = {
 }
 
 NEXT = {
+    "onboard": "Verify the workspace, profile and revision privately. Review facts individually.",
+    "onboard.create": "Reopen in a fresh process with the returned workspace ID and revision.",
     "setup": "Check status locally. Drive access remains unverified.",
     "status": "Verify storage access separately before any transfer.",
     "panel": "Open the private HTML offline and verify its revision.",

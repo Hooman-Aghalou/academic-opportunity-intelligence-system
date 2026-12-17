@@ -22,6 +22,7 @@ The example checks definitions offline. It grants no live permissions. The same 
 
 | Command | Private output or result |
 | --- | --- |
+| [onboard create, onboard reopen](workspace.md) | New private local root or verified profile summary. No Drive required |
 | [setup, status](workspace.md) | Validate local settings and disabled automation. No account test |
 | [profile](profile-intake.md) | Intake, propose, decide, status and export. Keep the profile ID and accepted revision |
 | [expand](field-vocabulary.md), [sources](source-registry.md), [plan](query-planner.md) | Candidate terms, ledger or audit, plan start and resume. Record the revision and pending work |

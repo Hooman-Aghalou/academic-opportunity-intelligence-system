@@ -210,6 +210,15 @@ def _invoke(argv, *, human=False):
             return response
         code, remedy = operations.failure(exc)
         response.update(error={"code": code}, next_steps=[remedy])
+        if (response["operation"] or "").startswith("onboard."):
+            if code == "exists":
+                response["next_steps"] = ["Creation requires a new directory. Never replace existing records."]
+            if code == "permission":
+                response["next_steps"].append(
+                    "Use absolute POSIX paths under user-owned folders, workspace directories (700) "
+                    "and files (600). Inputs may be 400 or 644 in a private folder. Avoid links.")
+            response["next_steps"].append(
+                "Preserve partial saves. Reopen only the confirmed original root or recover a verified backup.")
         if response["operation"] == "handoff.release":
             response["next_steps"].append(
                 "Check sender status. If frozen, retry the same bundle with a fresh receipt.")
@@ -223,7 +232,7 @@ def operate(argv):
 
 def _print_text_error(operations, name, exc):
     """Preserve the text CLI's fixed domain diagnostics and in-process exception behavior."""
-    if isinstance(exc, operations.UsageError) or (name or "").startswith("profile."):
+    if isinstance(exc, operations.UsageError) or (name or "").startswith(("profile.", "onboard.")):
         return False
     if isinstance(exc, operations.storage.StorageError) and (name or "").startswith(("store.", "handoff.")):
         label = "storage" if name.startswith("store.") else "handoff"
@@ -242,6 +251,8 @@ FORMATS = {
     "verify-probe": "AOIS I01 | all three probe hashes verified",
     "store.init": "Private local storage ready.",
     "store": "institution={institution} revision={revision}",
+    "onboard": "workspace={workspace} profile={profile} revision={revision} sources={sources} "
+               "facts={facts} approved={approved} PDF reader visible={pdf_reader} connections unchecked",
     "profile": "profile={profile} revision={revision} sources={sources} facts={facts} approved={approved}",
     "handoff.endpoint": "{endpoint}",
     "handoff.status": "{mode} owner={owner} epoch={epoch} revision={revision}",
