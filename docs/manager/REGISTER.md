@@ -11,8 +11,9 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I07 | Accepted offline | [PR #9 closure](AOIS-I07-review.md), merge `0e30e05880b083a859d14a047f90efb66657c715`, 94 tests, no live requests |
 | M01 | Accepted and closed | [Review packet](AOIS-M01-review.md), [PR #10](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/10) merged at `761204c939986428b96904907eba900d3201b7a7`. Clean local main and origin matched before assignment |
 | I11.1 | Accepted and closed for offline scope | [PR #11](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/11) merged at `ec4e22da19b7c3e35a79c77e66ed67010be0bfb1`. Installation and fresh-chat activation remain blocked pending permission. No client certified |
-| I11.2 | Assigned to one Codex implementer, independent review pending | [Brief and base](../tasks/AOIS-I11.2-python-operations.md), [offline operations](../runbooks/operations.md). F66, synthetic inputs only |
-| I11.3–I11.6, I08.1–I08.4, I11.7 | Queued | First complete [installation walkthrough](../runbooks/plugin.md) |
+| I11.2 | Accepted and closed for offline scope | [PR #12](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/12) merged at `5be124f657d8cede71ba79e7d7ade39bef4c3396`. [Operations](../runbooks/operations.md) only. Client activation remains unverified |
+| I11.3 | Assigned to one Codex implementer, independent review pending | [Guided onboarding](../tasks/AOIS-I11.3-guided-onboarding.md), F67, synthetic local work only |
+| I11.4–I11.6, I08.1–I08.4, I11.7 | Queued | First complete [installation walkthrough](../runbooks/plugin.md) |
 | I09.1–I09.4 | Queued | [Benchmark](../runbooks/benchmark.md). No live work authorized |
 | I12–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
 

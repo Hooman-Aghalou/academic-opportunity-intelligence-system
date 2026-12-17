@@ -217,13 +217,20 @@ def update(store, key, expected, operation):
         return rev
 
 
-def intake(store, key, expected, files, evidence):
+def background(files, evidence):
     sources = {}
     for role, paths in (("applicant", files), ("independent", evidence)):
         for path in paths:
             sources[f"d{len(sources) + 1}"] = capture(path, role)
     content = dict(facts={}, interests=[], goals=[], constraints=[], gaps=[])
-    return update(store, key, expected, lambda _: dict(sources=sources, content=content, decisions={}))
+    doc = dict(sources=sources, content=content, decisions={})
+    require(len({src["sha256"] for src in sources.values()}) == len(sources))
+    return doc
+
+
+def intake(store, key, expected, files, evidence):
+    doc = background(files, evidence)
+    return update(store, key, expected, lambda _: doc)
 
 
 def propose(store, key, expected, proposal):

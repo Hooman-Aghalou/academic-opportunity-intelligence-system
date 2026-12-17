@@ -12,6 +12,8 @@ See [delivery status](docs/manager/REGISTER.md), [plugin lifecycle](docs/runbook
 
 ## Start here
 
+Ask the [manual skill](.agents/skills/aois/SKILL.md) “Set up AOIS for me” for [guided local setup](docs/runbooks/workspace.md) on POSIX. Choose a CV, a summary or neither. Reopen with the same private location. Drive is optional. Installed chat activation remains unverified.
+
 1. Open [panel/index.html](panel/index.html) locally in a browser. Use **View sample** for fictional records or **Open JSON** for a private portfolio export. Download the file first if a cloud preview shows source text. The panel runs offline and exports filtered CSV.
 2. For optional shared storage, follow [Workspace setup](docs/runbooks/workspace.md) to install a private Drive configuration outside Git on each device. Run `python scripts/aois.py status` with Python 3.10 or later. A valid configuration proves only that local settings were read.
 3. For an explicit one-time investigation, use the [AOIS skill](.agents/skills/aois/SKILL.md) with the [charter](docs/PROJECT_CHARTER.md). On the web, load the resources from the same commit manually until cloud packaging passes verification.

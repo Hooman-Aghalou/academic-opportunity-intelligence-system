@@ -2,12 +2,35 @@
 
 ## Choose a workspace
 
+Ask “Set up AOIS for me” using the approved skill. In manual mode load the pinned procedure first. This offline path needs Python 3.10+, a single private POSIX account and local disk with hard links, atomic rename and file locks. Windows ACLs cannot be checked by guided setup yet. Without these capabilities, offer manual guidance and the sample viewer only. Drive is optional. [Connections](connections.md) explains shared storage and research tools. No accounts, providers, searches, reminders or alerts are activated.
+
+## Guided local start
+
+Confirm a new absolute path under an existing user-owned directory on private encrypted storage outside Git, the installation and sync folders. Each owner uses a separate OS account. Keep files private and back up separately. Use the following operations from the resource root. The operator supplies paths and reads the results for the user.
+
+```sh
+ROOT="$HOME/AOIS-local"
+python3 -B scripts/aois.py --json onboard create "$ROOT" --no-cv
+# Instead of --no-cv, use --source "$FILE" for each approved CV or summary
+python3 -B scripts/aois.py --json onboard reopen "$ROOT" "$WORKSPACE" "$REV"
+```
+
+Use owner-readable regular files with absolute paths and no links. Modes 400 and 600 work in user-owned folders. For 644 use a private 700 parent. Group or public writes are unsafe. Extraction stores plaintext passages, names and hashes. Originals stay unchanged. Offer DOCX, a UTF-8 .txt summary or no CV if pdftotext is missing or PDF extraction fails. A visible reader does not prove successful extraction. No facts are approved. Offer optional interests and a private review via [intake](profile-intake.md). Always supply profile --root "$ROOT/profiles" or store --root "$ROOT/storage" before their subcommands. Keep exports elsewhere. Never infer case ownership from setup.
+
+Use the returned workspace ID as WORKSPACE and profile revision as REV. Compare the profile ID too. In a new session confirm the account and exact root again. Use both saved pins when available. With only a confirmed root, run onboard reopen "$ROOT" for a private status check and reconcile the returned identity and current revision with the owner before proceeding. After intentional profile changes check against the new revision. A workspace ID alone also pins the selection while checking the current revision.
+
+Creation reserves a new directory exclusively. Repeating it refuses even an empty directory. Reopen verifies the local marker, storage endpoint and sole profile history under the profile lock. It never imports legacy folders or changes the selected head. These checks assume a trusted local account and filesystem. They cannot authenticate a malicious same-account replacement or detect a complete rollback without independent pins.
+
+On failure keep everything. Check access, 700 directories, 600 files, the original location and writer. Wait for active writers to exit, then reopen. A failure after publication can leave a usable workspace. If the marker is missing, history is incomplete or multiple profiles exist, stop and reconcile with a verified private backup. Never delete locks, reconstruct by timestamp, retry into partial state or silently switch destinations. Start elsewhere only by explicit choice.
+
+## Existing commands
+
 For local use, follow [private storage](private-storage.md) and [profile intake](profile-intake.md). The current setup and status commands specifically validate a Drive configuration. Local planning and the sample viewer work without it. Keep config and workflow fields at 2.1 under the v2.2 product plan.
 
 For shared use, connect Drive separately on each supported client. Follow [Connections & Integrations](connections.md) for optional provider setup and limits. A Drive folder cannot transport authentication.
 
 <!-- manual-only -->
-The [plugin walkthrough](plugin.md) describes the planned guided setup.
+The [plugin walkthrough](plugin.md) describes activation checks.
 
 ## Existing owner setup
 

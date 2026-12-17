@@ -90,6 +90,44 @@ class Parity(PluginFixture):
         self.assertEqual(manual, self.invoke(True, *args, error=error))
         return manual["result"]
 
+    @unittest.skipUnless(os.name == "posix", "Guided setup checks POSIX ownership")
+    def test_guided_onboarding(self):
+        source = self.work / "summary.txt"
+        source.write_text("private-canary", encoding="utf-8")
+        source.chmod(0o644)
+
+        def observed(packaged, *args, api=False):
+            result = self.invoke(packaged, *args, api=api)["result"]
+            visible = result.pop("pdf_reader")
+            if packaged:
+                self.assertFalse(visible)
+            return result
+
+        for mode in (False, True):
+            root = self.work / str(mode)
+            start = ["onboard", "create", str(root)]
+            args = ["--source", str(source)] if mode else ["--no-cv"]
+            created = observed(mode, *start, *args)
+            self.assertEqual(created["sources"], int(mode))
+            self.assertFalse(created["approved"])
+            self.assertFalse(created["automation"]["checks"])
+            self.assertFalse(created["automation"]["notifications"])
+            self.assertFalse(created["automation"]["reminders"])
+            self.both(*start, *args, error="exists")
+            reopen = ["onboard", "reopen", str(root), created["workspace"]]
+            self.assertEqual(observed(not mode, *reopen, created["revision"]), created)
+            self.assertEqual(observed(True, *reopen, api=True), created)
+            profile = ["profile", "--root", str(root / "profiles")]
+            updated = self.invoke(not mode, *profile, "intake", "--id", created["profile"],
+                                  "--expected", created["revision"], "--source", str(source))["result"]
+            self.both(*reopen, created["revision"], error="conflict")
+            current = observed(True, *reopen, updated["revision"])
+            self.assertEqual(current, observed(False, *reopen, updated["revision"]))
+            self.assertEqual(current["profile"], created["profile"])
+            self.assertEqual(current["revision"], updated["revision"])
+            self.assertTrue((root / "profiles" / created["profile"] / (created["revision"] + ".json")).exists())
+        self.invoke(True, "onboard", "create", str(self.package / "new"), "--no-cv", error="permission")
+
     def test_legacy_text_errors(self):
         store = ["store", "--root", "cases"]
         case = self.invoke(False, *store, "new", "graph.json")["result"]
