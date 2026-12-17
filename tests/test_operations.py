@@ -90,6 +90,35 @@ class Parity(PluginFixture):
         self.assertEqual(manual, self.invoke(True, *args, error=error))
         return manual["result"]
 
+    @unittest.skipUnless(os.name == "posix", "Local settings check POSIX ownership")
+    def test_connections(self):
+        root = str(self.work / "owner")
+        user = self.invoke(True, "onboard", "create", root, "--no-cv")["result"]
+        args = ["connections", root, user["workspace"], "dot-cloud", "native"]
+        self.assertFalse(self.both(*args, "status")["authorized"])
+        selected = self.invoke(False, *args, "select", "beta", "search", "--expected", "new")["result"]
+        self.assertEqual(self.both(*args, "status"), selected)
+        self.assertEqual(selected["selected"], "beta")
+        grant = self.invoke(True, *args, "authorize", "--consent", selected["account"],
+                            "--expected", selected["revision"], api=True)["result"]
+        checked = self.invoke(False, *args, "verify", "search", "--expected", grant["revision"])["result"]
+        self.assertTrue(checked["verified"])
+        self.assertEqual(self.both(*args, "status"), checked)
+        denied = self.invoke(True, *args, "verify", "search", "--expected", checked["revision"],
+                             "--simulate", "revoked", error="revoked")["result"]
+        self.assertFalse(denied["authorized"])
+        self.assertEqual(self.both(*args, "status"), denied)
+        self.both(*args, "select", "private-canary", "search", "--expected", "new", error="usage")
+        self.invoke(True, "setup", "config.json")
+        self.invoke(False, "panel", "panel.json", "report.html")
+        self.invoke(True, "profile", "--root", str(Path(root) / "profiles"), "export",
+                    user["profile"], "review", "--expected", user["revision"], "review.html")
+        for path in [*self.package.rglob("*"), *Path(root).glob(".synthetic-*"),
+                     *self.work.glob("*.html"), *self.work.glob("aois/*.json")]:
+            if path.is_file():
+                for marker in (b"fixture-credential-do-not-copy", self.canary, b"private-canary"):
+                    self.assertNotIn(marker, path.read_bytes())
+
     @unittest.skipUnless(os.name == "posix", "Guided setup checks POSIX ownership")
     def test_guided_onboarding(self):
         source = self.work / "summary.txt"
