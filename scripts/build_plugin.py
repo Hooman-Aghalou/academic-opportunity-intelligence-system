@@ -21,7 +21,8 @@ PLUGIN = "marketplace/plugins/" + NAME
 ASSETS = (
     "config/defaults.json", "config/countries/no.json", "config/fields/technical.json",
     "config/sources/registry.json", "panel/index.html",
-    "scripts/aois.py", "scripts/operations.py", "scripts/onboarding.py", "scripts/handoff.py", "scripts/planner.py",
+    "scripts/aois.py", "scripts/operations.py", "scripts/connections.py", "scripts/onboarding.py",
+    "scripts/handoff.py", "scripts/planner.py",
     "scripts/profile_review.py", "scripts/profiles.py", "scripts/readiness.py", "scripts/records.py",
     "scripts/sources.py", "scripts/storage.py", "scripts/vocabulary.py",
     "tests/fixtures/readiness/SHA256SUMS", "tests/fixtures/readiness/aois-i01-r1.html",

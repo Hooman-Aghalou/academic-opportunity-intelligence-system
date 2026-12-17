@@ -2,7 +2,31 @@
 
 **Design for I11.3–I11.5 and I08.4.** Today the [offline diagnostic](tool-readiness.md) and [source registry](source-registry.md) identify required checks. They do not connect accounts. No connector installation, account creation, token issuance, quota use or live test follows from this guide.
 
-## Onboarding and settings
+## Offline settings walkthrough
+
+I11.4 offers fictional connections during setup and later through “Show my AOIS connection settings”. **Use locally** requires no connections. **Skip for now** makes no change. Storage and research are independent. Choose either, both or neither. For a simulation, first [create or reopen](workspace.md) the confirmed private local workspace and compare its pins. Ask which client, service and fictional account to use. Never ask for credentials. A client label only partitions this rehearsal.
+
+Use the following operator example from the resource root. Read each result before continuing. Use the current settings `revision` as SETTINGS, initially `new`, and the selected opaque `account` as ACCOUNT. Keep them private. Never pass a provider identifier. Stop on a failed step and review status. The owner need not run commands or edit JSON.
+
+```sh
+python3 -B scripts/aois.py --json connections "$ROOT" "$WORKSPACE" local-a drive status
+python3 -B scripts/aois.py --json connections "$ROOT" "$WORKSPACE" local-a drive select alpha inspect --expected "$SETTINGS"
+```
+
+Show the selected account, client, service, intended operation, benefit, possible data, simulated permission and $0 policy. Nothing leaves the machine. Choosing a different operation or account replaces this service's selection and clears earlier authorization and verification. Confirm replacement first. Only after explicit consent for this exact selection, run authorization, then verify the same operation using the newly returned revision.
+
+```sh
+python3 -B scripts/aois.py --json connections "$ROOT" "$WORKSPACE" local-a drive authorize --consent "$ACCOUNT" --expected "$SETTINGS"
+python3 -B scripts/aois.py --json connections "$ROOT" "$WORKSPACE" local-a drive verify inspect --expected "$SETTINGS"
+```
+
+- Repeat independently for each requested service. Clients are `local-a`, `local-b`, `chatgpt-work-web` and `dot-cloud`. Accounts are `alpha` and `beta`. Use `status` for available operations and permissions on `drive`, `native`, `openalex`, `firecrawl` or `apify`. For example select `beta works` on `openalex`. No Actor runs.
+- Status reads local observations only. Confirm the fictional alias in `selected` before consenting again. It is derived from the local reference and becomes null after forget. Enabled means a connection was requested and has not been disabled. Inspect observed state, authorization, verification, UTC check and expiry, blocked operation and next step separately. Fictional grants expire after one hour. Verification never extends them. Allowance stays unknown and live access stays false.
+- To rehearse a failure append `--simulate` and one of `unavailable`, `signed-out`, `wrong-account`, `wrong-scope`, `denied`, `expired`, `revoked` or `failed` to authorize, reconnect or verify. A failed observation stops this binding and invalidates prior success. No queue or live action exists. Keep earlier findings and unresolved work.
+- Review status and obtain fresh consent before `reconnect --consent "$ACCOUNT" --expected "$SETTINGS"`. Verify anew. Use `disable --expected "$SETTINGS"` to retain the selection without active checks, or `forget --expected "$SETTINGS"` to remove it locally. Neither revokes access at a provider. Actual revocation belongs in the provider or host account controls.
+- Keep local settings outside transfers and exports. Each service and client has a separate owner-only file in the workspace root. Writes lock the workspace marker and replace settings atomically. On interrupted writes, recheck status and reconcile before retrying. Never promote temporary files. Preserve damaged files for private recovery. Checksums cannot prevent rollback or malicious changes by the same OS user. Disconnected or damaged settings do not block local records.
+
+## Provider requirements for later live work
 
 Offer **Use locally**, **Connect storage**, **Add research tools** and **Skip for now**. Reopen these choices in settings. Show the benefit, information sent, permissions and cost policy before each authorization. Drive and research tools can be selected independently. A disconnected provider never blocks viewing previous research. Avoid a dependency on an embedded sign-in form. Use the supported host connection screen or a provider-managed flow.
 

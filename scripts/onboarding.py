@@ -159,7 +159,9 @@ def reopen(root, workspace, expected):
         return dict(workspace=record["workspace"], profile=key, revision=revision,
                     sources=len(head["sources"]), facts=len(head["content"]["facts"]),
                     approved=len(profiles.approved(head)), pdf_reader=bool(shutil.which("pdftotext")),
-                    automation=aois.DEFAULTS["automation"], connections="unchecked")
+                    automation=aois.DEFAULTS["automation"], connections="unchecked",
+                    options=["Use locally", "Connect storage (simulation)",
+                             "Add research tools (simulation)", "Skip for now"])
 
 
 def run(args):

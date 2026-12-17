@@ -23,6 +23,7 @@ The example checks definitions offline. It grants no live permissions. The same 
 | Command | Private output or result |
 | --- | --- |
 | [onboard create, onboard reopen](workspace.md) | New private local root or verified profile summary. No Drive required |
+| [connections](connections.md) | Fictional per-client settings with separate selection, authorization and operation verification |
 | [setup, status](workspace.md) | Validate local settings and disabled automation. No account test |
 | [profile](profile-intake.md) | Intake, propose, decide, status and export. Keep the profile ID and accepted revision |
 | [expand](field-vocabulary.md), [sources](source-registry.md), [plan](query-planner.md) | Candidate terms, ledger or audit, plan start and resume. Record the revision and pending work |
@@ -49,7 +50,7 @@ The example checks definitions offline. It grants no live permissions. The same 
 ```
 
 - CLI exit codes are 0 for success, 2 for usage and 1 for other failures. Use text mode for help. The Python call returns a dictionary without printing or exiting.
-- `operation` is the validated command, including a subcommand such as `store.restore` where applicable. It is null before successful parsing. On success `error` is null and `result` holds a summary. A failed doctor check can still return a summary with issues and a saved report.
+- `operation` is the validated command, including a subcommand such as `store.restore` where applicable. It is null before successful parsing. On success `error` is null and `result` holds a summary. Failed connection checks return a redacted status and remedy. Read the new settings revision before retrying. A failed doctor check can still return a summary with issues and a saved report.
 - Branch on `error.code`. Fix `usage`, `invalid_input` or `invalid_graph` before retrying. Check local files and tools for `missing`, `permission`, `pdf_reader` or `unavailable`. Preserve existing outputs on `exists`. Review revisions, locks and ownership on `conflict` or `storage`. Inspect the private report on `readiness`. Replace damaged resources on `resources`. Check the last accepted state on `failed`. Follow `next_steps` and never assume a failed write rolled back. In particular, a release can freeze the sender before a receipt write fails.
 - Keep results private. Successful summaries can include opaque IDs, revision hashes and counts. Documents, configuration pointers, paths, raw arguments and exception text stay out of JSON diagnostics. Use private files outside Git and the whole installation. Use fresh output names. Do not pass secrets as arguments.
 
