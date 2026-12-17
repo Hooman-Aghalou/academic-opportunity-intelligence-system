@@ -91,6 +91,30 @@ class Parity(PluginFixture):
         return manual["result"]
 
     @unittest.skipUnless(os.name == "posix", "Local settings check POSIX ownership")
+    def test_provider(self):
+        root = str(self.work / "owner")
+        user = self.invoke(True, "onboard", "create", root, "--no-cv")["result"]
+        args = [root, user["workspace"], "local-b", "openalex"]
+        selected = self.invoke(False, "connections", *args, "select", "alpha", "works",
+                               "--expected", "new")["result"]
+        grant = self.invoke(True, "connections", *args, "authorize", "--consent", selected["account"],
+                            "--expected", selected["revision"], api=True)["result"]
+        verified = self.invoke(False, "connections", *args, "verify", "works",
+                               "--expected", grant["revision"])["result"]
+        base = ["provider", *args, "works", "one"]
+        self.assertEqual(self.both(*base, "status")["revision"], "new")
+        attempt = [*base, "attempt", "--binding", verified["revision"], "--permit"]
+        page = self.invoke(True, *attempt, "--expected", "new", "--cursor", "0", api=True)["result"]
+        self.assertEqual(self.both(*base, "status"), page)
+        retry = [*attempt, "--expected", page["revision"], "--cursor", "1"]
+        failed = self.invoke(False, *retry, "--simulate", "timeout", error="timeout")["result"]
+        self.assertEqual(self.both(*base, "status")["pending"], [1, 2])
+        self.invoke(True, *retry, error="conflict")
+        resumed = self.invoke(True, *attempt, "--expected", failed["revision"], "--cursor", "1")["result"]
+        self.assertEqual(self.both(*base, "status"), resumed)
+        self.assertEqual(resumed["remaining"], 1)
+
+    @unittest.skipUnless(os.name == "posix", "Local settings check POSIX ownership")
     def test_connections(self):
         root = str(self.work / "owner")
         user = self.invoke(True, "onboard", "create", root, "--no-cv")["result"]

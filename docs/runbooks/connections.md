@@ -27,6 +27,41 @@ python3 -B scripts/aois.py --json connections "$ROOT" "$WORKSPACE" local-a drive
 - Before each simulated authorization, verification or reconnection, AOIS saves a blocked revision. If this save fails, no adapter check runs. If a check or its final save is interrupted, read status in a fresh process. An `interrupted` binding cannot reuse its earlier grant. Confirm the account and obtain fresh consent to reconnect using the new revision. Disable and forget also remain available.
 - Keep local settings outside transfers and exports. Each service and client has a separate owner-only file in the workspace root. Writes lock the workspace marker and replace settings atomically. On interrupted writes, recheck status and reconcile before retrying. Never promote temporary files. Preserve damaged files for private recovery. Checksums cannot prevent rollback or malicious changes by the same OS user. Disconnected or damaged settings do not block local records.
 
+## Rehearse provider readiness offline
+
+I11.5 tests fictional facts only. The operator runs the commands for the owner. Use a new synthetic workspace and the settings walkthrough above. Never use a real identity or enter credentials. A settings check alone proves no allowance. Each provider attempt checks the current verified binding under lock, rehearses readiness and saves at most one fictional page. No research, transfer, external request, watch or charge occurs.
+
+| Service and operation | Fixture and required proof | Negative examples for `--simulate` |
+| --- | --- | --- |
+| `drive readback` | Selected account, owner-only root and children, exact original bytes | `wrong-account`, `shared-root`, `shared-child`, `changed-bytes` |
+| `openalex works` | Authenticated two-page cursor handoff and free requests | `anonymous`, `pagination`, `unknown` |
+| `firecrawl map` | Exposed operation, allowed terms, free credits, bounded $0 cost and no auto-purchase | `unavailable`, `terms`, `paid`, `uncertain`, `top-up` |
+| `native inspect` | Same permitted public page after a recorded Firecrawl gap, bounded page allowance | `insufficient` |
+| `apify map` | Same gap, separate approval of the sample Actor and exact inputs, known units and $0 maximum | `exhausted`, `paid` |
+
+Select, authorize and verify the exact operation first. Use `one` or `two` as the fictional run. Each primary service has its own three-page English source per run. Keep the settings revision in BINDING. Read the provider result’s `revision` into RUN and `cursor` into PAGE, initially `new` and `0`. Supply `--permit` only after approval of this one simulation, including the source, page, operation, account and cost bound.
+
+```sh
+python3 -B scripts/aois.py --json provider "$ROOT" "$WORKSPACE" local-a firecrawl map one status
+python3 -B scripts/aois.py --json provider "$ROOT" "$WORKSPACE" local-a firecrawl map one attempt --binding "$BINDING" --expected "$RUN" --cursor "$PAGE" --permit --simulate rate-limit
+```
+
+Read status again after any failure. A failed attempt can advance the run revision and spend simulated units. Check `history`, historical `gaps`, retained `evidence` and current `pending`. Report missing source, language and pages. A settings change requires a new binding pin. Rehearse revoked access via `connections verify` with `--simulate revoked`. A provider account mismatch also invalidates the binding. Reconnect with consent and verify again, using the original alias to resume. Forgetting drops the local binding only. A different fictional account cannot read or resume that run. Use the original selection to inspect it again.
+
+Only a current public Firecrawl gap on the same run and pending page permits fallback. Eligible reasons are unavailable service, quota or cost block, rate limit, timeout or failure. Terms and identity refusals do not qualify. No automatic fallback. With explicit permission, verify the alternative on the same alias and client of use, take **its** settings revision and the existing run pins. For native use `native inspect` with `--fallback-from firecrawl`. For Apify first show the gap, Actor `sample-map`, input `sample-public` (only this run’s current page), terms and $0 ceiling. Obtain separate run approval. Inspection permission is insufficient.
+
+```sh
+python3 -B scripts/aois.py --json provider "$ROOT" "$WORKSPACE" local-a apify map one status --fallback-from firecrawl
+python3 -B scripts/aois.py --json provider "$ROOT" "$WORKSPACE" local-a apify map one attempt --fallback-from firecrawl --binding "$ALTERNATIVE" --expected "$RUN" --cursor "$PAGE" --permit --approve-actor sample-map --inputs sample-public
+```
+
+### Shared synthetic accounting
+
+- All simulated clients and both runs use one private POSIX workspace, one marker lock shared with settings and one account budget per service and alias. A busy lock returns `storage`. Recheck before retrying. The separate I07 planner ceiling still applies to future research.
+- Each account starts with four fictional units on first observation. A five-minute observation can be `unknown`, `stale`, `insufficient` or `exhausted`. Try those names with `--simulate`. After unknown or stale, explicitly request a fresh synthetic observation with `--refresh` on a permitted attempt. No refresh, selection, retry or reconnect refills a balance. Use a separate fresh fictional workspace for an independent rehearsal.
+- Reserve two before retrieval. Default `success` uses one. `full-use` uses two. `rate-limit` uses zero. `failed` and `timeout` have explicit one-unit receipts. Release the difference. Failed pages stay pending. `interrupted`, `overrun` and missing receipts freeze the reservation and affected work. Stop and preserve the entire private ledger for reconciliation. No automatic release or recovery is supported.
+- Keep `.synthetic-provider` private with the workspace, outside transfers, exports and packages. Missing or damaged ledger contents under this directory block work. Never remove it, restore older state, promote temporary files or copy the workspace between clients. This rehearsal trusts the local user, clock and filesystem. Checksums cannot detect total deletion, rollback or deliberate rewriting by the same user. It proves no distributed lock, actual balance, authorization, client compatibility or live readiness. Live checks wait for separate I09.2 authorization.
+
 ## Provider requirements for later live work
 
 Offer **Use locally**, **Connect storage**, **Add research tools** and **Skip for now**. Reopen these choices in settings. Show the benefit, information sent, permissions and cost policy before each authorization. Drive and research tools can be selected independently. A disconnected provider never blocks viewing previous research. Avoid a dependency on an embedded sign-in form. Use the supported host connection screen or a provider-managed flow.

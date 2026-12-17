@@ -1,4 +1,5 @@
 """Offline settings for fictional accounts. Never resolve host credentials."""
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
@@ -19,8 +20,8 @@ SERVICES = {
     "openalex": ("Trace academic affiliations", "Public work or institution ID",
                  {"works": "works.read", "institutions": "institutions.read"}),
     "firecrawl": ("Map permitted sites", "Approved public URL", {"map": "site.map"}),
-    "apify": ("Review fallback options for documented gaps", "Approved Actor ID",
-              {"inspect": "actor.read"}),
+    "apify": ("Review fallback options for documented gaps", "Approved Actor ID and public page",
+              {"inspect": "actor.read", "map": "actor.sample-map"}),
 }
 ACCOUNTS = ("alpha", "beta")
 REMEDY = {
@@ -211,13 +212,13 @@ def settings(args, path):
                                      ("account", "operation", "scope", "checked", "expires")})
 
 
-def run(args):
+@contextmanager
+def locked(args):
     if os.name != "posix":
         raise PermissionError
     import fcntl
     root = onboarding.location(args.root)
     onboarding.reopen(root, args.workspace, None)
-    path = root / f".synthetic-{args.client}-{args.service}.json"
     # Existing immutable workspace marker provides a stable lock across atomic
     # replacements and forget. Status creates no settings or lock files.
     with (root / ".aois-local").open("rb") as marker:
@@ -225,4 +226,9 @@ def run(args):
             fcntl.flock(marker, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
             raise storage.StorageError from exc
+        yield root / f".synthetic-{args.client}-{args.service}.json"
+
+
+def run(args):
+    with locked(args) as path:
         return settings(args, path)
