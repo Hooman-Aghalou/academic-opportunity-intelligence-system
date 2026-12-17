@@ -36,6 +36,7 @@ REMEDY = {
     "denied": "Respect the refusal. Reconnect only with new consent.",
     "expired": "Review the expired grant and reconnect with consent.",
     "revoked": "Access revoked in simulation. Reconnect only with new consent.",
+    "interrupted": "Check incomplete. Review this selection and reconnect with fresh consent.",
     "failed": "Check the simulated adapter and reconnect with consent.",
 }
 FAILURES = ("unavailable", "signed-out", "wrong-account", "wrong-scope",
@@ -94,7 +95,7 @@ def load(path, context, scopes):
         if stamp is not None:
             parsed = datetime.fromisoformat(stamp)
             onboarding.require(parsed.tzinfo == timezone.utc and parsed.isoformat() == stamp)
-    onboarding.require((data["checked"] is None) == (state in ("selected", "disabled")))
+    onboarding.require((data["checked"] is None) == (state in ("selected", "disabled", "interrupted")))
     onboarding.require((data["expires"] is not None) == (state in GRANTED or state == "expired"))
     if state in GRANTED:
         onboarding.require(data["expires"] > data["checked"])
@@ -142,7 +143,7 @@ def observe(args, data):
         return "failed"
 
 
-def change(args, context, scopes, data, moment):
+def change(args, context, scopes, data, moment, path):
     if args.step == "select":
         return dict(context=context, account=reference(context, args.account),
                     operation=args.operation, scope=scopes[args.operation],
@@ -159,6 +160,10 @@ def change(args, context, scopes, data, moment):
     else:
         onboarding.require(args.consent == data["account"])
         onboarding.require((args.step == "authorize") == (data["state"] == "selected"))
+    # Publish and sync a blocked revision under the same lock before the
+    # adapter can contradict a previous grant. If interrupted, only fresh
+    # consent can resume this binding. Keep the old expiry in memory for verify.
+    save(path, dict(data, state="interrupted", checked=None, expires=None, nonce=uuid.uuid4().hex))
     outcome = observe(args, data)
     if outcome == "authorized":
         data["expires"] = (moment + timedelta(hours=1)).isoformat()
@@ -187,7 +192,7 @@ def settings(args, path):
             storage.sync_dir(path.parent)
             data, revision = None, "new"
         else:
-            data = change(args, context, scopes, data, moment)
+            data = change(args, context, scopes, data, moment, path)
             data["nonce"] = uuid.uuid4().hex
             revision = save(path, data)
     state = data["state"] if data else "visible"

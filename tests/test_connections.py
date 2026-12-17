@@ -4,6 +4,8 @@ from datetime import datetime, timedelta, timezone
 from io import StringIO
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -173,6 +175,60 @@ class Connections(unittest.TestCase):
         self.path.unlink()
         self.path.symlink_to(other)
         self.call("status", error="permission")
+
+    def fresh_status(self):
+        proc = subprocess.run([sys.executable, "-B", aois.ROOT / "scripts/aois.py", "--json",
+                               "connections", *self.one, "local-a", "drive", "status"],
+                              cwd=self.home, env=dict(HOME=str(self.home), PYTHONNOUSERSITE="1"),
+                              capture_output=True, text=True, check=True, timeout=30)
+        self.assertEqual(proc.stderr, "")
+        return json.loads(proc.stdout)["result"]
+
+    def test_failed_checkpoint_prevents_observation(self):
+        active = self.verified()
+        with patch.object(connections.os, "replace", side_effect=OSError), \
+                patch.object(connections, "simulate") as adapter:
+            self.call("verify", "inspect", "--simulate", "revoked", current=active, error="unavailable")
+            adapter.assert_not_called()
+        self.assertEqual(self.fresh_status(), active)
+
+    def test_interrupted_observation_blocks_old_grant(self):
+        active = self.verified()
+        other = self.verified("works", service="openalex")
+        replace = os.replace
+        for step, reason in (("verify", "revoked"), ("verify", "denied"), ("reconnect", "denied")):
+            with self.subTest(step=step, reason=reason):
+                args = ("inspect",) if step == "verify" else ("--consent", active["account"])
+                with patch.object(connections, "simulate", wraps=connections.simulate) as adapter:
+                    def fail_after_observation(src, dst):
+                        if adapter.called:
+                            raise OSError
+                        replace(src, dst)
+
+                    with patch.object(connections.os, "replace", side_effect=fail_after_observation):
+                        self.call(step, *args, "--simulate", reason, current=active, error="unavailable")
+                    adapter.assert_called_once()
+                blocked = self.fresh_status()
+                self.assertEqual(blocked["observed"], "interrupted")
+                self.assertFalse(blocked["verified"] or blocked["authorized"])
+                self.assertIsNone(blocked["expires"])
+                self.assertNotEqual(active["revision"], blocked["revision"])
+                self.assertEqual(self.call("status", service="openalex"), other)
+                with patch.object(connections, "simulate") as adapter:
+                    self.call("verify", "inspect", current=active, error="conflict")
+                    self.call("verify", "inspect", current=blocked, error="conflict")
+                    self.call("reconnect", current=blocked, error="usage")
+                    self.call("reconnect", "--consent", "other", current=blocked, error="conflict")
+                    adapter.assert_not_called()
+                grant = self.call("reconnect", "--consent", blocked["account"], current=blocked)
+                self.assertFalse(grant["verified"])
+                active = self.call("verify", "inspect", current=grant)
+
+    def test_crash_during_reconnect(self):
+        active = self.verified()
+        with patch.object(connections, "simulate", side_effect=SystemExit), self.assertRaises(SystemExit):
+            self.call("reconnect", "--consent", active["account"], current=active)
+        self.assertEqual(self.fresh_status()["observed"], "interrupted")
 
     def test_interrupted_change(self):
         active = self.verified()
