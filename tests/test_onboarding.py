@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -113,6 +114,48 @@ class Onboarding(unittest.TestCase):
         self.source.chmod(0o400)
         self.assertEqual(self.start()["approved"], 0)
         self.assertEqual(self.source.read_text(), "secret-canary")
+
+    def test_git_marker_checks_precede_capture(self):
+        checkout = self.parent / "checkout"
+        checkout.mkdir(mode=0o700)
+        marker = checkout / ".git"
+        marker.mkdir(mode=0o700)
+        target = checkout / "new"
+        args = ("create", target, "--source", self.source)
+        with patch.object(onboarding.profiles, "background") as capture:
+            self.call(*args, error="permission")
+            marker.chmod(0o555)
+            self.call(*args, error="permission")  # chmod alone cannot establish a sandbox mount
+            original = Path.lstat
+
+            def denied(path):
+                if path == marker:
+                    raise PermissionError
+                return original(path)
+
+            with patch.object(Path, "lstat", denied):
+                self.call(*args, error="permission")
+            with patch.object(Path, "is_mount", return_value=True), patch.object(
+                    os, "statvfs", return_value=SimpleNamespace(f_flag=os.ST_RDONLY)):
+                onboarding.check_git(checkout, ancestor=True)
+                with patch.object(Path, "iterdir", side_effect=PermissionError):
+                    self.call(*args, error="permission")
+                marker.chmod(0o700)
+                (marker / "config").touch()
+                marker.chmod(0o555)
+                self.call(*args, error="permission")
+            marker.chmod(0o700)
+            capture.assert_not_called()
+        self.assertFalse(target.exists())
+
+    def test_git_marker_appears_during_capture(self):
+        def capture(*args):
+            (self.parent / ".git").mkdir()
+            return {}
+
+        with patch.object(onboarding.profiles, "background", side_effect=capture):
+            self.call("create", self.root, "--source", self.source, error="permission")
+        self.assertFalse(self.root.exists())
 
     def test_bad_input_then_cv(self):
         pdf = self.parent / "file.pdf"

@@ -40,6 +40,21 @@ def private(path, *, directory=False):
     return info
 
 
+def check_git(folder, *, ancestor=False):
+    marker = folder / ".git"
+    try:
+        info = marker.lstat()
+    except FileNotFoundError:
+        return
+    # Missing HEAD can mean damaged metadata. Only ignore an empty, read-only
+    # sandbox mount above the selection. Inspection errors must propagate.
+    if (ancestor and stat.S_ISDIR(info.st_mode) and not info.st_mode & 0o222
+            and marker.is_mount() and os.statvfs(marker).f_flag & os.ST_RDONLY
+            and not any(marker.iterdir())):
+        return
+    raise PermissionError
+
+
 def location(path):
     if not path.is_absolute() or ".git" in path.parts or ".." in path.parts or path.anchor != "/":
         raise PermissionError
@@ -50,9 +65,7 @@ def location(path):
         if (not stat.S_ISDIR(info.st_mode) or info.st_uid not in (0, os.geteuid(), system_uid)
                 or (info.st_mode & 0o022 and not info.st_mode & stat.S_ISVTX)):
             raise PermissionError
-        git = parent / ".git"
-        if git.is_symlink() or git.is_file() or os.path.lexists(git / "HEAD"):
-            raise PermissionError
+        check_git(parent, ancestor=True)
         for marker in (".aois-local", ".aois-endpoint"):
             try:
                 (parent / marker).lstat()
@@ -90,6 +103,8 @@ def create(root, sources):
             private(path.parent, directory=True)
     # Extraction failures should leave the requested destination unused.
     doc = profiles.background(sources, [])
+    # Extraction can take time. Revalidate the destination before reserving it.
+    location(root)
     root.mkdir(mode=0o700)
     private(root, directory=True)
     storage.sync_dir(root.parent)
@@ -106,8 +121,7 @@ def create(root, sources):
 
 def reopen(root, workspace, expected):
     private(root, directory=True)
-    if os.path.lexists(root / ".git"):
-        raise PermissionError
+    check_git(root)
     marker = root / ".aois-local"
     private(marker)
     record = aois.load(marker)
