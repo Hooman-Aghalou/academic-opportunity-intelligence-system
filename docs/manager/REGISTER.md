@@ -14,8 +14,9 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I11.2 | Accepted and closed for offline scope | [PR #12](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/12) merged at `5be124f657d8cede71ba79e7d7ade39bef4c3396`. [Operations](../runbooks/operations.md) only. Client activation remains unverified |
 | I11.3 | Accepted and closed for offline scope | [PR #13](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/13) merged at `9bf4c196a553965986cbe47579a84a06f7c7a419`. Guided local onboarding only |
 | I11.4 | Accepted and closed for offline scope | [PR #14](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/14) merged at `fc5a7df7e9e2d916755d14339fda96b38263c45d`. Synthetic settings only |
-| I11.5 | Assigned to one Codex implementer, independent review pending | [Provider readiness](../tasks/AOIS-I11.5-provider-readiness.md), F68, F70 and F71, offline simulations only |
-| I11.6, I08.1–I08.4, I11.7 | Queued | First complete [installation walkthrough](../runbooks/plugin.md) |
+| I11.5 | Accepted and closed for offline scope | [PR #15](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/15) merged at `ed56358b4826d0d4e17de1b0371de3801185c297`. [Provider readiness](../tasks/AOIS-I11.5-provider-readiness.md) remains simulated |
+| I11.6 | Assigned to one Codex implementer, independent review pending | [Local profile and cases](../tasks/AOIS-I11.6-profile-cases.md), F72, offline only |
+| I08.1–I08.4, I11.7 | Queued | First complete [installation walkthrough](../runbooks/plugin.md) |
 | I09.1–I09.4 | Queued | [Benchmark](../runbooks/benchmark.md). No live work authorized |
 | I12–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
 

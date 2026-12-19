@@ -90,6 +90,38 @@ class Parity(PluginFixture):
         self.assertEqual(manual, self.invoke(True, *args, error=error))
         return manual["result"]
 
+    @unittest.skipUnless(os.name == "posix", "Local cases check POSIX ownership")
+    def test_case_continuity(self):
+        root = str(self.work / "owner")
+        user = self.invoke(True, "onboard", "create", root, "--no-cv")["result"]
+        pins = [root, user["workspace"], user["profile"], user["revision"]]
+        self.assertEqual(self.both("case", "list", *pins)["cases"], [])
+        rows = []
+        for mode, key in ((False, "1" * 32), (True, "2" * 32)):
+            row = self.invoke(mode, "case", "create", *pins, key, "private-canary")["result"]
+            args = [*pins, key, row["revision"], "0"]
+            path = self.work / key
+            self.invoke(not mode, "case", "resume", *args, path, api=True)
+            doc = json.loads(path.read_bytes())
+            doc.update(findings={"lead": key}, queue=["p"] if mode else [],
+                       cursors={"p": "page two"} if mode else {})
+            path.write_text(json.dumps(doc))
+            saved = self.invoke(mode, "case", "save", *args, path)["result"]
+            rows.append(saved)
+            self.both("case", "save", *args, path, error="conflict")
+        self.assertEqual(self.both("case", "list", *pins)["cases"], rows)
+        for row in rows:
+            outputs = []
+            for mode in (False, True):
+                path = self.work / (row["institution"] + str(mode))
+                self.invoke(mode, "case", "resume", *pins, row["institution"], row["revision"], "0", path)
+                outputs.append(path.read_bytes())
+            self.assertEqual(*outputs)
+            state = json.loads(outputs[0])
+            self.assertEqual(state["findings"]["lead"], row["institution"])
+            self.assertEqual(state["cursors"], {"p": "page two"} if row == rows[1] else {})
+            self.assertEqual(len(state["history"]), 2)
+
     @unittest.skipUnless(os.name == "posix", "Local settings check POSIX ownership")
     def test_provider(self):
         root = str(self.work / "owner")

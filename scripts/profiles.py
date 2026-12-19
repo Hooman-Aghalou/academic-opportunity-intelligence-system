@@ -197,6 +197,10 @@ def read(store, key, revision):
 
 def update(store, key, expected, operation):
     folder = store.folder(key)
+    marker = store.root.parent / ".aois-local"
+    if store.root.name == "profiles" and marker.exists():
+        if expected == "new" or load(marker)["profile"] != key:
+            raise st.RevisionConflict("Use the workspace's existing profile.")
     folder.mkdir(mode=0o700, exist_ok=True)
     st.sync_dir(store.root)
     with st.writer(folder):
