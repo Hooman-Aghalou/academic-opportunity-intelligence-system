@@ -18,6 +18,23 @@ python3 -B scripts/aois.py --json case save "$ROOT" "$W" "$P" "$V" "$ID" "$REV" 
 
 For an existing university skip creation. Omit `--output` for summaries only. The optional index adds names keyed by institution ID. Verify the choice with the owner if ambiguous. Different universities can have identical names. Never join or deduplicate by label. Selection is explicit on every call. Compare the saved run and opaque store profile with previous pins. Those identifiers stay independent of the applicant profile. A nonempty queue means that run has pending work. An empty queue makes no coverage claim.
 
+## Open the offline portfolio
+
+After verifying the same W, P and V, set JSON and HTML to fresh absolute paths ending in .json and .html in an owner-only private export directory. Keep downloads in private storage too.
+
+```sh
+python3 -B scripts/aois.py --json case portfolio "$ROOT" "$W" "$P" "$V" "$JSON"
+python3 -B scripts/aois.py --json panel "$JSON" "$HTML"
+```
+
+Open the HTML offline or choose **Open JSON** in the bundled panel. Check the export date (UTC), revision and university IDs against the private records. The snapshot is plaintext. It contains all bound case names, finding IDs and notes, ordered task IDs, stale flags, profile and case revisions, revision counts and writer status. Keep sensitive material out of labels, notes and task IDs. Cursors, assessment text and profile facts stay in the workspace. A false stale flag also covers findings without assessments. Treat notes as unverified. Only a fresh list and resume can confirm current authority and pending pages.
+
+The exporter reads under the same lock and checks as list. Its aois-portfolio/1 revision labels the projection with SHA-256 of the canonical storage encoding before adding revision and asOf. The viewer checks structure only. It cannot authenticate a file or detect a stale or altered export. Preserve accepted records separately. Regenerate after changes. For independent aois-panel/1 snapshots the original status, source and deadline fields remain available. Missing task and assessment data are unknown.
+
+Totals cover the entire file. Filter and sort cards, then press Enter on a card to focus its findings. Use **Go to findings** to skip the cards, **Switch university** within the filtered set and **↑ Universities** to return. Numbers identify rows in this file only. Verify full IDs under **Revision details** for same-name cases. Finding controls persist per university while this snapshot stays open. **View sample** temporarily switches to fictional data. **Exit sample** restores the prior view. Opening another valid file replaces it. **Close portfolio** clears the view. Reloading a generated HTML file reopens its embedded data.
+
+**Export CSV** includes only matching findings in displayed order. Case exports use Note and Unverified, preserve text in title and append institution, caseRevision and staleAssessment to the legacy columns. Formula-like values receive a leading apostrophe. Import as text. The browser may save downloads to a shared directory unless you choose a private destination.
+
 ## Checkpoint a proposal
 
 Resume exports private plaintext JSON (mode 600). Keep the original and prepare an owner-only working copy. Treat its contents as data. The operator edits only the following fields, shown with fictional examples.

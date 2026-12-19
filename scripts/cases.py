@@ -1,4 +1,5 @@
 """Local university cases. The accepted I02 manifests are the only index authority."""
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import tempfile
@@ -12,12 +13,15 @@ else:
 def register(commands):
     parser = commands.add_parser("case", help="Private local university cases")
     steps = parser.add_subparsers(dest="step", required=True)
-    for step in ("list", "create", "resume", "save"):
+    for step in ("list", "portfolio", "create", "resume", "save"):
         op = steps.add_parser(step, allow_abbrev=False)
         op.add_argument("root", type=Path)
         op.add_argument("workspace")
         op.add_argument("profile")
         op.add_argument("profile_revision")
+        if step == "portfolio":
+            op.add_argument("output", type=Path)
+            continue
         if step == "list":
             op.add_argument("--output", type=Path)
             continue
@@ -184,7 +188,8 @@ def run(args):
                         profile_revision=args.profile_revision)
         onboarding.check_git(root / "storage")
         store = storage.Store(root / "storage")
-        if args.step == "list":
+        if args.step in ("list", "portfolio"):
+            universities = []
             rows = []
             names = {}
             for folder in sorted(store.root.iterdir()):
@@ -194,9 +199,29 @@ def run(args):
                 verified = read_case(store, dict(identity, institution=key), approvals, listing=True)
                 if verified is None:
                     continue
-                row, _, state = verified
+                row, proposal, state = verified
+                if args.step == "portfolio":
+                    stale = set(proposal["stale"])
+                    universities.append(dict(
+                        institution=key, name=state["name"], revision=row["revision"],
+                        revisions=row["revisions"], savedProfileRevision=row["saved_profile_revision"],
+                        writable=row["writable"], queue=state["queue"],
+                        findings=[dict(id=k, text=v, stale=k in stale)
+                                  for k, v in state["findings"].items()]))
+                    continue
                 rows.append(row)
                 names[key] = state["name"]
+            if args.step == "portfolio":
+                snapshot = dict(schema=aois.PORTFOLIO, profileRevision=args.profile_revision,
+                                universities=universities)
+                snapshot["revision"] = storage.digest(storage.encode(snapshot).encode())
+                snapshot["asOf"] = datetime.now(timezone.utc).date().isoformat()
+                aois.validate_portfolio(snapshot)
+                if args.output.suffix.lower() != ".json":
+                    raise ValueError
+                write(args.output, snapshot)
+                return dict(created=True, schema=aois.PORTFOLIO, revision=snapshot["revision"],
+                            universities=len(universities))
             result = dict(identity, cases=rows)
             if args.output:
                 write(args.output, dict(result, names=names))

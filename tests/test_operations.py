@@ -113,6 +113,17 @@ class Parity(PluginFixture):
             rows.append(saved)
             self.both("case", "save", *args, path, error="conflict")
         self.assertEqual(self.both("case", "list", *pins)["cases"], rows)
+        views = []
+        for mode in (False, True):
+            snapshot = self.work / f"portfolio-{mode}.json"
+            html = snapshot.with_suffix(".html")
+            result = self.invoke(mode, "case", "portfolio", *pins, snapshot)["result"]
+            self.assertEqual(result["universities"], 2)
+            self.invoke(mode, "panel", snapshot, html, api=True)
+            views.append(html.read_bytes())
+            self.assertIn(b"private-canary", views[-1])
+            self.assertNotIn(b"page two", views[-1])
+        self.assertEqual(*views)
         for row in rows:
             outputs = []
             for mode in (False, True):

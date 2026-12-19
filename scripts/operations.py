@@ -86,8 +86,12 @@ def verify_probe(args):
 def panel(args):
     if args.output.suffix.lower() != ".html":
         raise ValueError
-    aois.create(args.output, aois.report(aois.load(args.snapshot)))
-    return dict(created=True, schema=aois.DEFAULTS["snapshot_schema"])
+    snapshot = aois.load(args.snapshot)
+    html = aois.report(snapshot)
+    if snapshot["schema"] == aois.PORTFOLIO:
+        onboarding.location(args.output)
+    aois.create(args.output, html)
+    return dict(created=True, schema=snapshot["schema"])
 
 
 def settings(args):
@@ -116,6 +120,7 @@ HANDLERS = {
 }
 
 NEXT = {
+    "case.portfolio": "Open the private JSON offline or build a private copy with panel.",
     "case": "Verify the selected IDs and revisions privately. Review stale assessments before reuse.",
     "onboard": "Verify the workspace, profile and revision privately. Review facts individually.",
     "onboard.create": "Reopen in a fresh process with the returned workspace ID and revision.",
