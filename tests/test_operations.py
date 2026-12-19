@@ -177,6 +177,12 @@ class Parity(PluginFixture):
         resumed = self.invoke(True, *attempt, "--expected", failed["revision"], "--cursor", "1")["result"]
         self.assertEqual(self.both(*base, "status"), resumed)
         self.assertEqual(resumed["remaining"], 1)
+        for mode in (False, True):
+            output = self.work / f"health-{mode}.json"
+            self.invoke(mode, "health", *args[:3], output)
+            health = json.loads(output.read_bytes())
+            self.assertEqual(health["services"][2]["allowance"], "insufficient")
+            self.invoke(not mode, "panel", output, output.with_suffix(".html"))
 
     @unittest.skipUnless(os.name == "posix", "Local settings check POSIX ownership")
     def test_connections(self):

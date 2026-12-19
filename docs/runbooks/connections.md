@@ -63,6 +63,22 @@ python3 -B scripts/aois.py --json provider "$ROOT" "$WORKSPACE" local-a apify ma
 - Reserve two before retrieval. Default `success` uses one. `full-use` uses two. `rate-limit` uses zero. `failed` and `timeout` have explicit one-unit receipts. Release the difference. Failed pages stay pending. `interrupted`, `overrun` and missing receipts freeze the reservation and affected work. Stop and preserve the entire private ledger for reconciliation. No automatic release or recovery is supported.
 - Keep `.synthetic-provider` private with the workspace, outside transfers, exports and packages. Missing or damaged ledger contents under this directory block work. Never remove it, restore older state, promote temporary files or copy the workspace between clients. This rehearsal trusts the local user, clock and filesystem. Checksums cannot detect total deletion, rollback or deliberate rewriting by the same user. It proves no distributed lock, actual balance, authorization, client compatibility or live readiness. Live checks wait for separate I09.2 authorization.
 
+## Review connection health
+
+Ask “Show connection health”. Confirm the local workspace and client as above. On POSIX choose fresh absolute JSON and HTML destinations in an owner-only directory outside workspaces, Git and the installation. For example, for the local-a simulation run
+
+```sh
+python3 -B scripts/aois.py --json health "$ROOT" "$WORKSPACE" local-a "$JSON"
+python3 -B scripts/aois.py --json panel "$JSON" "$HTML"
+```
+
+Open the HTML offline or use **Open JSON** in the panel. Under **Return to setup** compare the revision privately with the creation result. The aois-health/1 SHA-256 covers the canonical storage encoding including the UTC export time, excluding the revision itself. It detects accidental edits. It cannot authenticate the sender, prove freshness or detect rollback. Use only trusted private exports. **Export health CSV** downloads all five services from that revision. Choose private storage and import as text. Keep all three plaintext files private.
+
+- Read the snapshot as of export. Each card names the provider operation under review. A different permission, even verified, cannot cover it. Check enabled, observed, authorized and verified separately. A client label identifies a simulation only. No real authorization, provider observation or request occurs.
+- Recorded use sums reconciled units across runs and clients for the selected fictional account. Holds are separate. Zero recorded use can mean no account or no receipts. Unknown, stale and interrupted allowances conceal the remaining amount. A fresh observation can still be insufficient or exhausted. Never add different units together.
+- Pending errors show the last failure per service on each unresolved page for this client and selected account, without run or page details. A failed cost or terms check can coexist with an earlier balance. Blocked means stop. Review and fallback-only still need a separate page review, fresh checks, explicit permission and any fallback approvals above. No metered activity or automatic refresh. Keep the hard $0 limit.
+- Use **Return to setup** for instructions. Ask AOIS to reopen the same local workspace. Review status privately before any separately requested change. Preserve settings, receipts and pending work on interruption, corruption, clock errors or mismatched pins. Stop and reconcile against the original workspace and verified backup. Never retry a held page automatically. Generate a new export after changes or expiry.
+
 ## Provider requirements for later live work
 
 Offer **Use locally**, **Connect storage**, **Add research tools** and **Skip for now**. Reopen these choices in settings. Show the benefit, information sent, permissions and cost policy before each authorization. Drive and research tools can be selected independently. A disconnected provider never blocks viewing previous research. Avoid a dependency on an embedded sign-in form. Use the supported host connection screen or a provider-managed flow.

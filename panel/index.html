@@ -57,6 +57,11 @@ body{overflow-wrap:anywhere}#stamp{max-width:48ch}.tally{padding-bottom:9px}
 #ledger>summary{font-weight:650}.citation{background:#f2f6f3;border-radius:8px;padding:12px;margin:10px 0;font-size:14px}
 .citation summary{font-weight:600;color:var(--green)}.citation blockquote{white-space:pre-wrap;margin:12px 0;border-left:3px solid var(--green);padding-left:12px}
 #unitCoverage .row,#calls .row{align-items:center}#calls .finding,#unitCoverage .finding{min-width:min(100%,210px)}
+#services{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;margin-top:16px}
+#services article{margin:0;min-width:0}#services .label{color:var(--green);display:block;margin:16px 0 3px}
+#services .advice{border-top:1px solid var(--hair);padding-top:14px;margin-top:16px;font-size:14px}
+#setupGuide{margin-top:15px}#setupGuide summary{font-weight:650;color:var(--green)}
+#healthRevision{font:13px/1.5 monospace;margin-top:10px}
 </style>
 </head>
 <body>
@@ -74,8 +79,21 @@ body{overflow-wrap:anywhere}#stamp{max-width:48ch}.tally{padding-bottom:9px}
 <section class="metrics" id="metrics" aria-label="Portfolio totals"></section>
 <section class="box empty" id="blank">
 <svg width="88" height="65" viewBox="0 0 88 65" fill="none" stroke="#24685c" stroke-width="2" aria-hidden="true"><circle cx="44" cy="33" r="31" fill="#e1f4e7" stroke="none"/><path d="M12 25 44 8 76 25H12ZM19 30V50M35 30V50M53 30V50M69 30V50M13 54H75M7 59H81"/><circle cx="44" cy="18" r="2"/></svg>
-<h2>No universities processed yet</h2><p>Open a portfolio snapshot from your private exports, or explore a fictional investigation to see how findings and source gaps appear.</p>
+<h2>No universities processed yet</h2><p>Open a private portfolio, dossier or connection health snapshot, or explore a fictional investigation to see how findings and source gaps appear.</p>
 <button id="try">Explore sample portfolio →</button></section>
+<section id="health" hidden aria-label="Offline connection health">
+ <div class="box body">
+  <div class="line"><h2 id="healthHeading"></h2><span class="spacer"></span><button id="healthCSV">Export health CSV</button></div>
+  <p class="gap"><strong>Offline simulation only.</strong> No live checks or authorization. All metered work stays off. Hard $0 limit, no top-ups.</p>
+  <p class="small">As of export in UTC. Permissions and pending errors reflect the selected client. Recorded usage and holds span runs and clients for each selected fictional account. A balance alone never permits a request.</p>
+  <details id="setupGuide"><summary>Return to setup</summary>
+   <p class="gap">Ask AOIS to reopen the same local workspace and review simulated connections for this client. Confirm the account and exact operation privately before any new consent. Never paste credentials.</p>
+   <p class="gap">Keep earlier findings and pending pages. Use local records while blocked. Regenerate this snapshot after changes or expiry. No automatic refresh.</p>
+   <p id="healthRevision"></p>
+  </details>
+ </div>
+ <div id="services"></div>
+</section>
 <section id="dossier" hidden aria-label="University dossier">
  <div class="box body">
   <div class="line"><h2 id="institutionName"></h2><span id="institutionCountry" class="tag"></span></div>
@@ -601,6 +619,99 @@ byId('personCSV').onclick=()=>{
  for(const f of items)for(const key of [f.unit,f.parent,f.cycle,f.programme])if(key)items.add(graph.get(key));
  directoryCSV(items,active.finding);
 };
+const healthSchema='aois-health/1';
+const serviceSpecs=[
+ ['drive','Drive','readback','reads',{inspect:'folder.read',readback:'file.read'}],
+ ['native','Native tools','inspect','pages',{search:'search.public',inspect:'page.read'}],
+ ['openalex','OpenAlex','works','requests',{works:'works.read',institutions:'institutions.read'}],
+ ['firecrawl','Firecrawl','map','credits',{map:'site.map'}],
+ ['apify','Apify','map','units',{inspect:'actor.read',map:'actor.sample-map'}]
+];
+const healthMeta=['schema','revision','asOf','client','synthetic','live_access','ceiling_usd','top_up'];
+const serviceFields=['service','observed','enabled','authorized','verified','operation','scope','checked','expires',
+ 'route','readiness','unit','used','reserved','remaining','maximum','allowance','balanceChecked','balanceExpires','gaps'];
+function validHealth(s,{exact,hex,iso,unique}){
+ const stamp=v=>typeof v==='string'&&v.length===25&&iso(v.slice(0,10))&&/T([01]\d|2[0-3]):[0-5]\d:[0-5]\d\+00:00$/.test(v);
+ const now=s.asOf;
+ if(!exact(s,[...healthMeta,'services'])||!hex(s.revision)||!stamp(now)||s.live_access!==false||
+    s.synthetic!==true||s.ceiling_usd!==0||s.top_up!==false||
+    !['local-a','local-b','chatgpt-work-web','dot-cloud'].includes(s.client)||
+    !Array.isArray(s.services)||s.services.length!==serviceSpecs.length)return false;
+ const states=['visible','selected','disabled','interrupted','authorized','verified','expired','unavailable',
+  'signed-out','wrong-account','wrong-scope','denied','revoked','failed'];
+ const errors=['unknown','stale','insufficient','exhausted','paid','uncertain','top-up','terms','unavailable',
+  'wrong-account','shared-root','shared-child','changed-bytes','anonymous','pagination','rate-limit','timeout','failed','interrupted'];
+ return s.services.every((r,i)=>{
+  const [service,,route,unit,scopes]=serviceSpecs[i];
+  if(!exact(r,serviceFields)||r.service!==service||r.route!==route||r.unit!==unit||r.maximum!==2)return false;
+  const {observed:o,checked,expires,operation,scope,balanceChecked:b,balanceExpires:e,used,reserved,remaining,allowance,gaps}=r;
+  const grant=o==='authorized'||o==='verified';
+  if(!states.includes(o)||r.enabled!==!states.slice(0,3).includes(o)||r.verified!==(o==='verified')||r.authorized!==grant)return false;
+  if(o==='visible'){
+   if(operation!==null||scope!==null||used!==0||reserved!==0||allowance!=='unknown'||gaps.length)return false;
+  }else if(typeof operation!=='string'||!Object.hasOwn(scopes,operation)||scope!==scopes[operation])return false;
+  if(states.slice(0,4).includes(o)?checked!==null:!stamp(checked)||checked>now)return false;
+  if(grant||o==='expired'?!stamp(expires)||expires<checked||(expires>now)!==grant:expires!==null)return false;
+  if(b===null?e!==null:!stamp(b)||b>now||!stamp(e)||b>=e)return false;
+  if(!Array.isArray(gaps)||!unique(gaps)||!gaps.every((v,j)=>errors.includes(v)&&(!j||v>gaps[j-1])))return false;
+  if(![0,2].includes(reserved)||!Number.isInteger(used)||used<0||used>4-reserved)return false;
+  if(allowance==='interrupted'){
+   if(remaining!==null)return false;
+  }else{
+   if(reserved||gaps.includes('interrupted'))return false;
+   if(!b||e<=now){
+    if(remaining!==null||allowance!==(b?'stale':'unknown'))return false;
+   }else if(!Number.isInteger(remaining)||remaining<0||remaining>4-used||
+            allowance!==(remaining===0?'exhausted':remaining<2?'insufficient':'sufficient'))return false;
+  }
+  const blocked=!r.verified||operation!==route||allowance!=='sufficient'||gaps.length;
+  return r.readiness===(blocked?'blocked':['native','apify'].includes(service)?'fallback-only':'review');
+ });
+}
+function guidance(r){
+ const advice=[];
+ if(r.allowance==='interrupted')advice.push('Stop and preserve the ledger. Reconcile uncertain use before any retry.');
+ if(!r.verified){
+  if(['visible','disabled'].includes(r.observed))advice.push('Stay local or choose this service in setup.');
+  else if(r.observed==='authorized')advice.push('Verify the selected operation separately in setup.');
+  else advice.push('Respect any refusal. Check account and permissions in setup. Reconnect only with fresh consent.');
+ }
+ if(r.operation&&r.operation!==r.route)advice.push('The selected operation does not cover '+r.route+'. Review the scope in setup.');
+ if(r.gaps.some(g=>['paid','uncertain','top-up','terms'].includes(g)))advice.push('Stop. Confirm permitted terms, a $0 cost bound and no automatic purchases.');
+ if(r.gaps.length)advice.push('Check the pending page and resolve the reported errors before retrying.');
+ if(['unknown','stale'].includes(r.allowance))advice.push('A fresh simulated allowance check needs separate permission.');
+ if(['insufficient','exhausted'].includes(r.allowance))advice.push('Keep the queue paused. Reconnecting cannot refill units.');
+ if(['native','apify'].includes(r.service))advice.push('Fallback requires a documented Firecrawl gap'+(r.service==='apify'?' and separate Actor and input approval':'')+'.');
+ if(r.readiness!=='blocked')advice.push('Review the page and get explicit permission for each simulation.');
+ return advice.join(' ');
+}
+function showHealth(){
+ const stamp=v=>v?v.slice(0,19).replace('T',' '):'unknown';
+ const count=data.services.filter(r=>r.readiness==='blocked').length;
+ byId('healthHeading').textContent=data.client+' · '+count+' of '+data.services.length+' blocked';
+ byId('healthRevision').textContent='Revision '+data.revision;
+ data.services.forEach((r,i)=>{
+  const card=el('article','','box body'),head=el('div','','line');
+  head.append(el('h3',serviceSpecs[i][1]),el('span','','spacer'),el('span',r.route+' · '+r.readiness,r.readiness==='blocked'?'tag warm':'tag muted'));
+  card.append(head,el('span','Permission · '+(r.enabled?'enabled':'off'),'label'),
+   el('p',r.observed+' · '+(r.operation?r.operation+' / '+r.scope:'No operation selected')),
+   el('p','Authorized '+(r.authorized?'yes':'no')+' · Verified '+(r.verified?'yes':'no'),'small'),
+   el('p','Checked '+stamp(r.checked)+' · Expires '+stamp(r.expires),'small'),
+   el('span','Allowance · '+r.allowance,'label'),
+   el('p',known(r.remaining)+' '+r.unit+' left · '+r.maximum+' required'),
+   el('p',r.used+' recorded used · '+r.reserved+' held','small'),
+   el('p','Checked '+stamp(r.balanceChecked)+' · Expires '+stamp(r.balanceExpires),'small'));
+  if(r.gaps.length)card.append(el('p','Pending errors · '+r.gaps.join(', '),'tag warm'));
+  card.append(el('p',guidance(r),'advice'));
+  byId('services').append(card);
+ });
+}
+byId('healthCSV').onclick=()=>{
+ if(data.schema!==healthSchema)return;
+ const rows=data.services.map(r=>[...healthMeta.map(k=>data[k]),...serviceFields.map(k=>r[k])]
+  .map(v=>Array.isArray(v)?v.join(' | '):String(known(v))));
+ downloadCSV([[...healthMeta,...serviceFields],...rows],'aois-health.csv');
+};
 function valid(s){
  // Match Python str.strip() in both snapshot validators. U+FEFF is content.
  const str=v=>typeof v==='string'&&/[^\p{White_Space}\u001c-\u001f]/u.test(v);
@@ -609,6 +720,7 @@ function valid(s){
  const exact=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
  const hex=(x,n=64)=>typeof x==='string'&&x.length===n&&/^[a-f0-9]+$/.test(x);
  const unique=xs=>new Set(xs).size===xs.length;
+ if(s?.schema===healthSchema)return validHealth(s,{exact,hex,iso,unique});
  if(isDossier(s))return validDossier(s,{str,iso,exact,hex,unique});
  if(s?.schema===cases){
   return exact(s,['schema','revision','asOf','profileRevision','universities'])&&
@@ -632,16 +744,22 @@ const label=u=>u.name+' · '+summary(u);
 function show(next){
  generation++;
  active=next;data=next.data;
+ const health=data.schema===healthSchema;
+ byId('health').hidden=!health;
+ byId('services').replaceChildren();
+ byId('setupGuide').open=false;
+ byId('healthRevision').textContent=byId('healthHeading').textContent='';
+ byId('clear').textContent=health?'Close health':'Close portfolio';
  const demo=data===sample, privateView=data!==empty&&!demo;
  notice(demo?'Fictional sample · All institutions, people and calls in this view are invented.':'');
  byId('mode').textContent=demo?'Fictional sample':privateView?'Private snapshot':'Offline workspace';
  byId('demo').textContent=demo?'Exit sample':'View sample';
  byId('clear').hidden=!privateView;
  byId('stamp').textContent=data.asOf?(data.schema===cases?'Exported ':'As of ')+data.asOf+
-   ' · Revision '+(data.schema===cases||isDossier(data)?data.revision.slice(0,12)+'…':data.revision):'Open a private snapshot to begin';
+   ' · Revision '+(health||data.schema===cases||isDossier(data)?data.revision.slice(0,12)+'…':data.revision):'Open a private snapshot to begin';
  byId('stamp').title=data.revision;
  const dossier=isDossier(data);
- document.querySelector('h1').textContent=dossier?'University dossier':'University portfolio';
+ document.querySelector('h1').textContent=health?'Connection health':dossier?'University dossier':'University portfolio';
  byId('dossier').hidden=!dossier;
  byId('evidenceView').hidden=data.schema!==evidenceSchema;
  byId('ledger').open=false;
@@ -653,13 +771,14 @@ function show(next){
  restore(directoryFilters,directoryDefaults);
  const us=data.universities||[], all=us.flatMap(u=>u.findings);
  const tracked=demo||data.schema===cases;
- const m=byId('metrics');m.replaceChildren();m.hidden=data===empty;
- if(dossier){
+ const m=byId('metrics');m.replaceChildren();m.hidden=data===empty||health;
+ if(dossier||health){
   rows=[];visible=[];
   for(const id of ['list','jump','name','coverage','gaps','identity','pending','count','results'])byId(id).replaceChildren();
   restore(filters,defaults());restore(overview,['','','']);
   byId('workspace').hidden=byId('blank').hidden=true;
-  showDirectory();return;
+  if(health)showHealth();else showDirectory();
+  return;
  }
  const metrics=[['Universities',us.length,'In this snapshot'],['Findings',all.length,'Across all universities']];
  if(tracked){
@@ -802,10 +921,10 @@ async function read(raw){
  const request=generation;
  try{
   const parsed=JSON.parse(raw);
-  if(!valid(parsed)||(isDossier(parsed)&&!await checkRevision(parsed)))throw Error();
+  if(!valid(parsed)||((isDossier(parsed)||parsed.schema===healthSchema)&&!await checkRevision(parsed)))throw Error();
   if(request===generation)show(saved=session(parsed));
  }
- catch{if(request===generation)notice((data===sample?'Fictional sample · ':'')+'Invalid portfolio. Open an aois-panel/1, aois-portfolio/1 or aois-dossier/1 or /2 JSON export. The previous view is unchanged.')}
+ catch{if(request===generation)notice((data===sample?'Fictional sample · ':'')+'Invalid portfolio. Open an aois-panel/1, aois-portfolio/1, aois-health/1 or aois-dossier/1 or /2 JSON export. The previous view is unchanged.')}
 }
 byId('file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';

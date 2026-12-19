@@ -8,9 +8,9 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile
 
 if __package__:
-    from . import aois, cases, connections, dossiers, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
+    from . import aois, cases, connections, dossiers, handoff, health, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 else:
-    import aois, cases, connections, dossiers, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
+    import aois, cases, connections, dossiers, handoff, health, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 
 
 class UsageError(ValueError):
@@ -57,7 +57,7 @@ def parse(argv, *, human=False):
     expand.add_argument("request", type=Path)
     expand.add_argument("output", type=Path)
     expand.add_argument("--pack", type=Path)
-    for module in (storage, handoff, onboarding, cases, connections, providers, profiles, sources, planner):
+    for module in (storage, handoff, onboarding, cases, connections, health, providers, profiles, sources, planner):
         module.register(commands)
     return parser.parse_args(argv)
 
@@ -94,7 +94,7 @@ def panel(args):
     html = aois.report(snapshot)
     if snapshot["schema"] == aois.PORTFOLIO:
         onboarding.location(args.output)
-    if snapshot["schema"] in (dossiers.SCHEMA, dossiers.EVIDENCE):
+    if snapshot["schema"] in (dossiers.SCHEMA, dossiers.EVIDENCE, health.SCHEMA):
         dossiers.private_path(args.snapshot, source=True)
         dossiers.private_path(args.output)
     aois.create(args.output, html)
@@ -117,7 +117,7 @@ def settings(args):
 HANDLERS = {
     "case": cases.run, "dossier": dossiers.run,
     "connections": connections.run,
-    "provider": providers.run,
+    "provider": providers.run, "health": health.run,
     "onboard": onboarding.run,
     "setup": settings, "status": settings, "panel": panel, "validate": validate,
     "resources": resources, "verify-probe": verify_probe,
@@ -127,6 +127,7 @@ HANDLERS = {
 }
 
 NEXT = {
+    "health": "Open privately in the offline panel. Review setup before any separate rehearsal.",
     "dossier": "Open the private JSON offline or use panel for a private HTML copy.",
     "case.portfolio": "Open the private JSON offline or build a private copy with panel.",
     "case": "Verify the selected IDs and revisions privately. Review stale assessments before reuse.",

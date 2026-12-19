@@ -270,11 +270,71 @@ async function test() {
       assert.match(coverage[1],/partial.*1\/2 accounted for · 0\/2 inspected/);
       await page.click('#clear');
       assert(!(await page.textContent('body')).includes(r.ad.passage));
+
+      // Export a real synthetic workspace through the CLI, including a refused cost scenario.
+      const cli=(...args)=>JSON.parse(require('node:child_process').execFileSync('python3',
+        ['-B',path.join(__dirname,'../scripts/aois.py'),'--json',...args])).result;
+      const root=path.join(home,'private-canary'),snapshot=path.join(home,'health.json');
+      const {workspace}=cli('onboard','create',root,'--no-cv');
+      const client=[root,workspace,'local-a'],connection=['connections',...client,'firecrawl'];
+      const selection=cli(...connection,'select','alpha','map','--expected','new');
+      const grant=cli(...connection,'authorize','--consent',selection.account,'--expected',selection.revision);
+      const proof=cli(...connection,'verify','map','--expected',grant.revision);
+      const attempt=['provider',...client,'firecrawl','map','one','attempt','--binding',proof.revision,'--permit'];
+      const receipt=cli(...attempt,'--cursor','0','--expected','new');
+      const refusal=require('node:child_process').spawnSync('python3',['-B',path.join(__dirname,'../scripts/aois.py'),
+        '--json',...attempt,'--cursor','1','--expected',receipt.revision,'--simulate','paid']);
+      assert.equal(JSON.parse(refusal.stdout).error.code,'paid');
+      cli('health',...client,snapshot);
+      const health=JSON.parse(await fs.readFile(snapshot,'utf8'));
+      const healthHTML=path.join(home,'health.html');
+      cli('panel',snapshot,healthHTML);
+      await page.goto(pathToFileURL(healthHTML).href);
+      await page.locator('#health').waitFor();
+      assert.equal(await page.locator('#services article').count(),5);
+      assert.match(await page.textContent('#health'),/Offline simulation only/);
+      assert.match(await page.textContent('#services'),/3 credits left.*Pending errors · paid/);
+      await page.locator('#setupGuide summary').press('Enter');
+      assert(await page.isVisible('#healthRevision'));
+      assert((await page.textContent('#healthRevision')).includes(health.revision));
+      for(const width of [1280,375,320]){
+        await page.setViewportSize({width,height:820});
+        assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+      }
+      const [csvHealth]=await Promise.all([page.waitForEvent('download'),page.locator('#healthCSV').press('Enter')]);
+      const rendered=await fs.readFile(await csvHealth.path(),'utf8');
+      assert.equal(rendered.split('\r\n').length,6);
+      for(const content of [rendered,await fs.readFile(healthHTML,'utf8')]){
+        for(const secret of [workspace,selection.account,'private-canary','sample-public','alpha'])
+          assert(!content.includes(secret));
+        for(const expected of [health.revision,'firecrawl','paid'])assert(content.includes(expected));
+      }
+      await page.click('#clear');
+      assert.equal(await page.textContent('#services'),'');
+      await input.setInputFiles(snapshot);
+      await page.locator('#health').waitFor();
+      await page.click('#demo');
+      assert.equal(await page.textContent('#services'),'');
+      await page.click('#demo');
+      await page.locator('#health').waitFor();
+      for(const patch of [{remaining:4},{verified:1},{readiness:'review'},{gaps:['=private-canary']},
+                          {scope:'private-canary'},{checked:''},{operation:['map']},{account:'private-canary'}]){
+        const altered=structuredClone(health);
+        Object.assign(altered.services[3],patch);
+        await page.evaluate(x=>read(JSON.stringify(x)),rehash(altered));
+        assert(await page.isVisible('#notice'));
+        assert(!(await page.textContent('#health')).includes('private-canary'));
+        assert((await page.textContent('#healthRevision')).includes(health.revision));
+      }
+      await page.evaluate(x=>read(JSON.stringify(x)),{...health,revision:'0'.repeat(64)});
+      assert(await page.isVisible('#notice'));
+      await page.click('#clear');
+      assert(!(await page.textContent('body')).includes(health.revision));
     } finally {
       await fs.rm(home,{recursive:true,force:true});
     }
     assert.deepEqual(problems, []);
-    console.log('PASS offline panel, empty, search, Unicode, text, URL, CSV, dossiers, evidence, coverage and phone width');
+    console.log('PASS offline panel, empty, search, Unicode, text, URL, CSV, dossiers, evidence, coverage, connection health and phone width');
   } finally {
     await browser.close();
   }
