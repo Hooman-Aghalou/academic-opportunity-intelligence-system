@@ -92,13 +92,17 @@ class Parity(PluginFixture):
 
     @unittest.skipUnless(os.name == "posix", "Owner-only POSIX files")
     def test_dossier(self):
+        for options in ([], ["--evidence"]):
+            self.dossier_roundtrip(options)
+
+    def dossier_roundtrip(self, options):
         source = self.work / "graph.json"
         source.chmod(0o600)
         views = []
         for mode in (False, True):
-            snapshot = self.work / f"view-{mode}.json"
+            snapshot = self.work / f"view-{mode}-{len(options)}.json"
             html = snapshot.with_suffix(".html")
-            result = self.invoke(mode, "dossier", source, snapshot)["result"]
+            result = self.invoke(mode, "dossier", *options, source, snapshot)["result"]
             self.invoke(mode, "panel", snapshot, html, api=True)
             self.assertIn(result["revision"].encode(), html.read_bytes())
             views.append((snapshot.read_bytes(), html.read_bytes()))

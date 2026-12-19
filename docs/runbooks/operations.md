@@ -33,7 +33,7 @@ The example checks definitions offline. It grants no live permissions. The same 
 | [validate](research-records.md), verify-probe | Check graph structure or three synthetic probe hashes |
 | [store](private-storage.md) | Init, new, save, status, export, backup and restore with revision checks |
 | [handoff](handoff.md) | Endpoint, status, prepare, verify, extract, release and accept. Transfer files separately |
-| [dossier](research-records.md) | Validate one private I03 graph and export an offline directory. Returns creation status, schema, projection revision and finding count |
+| [dossier](research-records.md) | Validate one private I03 graph and export an offline directory. Add --evidence for private dated claims, sources, deadlines and coverage. Returns creation status, schema, projection revision and finding count |
 | [panel](workspace.md) | Create offline HTML from a validated snapshot |
 | doctor, resources | Save a private offline report, or compare the runtime with the approved revision |
 

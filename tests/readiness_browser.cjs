@@ -159,11 +159,122 @@ async function test() {
       assert(!(await page.textContent('body')).includes(personName));
       await input.setInputFiles(view);
       await page.locator('#directory button').first().waitFor();
+      const r=graph.records,day=r.run1.as_of;
+      r.visit.retrieved=r.opening.verified=r.available.verified=day;
+      r.ad.passage='=1+1</script><img src=x>'+'نمونه'.repeat(80);
+      r.date={...r.opening,predicate:'deadline',value:'2027-01-02'};
+      r.call.funding=['fund'];
+      r.opposed={...r.available,status:'disputed',refutes:['bio']};
+      r['0'].name='Unchecked unit';
+      const rich=path.join(home,'evidence.json'),report=path.join(home,'evidence.html');
+      await fs.writeFile(source,JSON.stringify(graph));
+      for(const args of [['dossier','--evidence',source,rich],['panel',rich,report]]){
+        require('node:child_process').execFileSync('python3',
+          ['-B',path.join(__dirname,'../scripts/aois.py'),...args]);
+      }
+      const doc=JSON.parse(await fs.readFile(rich));
+      await input.setInputFiles(rich);
+      await page.locator('#calls button').first().waitFor();
+      assert.match(await page.textContent('#calls'),/actionable.*timezone unknown/);
+      assert.match(await page.textContent('#unitCoverage'),/0\/2 inspected.*Missing coverage record/);
+      await page.selectOption('#callState','historical');
+      assert.equal(await page.locator('#calls button').count(),0);
+      await page.selectOption('#callState','actionable');
+      await page.locator('#calls button').press('Enter');
+      assert.match(await page.textContent('#detail'),/12000.00/);
+      await page.locator('#detail summary').first().press('Enter');
+      const a=page.locator('#detail a:visible').first();
+      assert.equal(await a.getAttribute('rel'),'noopener noreferrer');
+      assert.equal(await a.getAttribute('href'),r.source.url);
+      assert.equal(await page.locator('#detail img').count(),0);
+      await page.locator('#ledger>summary').press('Enter');
+      assert.match(await page.textContent('#ledger'),/Refutes.*bio/);
+      for(const width of [1280,375,320]){
+        await page.setViewportSize({width,height:820});
+        assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+      }
+      const evidence=await downloadCSV('#evidenceCSV');
+      for(const field of [doc.revision,"'"+r.ad.passage,'missing','actionable','refutes','0/2 inspected']){
+        assert(evidence.includes(field));
+      }
+      for(const change of ['state','url','subject','extra']){
+        const bad=structuredClone(doc);
+        const find=id=>bad.evidenceRows.find(x=>x.id===id);
+        if(change==='state')bad.calls[0].state='historical';
+        if(change==='url')find('source').url='javascript:alert(1)';
+        if(change==='subject')find('ad').subjects=['person1'];
+        if(change==='extra')find('branch').cursor='private';
+        assert.equal(await page.evaluate(x=>valid(x),bad),false);
+      }
+      await page.goto(pathToFileURL(report).href);
+      await page.locator('#calls button').waitFor();
+      assert.equal(await page.textContent('#directoryRevision'),doc.revision);
+      const safe='https://www.example.org:8443/نمونه/%E5%AD%A6%20course';
+      const unsafe=['https://bad%zz.example.org/lab','https://example.org/lab\ufeff',
+        'https://999.1.1.1','https://example.org:','https://example.org:65536',
+        'https://example.org/%ef%bb%bf','https://example.org/path\u200d','https://example.org/%zz'];
+      const rehash=x=>{
+        const {revision,...snapshot}=x;
+        const text=JSON.stringify(snapshot,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?
+          Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+          .replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))+'\n';
+        x.revision=require('node:crypto').createHash('sha256').update(text).digest('hex');
+        return x;
+      };
+      for(const [key,field] of [['source','url'],['visit','resolved']]){
+        for(const url of [safe,...unsafe]){
+          const candidate=structuredClone(doc);
+          candidate.evidenceRows.find(x=>x.id===key)[field]=url;
+          await page.evaluate(async x=>{
+            if(!await checkRevision(x))throw Error('Invalid test digest');
+            await read(JSON.stringify(x));
+          },rehash(candidate));
+          assert.equal(await page.isVisible('#notice'),url!==safe);
+          if(url===safe)assert.equal(await page.textContent('#directoryRevision'),candidate.revision);
+        }
+      }
+      const reversed=structuredClone(doc);
+      reversed.findings.unshift({...doc.findings.find(x=>x.id==='call'),id:'other'});
+      reversed.calls.push({id:'other',state:'uncertain',reason:'opening unknown',deadlines:[]});
+      await page.evaluate(x=>read(JSON.stringify(x)),rehash(reversed));
+      assert.equal(await page.textContent('#directoryRevision'),reversed.revision);
+      assert.equal(await page.locator('#calls button').count(),2);
+      r.source.url=unsafe[0];r.visit.resolved=unsafe[1];
+      await fs.writeFile(source,JSON.stringify(graph));
+      const withheld=path.join(home,'withheld.json'),offline=path.join(home,'withheld.html');
+      for(const args of [['dossier','--evidence',source,withheld],['panel',withheld,offline]]){
+        require('node:child_process').execFileSync('python3',
+          ['-B',path.join(__dirname,'../scripts/aois.py'),...args]);
+      }
+      await page.goto(pathToFileURL(offline).href);
+      await page.locator('#calls button').press('Enter');
+      assert.match(await page.textContent('#calls'),/uncertain/);
+      assert.match(await page.textContent('#detail'),/Link withheld/);
+      assert.equal(await page.locator('#detail a').count(),0);
+      const coverage=await page.evaluate(()=>{
+        const snap=structuredClone(data);
+        snap.unfinished=false;
+        const branch=snap.evidenceRows.find(x=>x.kind==='coverage');
+        Object.assign(branch,{status:'blocked',pagination:false,gap:'Inaccessible'});
+        snap.evidenceRows.push({...branch,id:'review',unit:'0',status:'checked',gap:null});
+        const answers=[];
+        for(const extra of [false,true]){
+          if(extra)snap.evidenceRows.push({...branch,id:'conflict',unit:'0'});
+          if(!valid(snap))throw new Error('Bad fixture');
+          show(session(snap));
+          answers.push(document.getElementById('unitCoverage').textContent);
+        }
+        return answers;
+      });
+      assert.match(coverage[0],/2\/2 accounted for · 1\/2 inspected.*procedure completed; source coverage remains incomplete/);
+      assert.match(coverage[1],/partial.*1\/2 accounted for · 0\/2 inspected/);
+      await page.click('#clear');
+      assert(!(await page.textContent('body')).includes(r.ad.passage));
     } finally {
       await fs.rm(home,{recursive:true,force:true});
     }
     assert.deepEqual(problems, []);
-    console.log('PASS offline panel, empty, search, Unicode, text, URL, CSV, dossiers and phone width');
+    console.log('PASS offline panel, empty, search, Unicode, text, URL, CSV, dossiers, evidence, coverage and phone width');
   } finally {
     await browser.close();
   }
