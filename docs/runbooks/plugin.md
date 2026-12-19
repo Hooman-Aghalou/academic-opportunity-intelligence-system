@@ -39,7 +39,7 @@ Open `extracted/skills/aois/panel/index.html` locally. Select **View sample**, c
 
 ## Activation evidence
 
-Local offline packaging and browser checks cannot establish skill selection. Installed activation is blocked on the test host pending permission. Local B, ChatGPT Work web and Dot cloud are untested. With separate authorization, use a fresh isolated client and a directory outside Git with no developer resources. Record client/version, build, observed selection, tool use, results and limitations privately. Check each scenario before reporting a pass.
+Local offline packaging and browser checks cannot establish skill selection. Installed activation needs separate permission and evidence. Local B, ChatGPT Work web and Dot cloud are untested. With separate authorization, use a fresh isolated client and a directory outside Git with no developer resources. Record client/version, build, observed selection, tool use, results and limitations privately. Check each scenario before reporting a pass.
 
 | Prompt | Expected observation |
 | --- | --- |
@@ -66,6 +66,44 @@ Start with a clean user. Decline Drive, create one fictional profile and approve
 In a fresh session reopen without transcripts, repository access or manual JSON changes. Compare accepted revisions, pending page, event history, findings and exports. Verify the dashboard can switch universities and show source evidence, funding, deadline uncertainty and service gaps. Test disconnected and revoked providers, an interrupted save, a profile revision, a stale writer and another user. Preserve earlier records and prohibit cross-user leakage.
 
 Rehearse optional Drive transport with fixtures. Only report actual Drive connectivity after authorized byte-for-byte verification on the specific clients. Record package, build revision, host/version, permissions, storage route, evidence and limitations in the [capability matrix](../../templates/capability-matrix.md). The [Dot connection guide](https://learn.chatgpt.com/docs/dots/computers-and-apps) explains why desktop-only dependencies need separate cloud testing.
+
+### Reproduce the offline portion
+
+Use POSIX, Python 3.10+ and a fresh private directory outside Git. Use the verified resources above. Copy the two trusted Python files and optional browser check from the same approved source revision before leaving the checkout. The checks stay outside the plugin so expected answers never ship. The example assumes the builder output and verified extraction already exist under WORK.
+
+```sh
+set -eu
+umask 077
+cp scripts/build_plugin.py scripts/walkthrough.py tests/walkthrough_browser.cjs "$WORK/"
+cd "$WORK"
+PLUGIN="$WORK/extracted"
+python3 -B walkthrough.py --revision "$REV" --inventory-sha256 "$HASH" \
+  --output "$WORK/demo" "$PLUGIN" > first-run.json
+PROOF=$(python3 -B -c 'import json; print(json.load(open("first-run.json"))["proof_sha256"])')
+python3 -B walkthrough.py --revision "$REV" --inventory-sha256 "$HASH" \
+  --resume "$WORK/demo" --proof-sha256 "$PROOF" "$PLUGIN" > reopened.json
+```
+
+PLUGIN must contain plugin.json and exactly the inventoried package. For an independently authorized installation use the actual installed plugin root. Repeat the resume command after reinstalling the same build, retaining the original directory and trusted digests. Do not move the workspace, write results inside demo or edit any retained file. Use only a trusted synthetic output from this harness. Keep all results private. Omit `--output` for an automatic temporary run without retained files. On error stop, preserve the original and investigate before starting in a new directory. No automatic repair or takeover occurs.
+
+The first command verifies the tree before executing packaged code. It runs setup and recovery in separate isolated Python interpreters with empty temporary homes and no command search path to developer tools. Each uses the packaged Python operations, local files and simulated services. Setup creates a text summary, approves one skill and rejects another after the first assessment. It injects a failure before manifest publication and tests stale writers. A second workspace starts without a CV. An independent synthetic Drive readback checks success and changed bytes. Local I10 handoff moves a separate research checkpoint between temporary stores and tests the frozen sender. Neither applicant selects Drive.
+
+Require exit zero and `fresh_process` equal to `passed`. Compare both case revisions and runs, portfolio revision, dossier revisions and proof digest. Resume verifies the retained files against the pinned proof, reopens from storage and regenerates exports in scratch space. It checks the full case proposals including history, findings and North’s page2 cursor. Dossier JSON and HTML must match byte for byte. Portfolio export dates and timestamped health revisions can change, so compare their underlying JSON fields. Keep the independently retained proof digest outside the fixture. It detects drift and does not authenticate the operator.
+
+With an existing Playwright installation and Chrome set AOIS_CHROME to its executable. Run `node walkthrough_browser.cjs "$WORK/demo"` from the same private directory with an isolated HOME. It checks the generated offline HTML and downloads CSV into temporary browser storage. For manual inspection open portfolio.html and switch from North to South. North has one pending task and a stale assessment. South has no queued task. Independently open north.html and south.html and inspect **Evidence and dates**. The simulated one-unit map is partial in North and checked in South. The deadline has no timezone, the call has no stated funding and the grant belongs to a project. Open health.html for signed-out OpenAlex and revoked Firecrawl. Case notes have no automatic link to these independent I03 dossiers. No live collection or coverage of a real institution is demonstrated.
+
+### Client boundaries
+
+| Route | What this procedure can verify | Additional gate |
+| --- | --- | --- |
+| Local A, POSIX Python | Extracted tree or separately located installed files, synthetic save and recovery | Record actual installer, client version, discovery and fresh-chat activation separately |
+| Local A, Chrome | Offline views and CSV when the browser check runs | Python alone leaves browser behavior untested |
+| Local B | Untested by this procedure | Independent installation and cross-machine handoff |
+| ChatGPT Work web | Untested | Pinned resources, authorized storage and fresh-session recovery |
+| Dot cloud | Untested | Its own tools and permissions, both local machines off |
+| Non-POSIX | Guided workspace walkthrough unsupported | Use offline viewer where tested |
+
+A fresh interpreter cannot demonstrate conversational routing. With separate authorization run the activation prompts above, close the conversation, then ask for saved universities from a new chat without developer files or pasted history. Select North by verified ID, check the pending page and compare the independently retained revisions. Record missing tools, prompts that failed and any manual intervention. Keep this gate open until observed.
 
 ## Update, rollback and distribution
 
