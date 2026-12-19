@@ -58,7 +58,7 @@ class Providers(unittest.TestCase):
                          "--cursor", str(previous["cursor"]) if previous else "0", "--expected",
                          previous["revision"] if previous else "new", *extra, error=error)
 
-    def health(self, client="local-a", error=None):
+    def health(self, client="local-a", error=None, *, private=()):
         before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         target = self.root.parent / f"{len(list(self.root.parent.glob('*.json')))}.json"
         with patch.object(providers, "retrieve") as retrieve, patch.object(connections, "simulate") as check:
@@ -75,9 +75,18 @@ class Providers(unittest.TestCase):
         self.assertTrue(doc["synthetic"])
         self.assertFalse(doc["live_access"] or doc["top_up"] or doc["ceiling_usd"])
         for value in (self.workspace, str(self.root), self.secret, "alpha", "beta", "cursor", "history",
-                      "sample-public", "account", "evidence", "nonce"):
+                      "sample-public", '"account":', "evidence", "nonce", *private):
             self.assertNotIn(value, target.read_text())
         return {r["service"]: r for r in doc["services"]}
+
+    def test_health_wrong_account_is_visible_but_reference_is_private(self):
+        grant = self.connect()
+        self.attempt(grant, scenario="wrong-account", error="wrong-account")
+        row = self.health(private=(grant["account"],))["firecrawl"]
+        self.assertEqual(row["observed"], "wrong-account")
+        self.assertEqual(row["gaps"], ["wrong-account"])
+        self.assertEqual(row["readiness"], "blocked")
+        self.assertFalse(row["authorized"] or row["verified"])
 
     def test_health_permissions_and_isolation(self):
         self.assertEqual({r["observed"] for r in self.health().values()}, {"visible"})

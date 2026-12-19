@@ -16,7 +16,7 @@ See the PR for the exact head, diff and check results. CLI, skill and panel supp
 
 ## Review and disposition
 
-Independent review pending on the pinned PR revision. Record severity, reproduction, disposition, fixes and retests with the PR. Stop for manager recommendation and owner acceptance before merge. Merge verification, cleanup and client synchronization pending. I11.7 requires separate authorization.
+The independent reviewer approved the offline product at `bdacb8eeaebd53df769e71df5daf8a70a291557e` and identified a low-severity test defect. The health helper rejected the permitted status `wrong-account` because it searched for the substring `account`. The test now rejects the exact private JSON field and checks the actual account reference separately. A synthetic mismatch must remain visible and blocked with no authorization or verification. Independent retest pending. Stop for manager recommendation and owner acceptance before merge. Merge verification, cleanup and client synchronization pending. I11.7 requires separate authorization.
 
 ### Implementation checks
 
