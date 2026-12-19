@@ -185,7 +185,13 @@ def validate_legacy(data):
 
 
 def report(data):
-    if isinstance(data, dict) and data.get("schema") == PORTFOLIO:
+    if __package__:
+        from . import dossiers
+    else:
+        import dossiers
+    if isinstance(data, dict) and data.get("schema") == dossiers.SCHEMA:
+        dossiers.validate(data)
+    elif isinstance(data, dict) and data.get("schema") == PORTFOLIO:
         validate_portfolio(data)
     else:
         validate_legacy(data)
@@ -307,6 +313,7 @@ def _print_text_error(operations, name, exc):
 
 # Text remains an adapter for existing shell workflows, including bare handoff digests.
 FORMATS = {
+    "dossier": "Private dossier created. Revision {revision}.",
     "panel": "Private panel created. No network activity.",
     "validate": "AOIS research graph valid. Source accuracy requires separate review.",
     "verify-probe": "AOIS I01 | all three probe hashes verified",

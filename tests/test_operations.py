@@ -90,6 +90,20 @@ class Parity(PluginFixture):
         self.assertEqual(manual, self.invoke(True, *args, error=error))
         return manual["result"]
 
+    @unittest.skipUnless(os.name == "posix", "Owner-only POSIX files")
+    def test_dossier(self):
+        source = self.work / "graph.json"
+        source.chmod(0o600)
+        views = []
+        for mode in (False, True):
+            snapshot = self.work / f"view-{mode}.json"
+            html = snapshot.with_suffix(".html")
+            result = self.invoke(mode, "dossier", source, snapshot)["result"]
+            self.invoke(mode, "panel", snapshot, html, api=True)
+            self.assertIn(result["revision"].encode(), html.read_bytes())
+            views.append((snapshot.read_bytes(), html.read_bytes()))
+        self.assertEqual(*views)
+
     @unittest.skipUnless(os.name == "posix", "Local cases check POSIX ownership")
     def test_case_continuity(self):
         root = str(self.work / "owner")

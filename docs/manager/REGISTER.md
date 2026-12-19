@@ -16,8 +16,9 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I11.4 | Accepted and closed for offline scope | [PR #14](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/14) merged at `fc5a7df7e9e2d916755d14339fda96b38263c45d`. Synthetic settings only |
 | I11.5 | Accepted and closed for offline scope | [PR #15](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/15) merged at `ed56358b4826d0d4e17de1b0371de3801185c297`. [Provider readiness](../tasks/AOIS-I11.5-provider-readiness.md) remains simulated |
 | I11.6 | Accepted and closed for offline scope | [PR #16](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/16) merged at `65be10be8acbc16cf22e17aee94559683991cc3d`. Local profile and cases only |
-| I08.1 | Assigned to one Codex implementer, independent review pending | [Offline portfolio](../tasks/AOIS-I08.1-portfolio.md), F59 and F72 |
-| I08.2–I08.4, I11.7 | Queued | First complete [installation walkthrough](../runbooks/plugin.md) |
+| I08.1 | Accepted and closed for offline scope | [PR #17](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/17) at `29862343d37eec44743a03223a4016bdeb740b53` merged at `a56b9d5141a94bb2f5c739fe854c4a9b6de6c761`. [Offline portfolio](../tasks/AOIS-I08.1-portfolio.md) |
+| I08.2 | Assigned to one Codex implementer, independent review pending | [University and researcher dossiers](../tasks/AOIS-I08.2-dossiers.md), F33 and partial F53 |
+| I08.3–I08.4, I11.7 | Queued | First complete [installation walkthrough](../runbooks/plugin.md) |
 | I09.1–I09.4 | Queued | [Benchmark](../runbooks/benchmark.md). No live work authorized |
 | I12–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
 
