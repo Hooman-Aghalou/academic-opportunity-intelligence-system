@@ -51,6 +51,17 @@ async function test() {
     assert.equal(await title.textContent(), record.title);
     await page.setViewportSize({width: 375, height: 820});
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    // Python str.strip() treats U+FEFF as content but strips these controls.
+    async function checkWhitespace(snapshot) {
+      const results = await page.evaluate(doc =>
+        ['\ufeff', '\u0085', '\u001c', '\u001d', '\u001e', '\u001f'].map(value => {
+          doc.universities[0].name = value;
+          return valid(doc);
+        }), snapshot);
+      assert.deepEqual(results, [true, false, false, false, false, false]);
+    }
+    record.url = '';
+    await checkWhitespace(data);
     const university = {
       name: 'نمونه'.repeat(80), revision: 'a'.repeat(64), revisions: 2,
       savedProfileRevision: 'b'.repeat(64), writable: true, queue: ['directory'],
@@ -61,6 +72,7 @@ async function test() {
       universities: [1, 2].map(i => ({...university, institution: 'a'.repeat(31) + i}))
     });
     data.universities[1].queue = [];
+    await checkWhitespace(data);
     await upload();
     await page.locator('#list .uni').nth(1).waitFor();
     await page.locator('#list .uni').first().press('Enter');

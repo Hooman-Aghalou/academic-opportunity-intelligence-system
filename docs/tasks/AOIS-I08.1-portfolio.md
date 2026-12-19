@@ -17,6 +17,6 @@ F59 and F72 cover [private case snapshots](../runbooks/cases.md), empty and fict
 
 | Revision | Reviewer role | Severity and reproduction | Disposition and fix | Retest evidence |
 | --- | --- | --- | --- | --- |
-| PR head to pin | Independent reviewer pending | Pending | Pending | Pending |
+| `cd355545a1dd23239913b61b7595c76fc5bd7b9d` | Independent reviewer | Low · Python accepted a U+FEFF-only name but browser import rejected it | Aligned both viewer formats with Python whitespace semantics | Added U+FEFF, U+0085 and U+001C–U+001F checks for both formats. Independent retest pending |
 
 Manager recommendation, owner disposition, accepted revision, merge, cleanup and client synchronization pending. I08.2 needs separate assignment.
