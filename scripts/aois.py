@@ -189,7 +189,7 @@ def report(data):
         from . import dossiers
     else:
         import dossiers
-    if isinstance(data, dict) and data.get("schema") == dossiers.SCHEMA:
+    if isinstance(data, dict) and data.get("schema") in (dossiers.SCHEMA, dossiers.EVIDENCE):
         dossiers.validate(data)
     elif isinstance(data, dict) and data.get("schema") == PORTFOLIO:
         validate_portfolio(data)

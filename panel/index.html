@@ -53,6 +53,10 @@ body{overflow-wrap:anywhere}#stamp{max-width:48ch}.tally{padding-bottom:9px}
 #detail .row{margin-top:12px}#directory .small,#detail .row .small{flex:1;min-width:min(100%,180px)}
 #directory .row .finding,#detail .row .finding{min-width:min(100%,210px)}
 #directoryRevision{font-family:monospace}
+#unitCoverage,#ledger,.proof{border-top:1px solid var(--hair);padding-top:18px;margin-top:18px}
+#ledger>summary{font-weight:650}.citation{background:#f2f6f3;border-radius:8px;padding:12px;margin:10px 0;font-size:14px}
+.citation summary{font-weight:600;color:var(--green)}.citation blockquote{white-space:pre-wrap;margin:12px 0;border-left:3px solid var(--green);padding-left:12px}
+#unitCoverage .row,#calls .row{align-items:center}#calls .finding,#unitCoverage .finding{min-width:min(100%,210px)}
 </style>
 </head>
 <body>
@@ -79,6 +83,18 @@ body{overflow-wrap:anywhere}#stamp{max-width:48ch}.tally{padding-bottom:9px}
   <p class="gap">These links describe recorded relationships only. Roles and contacts do not establish current affiliation, supervision or funding. Cycle dates do not confirm an opening or a deadline.</p>
   <details class="small gap"><summary>Projection revision</summary><p id="directoryRevision"></p></details>
  </div>
+ <section class="box body" id="evidenceView" hidden>
+  <div class="line"><h2>Evidence &amp; dates</h2><span class="spacer"></span><button id="evidenceCSV">Export evidence CSV</button></div>
+  <p id="asOfSummary" class="gap"></p>
+  <p class="small">Actionable means a call and future deadline have full official evidence checked on this snapshot date. Recheck before acting. No live status, eligibility or funding guarantee.</p>
+  <div class="tools">
+   <select id="callState" aria-label="Filter calls"><option value="">All calls</option><option value="actionable">Actionable</option><option value="uncertain">Uncertain</option><option value="historical">Historical</option></select>
+   <select id="callOrder" aria-label="Sort calls"><option value="deadline">Earliest deadline</option><option value="title">Title A–Z</option></select>
+  </div>
+  <div id="calls" aria-live="polite"></div>
+  <div id="unitCoverage"></div>
+  <details id="ledger"><summary>Claims, history &amp; supporting records</summary><div></div></details>
+ </section>
  <section class="box body" id="directoryView">
   <h2 tabindex="-1" id="directoryHeading">University directory</h2>
   <div class="tools">
@@ -153,9 +169,138 @@ const kinds=new Map([['person','Researcher'],['unit','Unit'],['role','Role'],
 for(const [kind,name] of kinds)byId('directoryKind').append(new Option(name,kind));
 const directoryFilters=['directorySearch','directoryKind','directoryOrder'];
 const directoryDefaults=['','','title'];
+const evidenceSchema='aois-dossier/2';
+const isDossier=s=>s?.schema===dossierSchema||s?.schema===evidenceSchema;
+const provenance=['observation','source','evidence'];
+const targets=new Map([
+ ['opening',['opportunity']],['deadline',['cycle','opportunity']],['availability',['person','unit']],
+ ['eligibility',['programme','cycle','opportunity']],['support',['funding','opportunity','programme']],
+ ['fact',[...kinds.keys(),'institution','history','grant','project','output','funding']]
+]);
+function validEvidence(s,graph,{str,iso,exact,unique,id,ref,span}){
+ if(!str(s.workflow)||typeof s.unfinished!=='boolean'||!Array.isArray(s.evidenceRows)||!Array.isArray(s.calls))return false;
+ graph.set(s.institution,{kind:'institution'});
+ for(const r of s.evidenceRows){
+  if(!id(r?.id)||graph.has(r.id)||kinds.has(r.kind))return false;
+  graph.set(r.id,r);
+ }
+ const row=k=>graph.get(k),entity=k=>targets.get('fact').includes(row(k)?.kind);
+ const maybe=(x,test)=>x===null||test(x),day=x=>maybe(x,iso);
+ const url=x=>x===null||typeof x==='string'&&/^https?:\/\/[^/?#@]+/i.test(x)&&!/[?#\s\\\x00-\x1f]/.test(x)&&!!link(x);
+ const list=(xs,test)=>Array.isArray(xs)&&unique(xs)&&xs.every(test);
+ const evidence=k=>ref(k,'evidence'),used=new Set();
+ for(const r of [...s.findings,...s.evidenceRows]){
+  const shape=keys=>exact(r,['id','kind',...keys.split(' ')]);
+  if(['role','project','grant','output','funding','history'].includes(r.kind)){
+   const subject=r.person||r.subject||r.id;
+   if(!list(r.evidence,evidence)||!r.evidence.length||!r.evidence.every(k=>row(k).subjects?.includes(subject)))return false;
+   for(const k of r.evidence)used.add(k);
+  }
+  if(kinds.has(r.kind)){
+   if(r.kind==='opportunity'&&!list(r.funding,k=>ref(k,'funding')))return false;
+   continue;
+  }
+  switch(r.kind){
+   case 'coverage':
+    if(!shape('unit status gap pagination')||!ref(r.unit,'unit')||!['checked','partial','pending','blocked'].includes(r.status)||
+       !maybe(r.gap,str)||typeof r.pagination!=='boolean'||(r.status==='checked'?r.pagination:!r.gap))return false;
+    break;
+   case 'history':
+    if(!shape('subject event occurred evidence')||!entity(r.subject)||!str(r.event)||!iso(r.occurred)||r.occurred>s.asOf)return false;
+    break;
+   case 'project':if(!shape('title unit start end evidence')||!str(r.title)||!ref(r.unit,'unit')||!span(r))return false;break;
+   case 'output':if(!shape('title published evidence')||!str(r.title)||!day(r.published)||r.published>s.asOf)return false;break;
+   case 'grant':if(!shape('title project funding evidence')||!str(r.title)||!ref(r.project,'project')||!ref(r.funding,'funding'))return false;break;
+   case 'funding':
+    if(!shape('amount currency period basis fees duration benefits share evidence')||
+       !maybe(r.amount,x=>str(x)&&/^\d+(?:\.\d+)?$/.test(x))||!maybe(r.currency,x=>str(x)&&/^[A-Z]{3}$/.test(x))||
+       !['gross','net','unknown'].includes(r.basis)||![r.period,r.fees,r.duration,r.benefits,r.share].every(x=>maybe(x,str)))return false;
+    break;
+   case 'source':
+    if(!shape('url authority lineage')||!url(r.url)||!str(r.lineage)||!['issuer','delegated','archive','scholarly','other'].includes(r.authority))return false;
+    break;
+   case 'observation':
+    if(!shape('source resolved published captured retrieved first_seen language depth fidelity')||!ref(r.source,'source')||!url(r.resolved)||
+       !str(r.language)||!str(r.fidelity)||!['snippet','abstract','full'].includes(r.depth)||!iso(r.retrieved)||r.retrieved>s.asOf||
+       !iso(r.first_seen)||r.first_seen>r.retrieved||![r.published,r.captured].every(x=>day(x)&&(!x||x<=r.retrieved)))return false;
+    break;
+   case 'evidence':
+    if(!shape('observation passage locator subjects')||!ref(r.observation,'observation')||!str(r.passage)||!str(r.locator)||
+       !list(r.subjects,entity)||!r.subjects.length)return false;
+    break;
+   case 'claim':{
+    const {predicate:p,subject:k,value:v,status,verified}=r;
+    if(!shape('subject predicate value route effective verified confidence status supports refutes timezone')||
+       !targets.get(p)?.includes(row(k)?.kind)||![v,r.route,r.timezone].every(x=>maybe(x,str))||
+       !day(r.effective)||!day(verified)||verified>s.asOf||!['high','medium','low','unknown'].includes(r.confidence)||
+       !['verified','unverified','disputed','unknown'].includes(status)||!list(r.supports,evidence)||!list(r.refutes,evidence)||
+       (status==='unknown')!==(v===null)||(status==='disputed')!==!!r.refutes.length||
+       r.supports.some(x=>r.refutes.includes(x))||(v!==null&&!r.supports.length)||
+       (status==='unknown'&&(verified||r.confidence!=='unknown')))return false;
+    for(const x of [...r.supports,...r.refutes]){
+     if(!row(x).subjects?.includes(k))return false;
+     used.add(x);
+    }
+    if(v!==null){
+     if(p==='deadline'&&!iso(v))return false;
+     if(['availability','opening'].includes(p)&&(!r.route||!r.effective||r.effective>s.asOf))return false;
+     if(p==='availability'&&!['accepting','not-accepting','conditional'].includes(v))return false;
+     if(p==='opening'&&(!['open','closed','upcoming'].includes(v)||row(k).route!==r.route||
+       (v==='open'&&row(row(k).cycle).end&&row(row(k).cycle).end<s.asOf)))return false;
+    }
+    if(status==='verified'&&(!verified||r.confidence==='unknown'||!r.supports.some(x=>{
+     const o=row(row(x).observation);
+     return o.retrieved<=verified&&o.depth!=='snippet'&&(p==='fact'||official(o,row))&&
+      (p!=='opening'||v!=='open'||o.retrieved>=r.effective);
+    })))return false;
+    break;
+   }
+   default:return false;
+  }
+ }
+ for(const k of [...used]){
+  const o=row(k).observation;
+  used.add(o);used.add(row(o).source);
+ }
+ if(s.evidenceRows.some(r=>provenance.includes(r.kind)&&!used.has(r.id)))return false;
+ const opportunities=s.findings.filter(r=>r.kind==='opportunity');
+ const claims=s.evidenceRows.filter(r=>r.kind==='claim').sort((a,b)=>a.id<b.id?-1:1);
+ return opportunities.length===s.calls.length&&s.calls.every((c,i)=>{
+  const f=opportunities[i];
+  if(!exact(c,['id','state','reason','deadlines'])||c.id!==f.id||!Array.isArray(c.deadlines))return false;
+  const get=(id,p)=>claims.filter(r=>r.subject===id&&r.predicate===p);
+  const dates=[...get(f.id,'deadline'),...get(f.cycle,'deadline')];
+  const [state,reason]=assess(f,get(f.id,'opening'),dates,row,s.asOf);
+  return c.state===state&&c.reason===reason&&JSON.stringify(c.deadlines)===JSON.stringify(dates.map(r=>r.id));
+ });
+}
+const official=(o,row)=>o.depth==='full'&&['issuer','delegated'].includes(row(o.source).authority);
+// Recompute on import. A digest alone cannot validate a supplied action label.
+function assess(f,openings,dates,row,day){
+ const cycle=row(f.cycle);
+ const current=r=>r.status==='verified'&&r.verified===day&&(!r.effective||r.effective<=day)&&r.supports.some(k=>{
+  const o=row(row(k).observation);
+  return o.retrieved===day&&(!o.captured||o.captured===day)&&official(o,row)&&o.resolved&&row(o.source).url;
+ });
+ const review=reason=>['uncertain',reason];
+ if(cycle.end&&cycle.end<day)return ['historical','cycle ended'];
+ if([...openings,...dates].some(r=>r.refutes.length)||new Set(openings.map(r=>r.value)).size>1)return review('conflicting evidence');
+ if(!openings.length)return review('opening unknown');
+ if(!openings.every(current))return review('recheck opening');
+ if(openings[0].value==='closed')return ['historical','verified closed'];
+ if(openings[0].value!=='open'||cycle.start>day)return review('upcoming');
+ if(!dates.length)return review('deadline unknown');
+ if(dates.some(r=>!current(r)||(r.route&&r.route!==f.route)))return review('recheck deadline');
+ if(dates.some(r=>r.value<=day))return review('deadline reached or passed');
+ if(dates.some(r=>r.value!==dates[0].value||r.timezone!==dates[0].timezone))return review('resolve multiple deadlines');
+ if(cycle.end&&(cycle.end===day||dates[0].value>cycle.end))return review('check cycle end');
+ return ['actionable','verified on snapshot date'];
+}
 function validDossier(s,{str,iso,exact,hex,unique}){
  const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(v);
- if(!exact(s,['schema','asOf','revision','institution','name','country','findings'])||
+ const rich=s.schema===evidenceSchema;
+ const extras=rich?['workflow','unfinished','evidenceRows','calls']:[];
+ if(!exact(s,['schema','asOf','revision','institution','name','country','findings',...extras])||
     !hex(s.revision)||!iso(s.asOf)||!id(s.institution)||!str(s.name)||!str(s.country)||
     !Array.isArray(s.findings))return false;
  const graph=new Map();
@@ -180,16 +325,16 @@ function validDossier(s,{str,iso,exact,hex,unique}){
     break;
    }
    case 'person':if(!fields('name')||!str(f.name))return false;break;
-   case 'role':if(!fields('title start end person unit')||!str(f.title)||!span(f)||
+   case 'role':if(!fields('title start end person unit'+(rich?' evidence':''))||!str(f.title)||!span(f)||
     !ref(f.person,'person')||!ref(f.unit,'unit'))return false;break;
    case 'programme':if(!fields('name route unit')||!str(f.name)||!str(f.route)||!ref(f.unit,'unit'))return false;break;
    case 'cycle':if(!fields('programme label start end rolling recurring')||!str(f.label)||!span(f)||
     !ref(f.programme,'programme')||typeof f.rolling!=='boolean'||typeof f.recurring!=='boolean')return false;break;
-   case 'opportunity':if(!fields('title route cycle contacts')||!str(f.title)||!str(f.route)||
+   case 'opportunity':if(!fields('title route cycle contacts'+(rich?' funding':''))||!str(f.title)||!str(f.route)||
     !ref(f.cycle,'cycle')||!Array.isArray(f.contacts)||!unique(f.contacts)||!f.contacts.every(k=>ref(k,'person')))return false;
   }
  }
- return true;
+ return !rich||validEvidence(s,graph,{str,iso,exact,unique,id,ref,span});
 }
 // Match storage.encode for the flat projection objects. Only fixed ASCII keys are allowed.
 async function checkRevision({revision,...snapshot}){
@@ -224,6 +369,136 @@ function indexDirectory(){
  }
  return {graph,links};
 }
+const lookup=id=>active.directory.records.get(id);
+const known=x=>x??'unknown';
+const age=d=>d?(Date.parse(data.asOf)-Date.parse(d))/86400000+' days before snapshot':'unknown age';
+const timing=d=>!d?'unknown':d<data.asOf?'passed':d===data.asOf?'snapshot day · check cutoff':'future';
+const deadlines=c=>c.deadlines.map(lookup);
+const deadlineText=r=>r.id+' · '+r.subject+' · '+known(r.value)+' · timezone '+known(r.timezone)+' · '+timing(r.value)+' · '+r.status;
+function coverageReport(){
+ const units=data.findings.filter(f=>f.kind==='unit');
+ const rows=data.evidenceRows.filter(r=>r.kind==='coverage');
+ const results=units.map(f=>{
+  const checks=rows.filter(r=>r.unit===f.id);
+  const inspected=checks.length>0&&checks.every(r=>r.status==='checked');
+  const accounted=inspected||(checks.length>0&&checks.every(r=>r.status==='blocked'&&!r.pagination));
+  return {f,checks,inspected,accounted};
+ });
+ const n=units.length,accounted=results.filter(r=>r.accounted).length,inspected=results.filter(r=>r.inspected).length;
+ const partial=!n||data.unfinished||accounted!==n;
+ const gaps=rows.some(r=>r.gap);
+ const status=partial?'partial':gaps?'coverage-complete with unresolved gaps':'coverage-complete';
+ const summary=status+' · '+accounted+'/'+n+' accounted for · '+inspected+'/'+n+' inspected · Map confidence unknown'+
+  (data.unfinished?' · Work remains':'')+(!partial&&gaps?' · procedure completed; source coverage remains incomplete.':'');
+ return {summary,results};
+}
+function showEvidence(){
+ const rows=data.evidenceRows;
+ active.directory.records=new Map([...data.findings,...rows].map(r=>[r.id,r]));
+ const totals=['actionable','uncertain','historical'].map(state=>data.calls.filter(c=>c.state===state).length+' '+state);
+ byId('asOfSummary').textContent='As of '+data.asOf+' · '+totals.join(' · ')+' · Workflow '+data.workflow;
+ renderCalls();
+ const {summary,results}=coverageReport(),box=byId('unitCoverage');
+ box.append(el('h3','Coverage · mapped units only'),el('p',summary),el('p','Missing checks and failures stay in the denominator. The institution map may be incomplete.','small'));
+ for(const {f,checks} of results){
+  const line=el('div','','row');
+  line.append(findingButton(f),el('p',checks.map(r=>r.id+' · '+r.status+(r.pagination?' · unfinished pages':'')+
+   (r.gap?' · '+r.gap:'')).join(' / ')||'Missing coverage record','info'));
+  box.append(line);
+ }
+ const ledger=byId('ledger').querySelector('div');
+ ledger.append(el('p','Statements describe dated evidence. Earlier observations need a fresh check. Grants and activity do not establish openings.','small gap'));
+ for(const kind of ['claim','history','funding','grant','project','output']){
+  for(const r of rows)if(r.kind===kind)ledger.append(recordCard(r));
+ }
+}
+function renderCalls(){
+ const list=byId('calls'),state=byId('callState').value;
+ const calls=data.calls.filter(c=>!state||c.state===state);
+ const earliest=c=>deadlines(c).map(r=>r.value).filter(Boolean).sort()[0]||'~';
+ calls.sort((a,b)=>(byId('callOrder').value==='deadline'?(earliest(a)<earliest(b)?-1:earliest(a)>earliest(b)?1:0):0)||
+  lookup(a.id).title.localeCompare(lookup(b.id).title));
+ list.replaceChildren();
+ if(!calls.length)list.append(el('p','No matching calls in this snapshot.','small'));
+ for(const c of calls){
+  const line=el('div','','row'),info=el('div','','info');
+  info.append(el('span',c.state+' · '+c.reason,'tag '+(c.state==='uncertain'?'warm':c.state==='historical'?'muted':'')));
+  for(const r of deadlines(c))info.append(el('p',deadlineText(r)));
+  if(!c.deadlines.length)info.append(el('p','Deadline unknown'));
+  line.append(findingButton(lookup(c.id)),info);
+  list.append(line);
+ }
+}
+for(const key of ['callState','callOrder'])byId(key).oninput=renderCalls;
+function citation(key,relation){
+ const e=lookup(key),o=lookup(e.observation),s=lookup(o.source);
+ const panel=el('details','','citation');
+ panel.append(el('summary',relation+' · '+key+' · '+s.authority+' · '+o.depth+' · '+o.retrieved+' ('+age(o.retrieved)+')'),
+  el('blockquote',e.passage),el('p','Locator · '+e.locator+' · '+o.language+' · '+o.fidelity),
+  el('p','Published '+known(o.published)+' · Captured '+known(o.captured)+' · First seen '+o.first_seen+' · Retrieved '+o.retrieved),
+  el('p','Observation '+o.id+' · Source '+s.id+' · Lineage '+s.lineage));
+ for(const [label,url] of [['Original',s.url],['Resolved',o.resolved]]){
+  const p=el('p',label+' · ');
+  if(url&&link(url)){
+   const a=el('a',url);a.href=link(url);a.target='_blank';a.rel='noopener noreferrer';p.append(a);
+  }else p.append('Link withheld');
+  panel.append(p);
+ }
+ return panel;
+}
+function recordCard(r){
+ const box=el('article','','proof');
+ box.append(el('p',r.kind+' · '+r.id+(r.subject?' · Subject '+r.subject:''),'label meta'));
+ if(r.kind==='claim'){
+  box.append(el('h3',r.predicate+' · '+known(r.value)),
+   el('p',r.status+' · Confidence '+r.confidence+' · Route '+known(r.route)+' · Effective '+known(r.effective)),
+   el('p','Verification date '+known(r.verified)+' ('+age(r.verified)+') · Timezone '+known(r.timezone),'small'));
+  if(r.predicate==='deadline')box.append(el('p','Date only · '+timing(r.value)));
+  const peers=data.evidenceRows.filter(x=>x.kind==='claim'&&x.subject===r.subject&&x.predicate===r.predicate&&
+   x.route===r.route&&x.value!==r.value);
+  if(peers.length)box.append(el('p','Different recorded values · review '+peers.map(x=>x.id).join(', '),'tag warm'));
+  if(r.predicate==='opening'){
+   const call=data.calls.find(c=>c.id===r.subject);
+   box.append(el('p','Snapshot assessment · '+call.state+' · '+call.reason,'small'));
+  }
+  if(r.refutes.length)box.append(el('p','Disputed · inspect contrary evidence','tag warm'));
+ }else{
+  for(const [k,v] of Object.entries(r))if(!['kind','id','subject','evidence'].includes(k))box.append(el('p',k+' · '+known(v)));
+ }
+ for(const [keys,label] of [[r.evidence,'Evidence'],[r.supports,'Supports'],[r.refutes,'Refutes']]){
+  for(const key of keys||[])box.append(citation(key,label));
+ }
+ return box;
+}
+function findingEvidence(f,detail){
+ const c=data.calls.find(x=>x.id===f.id);
+ if(c){
+  detail.append(el('h3',c.state+' · '+c.reason,'gap'),el('p','As of '+data.asOf+' · Confirm directly before acting.','small'));
+  if(!c.deadlines.length)detail.append(el('p','Deadline unknown'));
+  if(!f.funding.length)detail.append(el('p','Funding unknown'));
+ }
+ const subjects=new Set([f.id,...(f.funding||[])]);
+ if(f.cycle)subjects.add(f.cycle);
+ const rows=data.evidenceRows.filter(r=>subjects.has(r.subject)||subjects.has(r.id));
+ if(f.kind==='person'&&!rows.some(r=>r.predicate==='availability'))detail.append(el('p','Availability unknown.','gap'));
+ for(const k of f.evidence||[])detail.append(citation(k,'Evidence'));
+ for(const r of rows)detail.append(recordCard(r));
+}
+byId('evidenceCSV').onclick=()=>{
+ const {summary,results}=coverageReport();
+ const rows=[...data.findings,...data.evidenceRows,...data.calls.map(c=>({...c,kind:'assessment'})),
+  ...results.filter(r=>!r.checks.length).map(r=>({kind:'coverage',unit:r.f.id,status:'missing'}))];
+ const keys=[...new Set(rows.flatMap(Object.keys))];
+ const records=[['revision','asOf','institution','university','workflow','mappedUnitCoverage','ageAtSnapshotDays','deadlineTiming',...keys]];
+ if(!rows.length)rows.push({});
+ for(const r of rows){
+  const date=r.retrieved||r.verified;
+  records.push([data.revision,data.asOf,data.institution,data.name,data.workflow,summary,
+   date?String((Date.parse(data.asOf)-Date.parse(date))/86400000):'',r.predicate==='deadline'?timing(r.value):'',
+   ...keys.map(k=>!Object.hasOwn(r,k)?'':Array.isArray(r[k])?r[k].join(' '):String(known(r[k])))]);
+ }
+ downloadCSV(records,'aois-evidence.csv');
+};
 function showDirectory(){
  const {graph}=active.directory=indexDirectory();
  byId('institutionName').textContent=data.name;
@@ -235,6 +510,7 @@ function showDirectory(){
   metric.append(el('span',title,'label'),el('b',data.findings.filter(f=>f.kind===kind).length));
   byId('metrics').append(metric);
  }
+ if(data.schema===evidenceSchema)showEvidence();
  restore(directoryFilters,active.criteria||directoryDefaults);
  filterDirectory();
  if(active.finding)openFinding(graph.get(active.finding),false);
@@ -272,7 +548,8 @@ function openFinding(f,focus=true){
  heading.tabIndex=-1;
  detail.replaceChildren(el('p',kinds.get(f.kind)+' dossier · '+f.id,'label meta'),heading,el('p',describe(f),'gap'));
  const {links,graph}=active.directory;
- if(f.kind==='person')detail.append(el('p','Availability unknown in this view. Only explicit roles and opportunity contacts appear below.','small gap'));
+ if(data.schema===evidenceSchema)findingEvidence(f,detail);
+ else if(f.kind==='person')detail.append(el('p','Availability unknown in this view. Only explicit roles and opportunity contacts appear below.','small gap'));
  if(!links.get(f.id).length)detail.append(el('p','No links recorded in this directory.','gap'));
  for(const [relation,g] of links.get(f.id)){
   const row=el('div','','row');
@@ -314,7 +591,7 @@ function valid(s){
  const exact=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
  const hex=(x,n=64)=>typeof x==='string'&&x.length===n&&/^[a-f0-9]+$/.test(x);
  const unique=xs=>new Set(xs).size===xs.length;
- if(s?.schema===dossierSchema)return validDossier(s,{str,iso,exact,hex,unique});
+ if(isDossier(s))return validDossier(s,{str,iso,exact,hex,unique});
  if(s?.schema===cases){
   return exact(s,['schema','revision','asOf','profileRevision','universities'])&&
    hex(s.revision)&&iso(s.asOf)&&hex(s.profileRevision)&&Array.isArray(s.universities)&&
@@ -343,11 +620,16 @@ function show(next){
  byId('demo').textContent=demo?'Exit sample':'View sample';
  byId('clear').hidden=!privateView;
  byId('stamp').textContent=data.asOf?(data.schema===cases?'Exported ':'As of ')+data.asOf+
-   ' · Revision '+(data.schema===cases||data.schema===dossierSchema?data.revision.slice(0,12)+'…':data.revision):'Open a private snapshot to begin';
+   ' · Revision '+(data.schema===cases||isDossier(data)?data.revision.slice(0,12)+'…':data.revision):'Open a private snapshot to begin';
  byId('stamp').title=data.revision;
- const dossier=data.schema===dossierSchema;
+ const dossier=isDossier(data);
  document.querySelector('h1').textContent=dossier?'University dossier':'University portfolio';
  byId('dossier').hidden=!dossier;
+ byId('evidenceView').hidden=data.schema!==evidenceSchema;
+ byId('ledger').open=false;
+ byId('ledger').querySelector('div').replaceChildren();
+ byId('callState').value='';byId('callOrder').value='deadline';
+ for(const id of ['calls','unitCoverage','asOfSummary'])byId(id).replaceChildren();
  byId('findingView').hidden=true;byId('directoryView').hidden=false;
  for(const id of ['detail','directory','institutionName','institutionCountry','institutionID','directoryRevision','directoryCount'])byId(id).replaceChildren();
  restore(directoryFilters,directoryDefaults);
@@ -502,10 +784,10 @@ async function read(raw){
  const request=generation;
  try{
   const parsed=JSON.parse(raw);
-  if(!valid(parsed)||(parsed.schema===dossierSchema&&!await checkRevision(parsed)))throw Error();
+  if(!valid(parsed)||(isDossier(parsed)&&!await checkRevision(parsed)))throw Error();
   if(request===generation)show(saved=session(parsed));
  }
- catch{if(request===generation)notice((data===sample?'Fictional sample · ':'')+'Invalid portfolio. Open an aois-panel/1, aois-portfolio/1 or aois-dossier/1 JSON export. The previous view is unchanged.')}
+ catch{if(request===generation)notice((data===sample?'Fictional sample · ':'')+'Invalid portfolio. Open an aois-panel/1, aois-portfolio/1 or aois-dossier/1 or /2 JSON export. The previous view is unchanged.')}
 }
 byId('file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';

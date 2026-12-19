@@ -41,6 +41,7 @@ def parse(argv, *, human=False):
     dossier = commands.add_parser("dossier", help="Project a private research directory offline")
     dossier.add_argument("file", type=Path)
     dossier.add_argument("output", type=Path)
+    dossier.add_argument("--evidence", action="store_true", help="Include private evidence and dates")
     render = commands.add_parser("panel")
     render.add_argument("snapshot", type=Path)
     render.add_argument("output", type=Path)
@@ -93,7 +94,7 @@ def panel(args):
     html = aois.report(snapshot)
     if snapshot["schema"] == aois.PORTFOLIO:
         onboarding.location(args.output)
-    if snapshot["schema"] == dossiers.SCHEMA:
+    if snapshot["schema"] in (dossiers.SCHEMA, dossiers.EVIDENCE):
         dossiers.private_path(args.snapshot, source=True)
         dossiers.private_path(args.output)
     aois.create(args.output, html)
