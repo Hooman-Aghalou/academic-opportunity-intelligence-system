@@ -103,7 +103,47 @@ def create(path, content):
         temp.unlink(missing_ok=True)
 
 
-def report(data):
+PORTFOLIO = "aois-portfolio/1"
+
+
+def validate_portfolio(data):
+    """Allow only case notes and continuity metadata into this private view."""
+    def check(ok):
+        if not ok:
+            raise ValueError("Invalid portfolio snapshot.")
+
+    def text(value):
+        return isinstance(value, str) and value.strip()
+
+    def digest(value):
+        return text(value) and re.fullmatch("[0-9a-f]{64}", value)
+
+    check(isinstance(data, dict) and set(data) == {
+        "schema", "profileRevision", "revision", "asOf", "universities"})
+    check(data["schema"] == PORTFOLIO and digest(data["revision"]) and digest(data["profileRevision"]))
+    check(text(data["asOf"]) and date.fromisoformat(data["asOf"]).isoformat() == data["asOf"])
+    check(isinstance(data["universities"], list))
+    seen = set()
+    for u in data["universities"]:
+        check(isinstance(u, dict) and set(u) == {
+            "institution", "name", "revision", "revisions", "savedProfileRevision",
+            "writable", "queue", "findings"})
+        key = u["institution"]
+        check(text(key) and re.fullmatch("[0-9a-f]{32}", key) and key not in seen)
+        seen.add(key)
+        check(text(u["name"]) and digest(u["revision"]) and digest(u["savedProfileRevision"]))
+        check(type(u["revisions"]) is int and 1 <= u["revisions"] < 2**53 and type(u["writable"]) is bool)
+        queue = u["queue"]
+        check(isinstance(queue, list) and all(map(text, queue)) and len(set(queue)) == len(queue))
+        check(isinstance(u["findings"], list))
+        ids = set()
+        for f in u["findings"]:
+            check(isinstance(f, dict) and set(f) == {"id", "text", "stale"})
+            check(text(f["id"]) and f["id"] not in ids and text(f["text"]) and type(f["stale"]) is bool)
+            ids.add(f["id"])
+
+
+def validate_legacy(data):
     if not isinstance(data, dict) or data.get("schema") != DEFAULTS["snapshot_schema"]:
         raise ValueError("Wrong snapshot schema.")
     if not isinstance(data.get("universities"), list) or not all(
@@ -142,6 +182,13 @@ def report(data):
                     raise ValueError("Invalid source link.")
     if set(data) != {"schema", "asOf", "revision", "universities"}:
         raise ValueError("Unexpected snapshot fields.")
+
+
+def report(data):
+    if isinstance(data, dict) and data.get("schema") == PORTFOLIO:
+        validate_portfolio(data)
+    else:
+        validate_legacy(data)
     raw = json.dumps(data, ensure_ascii=True, allow_nan=False).replace("<", r"\u003c")
     html = (ROOT / "panel/index.html").read_text(encoding="utf-8")
     marker = '<script id="snapshot" type="application/json">null</script>'

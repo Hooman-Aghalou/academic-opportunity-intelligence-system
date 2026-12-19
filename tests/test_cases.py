@@ -54,6 +54,36 @@ class Cases(unittest.TestCase):
         self.file.write_text(json.dumps(data))
         return self.case("save", self.key, row["revision"], row["epoch"], self.file, **opts)
 
+    def test_portfolio_projection(self):
+        empty = self.parent / "empty.json"
+        self.case("portfolio", empty)
+        self.assertEqual(aois.load(empty)["universities"], [])
+        self.case("portfolio", empty, error="exists")
+        self.case("portfolio", self.root / "output.json", error="permission")
+        self.call("case", "portfolio", *self.pins[:-1], "0" * 64, self.file, error="conflict")
+        row = self.create()
+        proposal = self.edit(row)
+        proposal.update(findings={"x": "=1</script><img> نمونه"}, queue=["Canary"],
+                        cursors={"Canary": "hidden page"})
+        saved = self.save(row, proposal)
+        out = self.parent / "portfolio.json"
+        result = self.case("portfolio", out)
+        self.assertEqual(out.stat().st_mode & 0o777, 0o600)
+        doc = aois.load(out)
+        self.assertEqual(result["revision"], doc["revision"])
+        case, = doc["universities"]
+        self.assertEqual(case["revision"], saved["revision"])
+        self.assertEqual(case["queue"], ["Canary"])
+        html = aois.report(doc)
+        self.assertNotIn("</script><img>", html)
+        self.assertNotIn("hidden page", html)
+        for invalid in (dict(doc, universities=[case, case]), dict(doc, facts=[]),
+                        dict(doc, universities=[dict(case, revisions=True)]),
+                        dict(doc, universities=[dict(case, queue=["a", "a"])]),
+                        dict(doc, universities=[dict(case, findings=[dict(case["findings"][0], url="x")])])):
+            with self.assertRaises(ValueError):
+                aois.report(invalid)
+
     def test_history_approval_stale_and_reassessment(self):
         store = storage.Store(self.root / "profiles")
         key = self.user["profile"]
@@ -78,6 +108,12 @@ class Cases(unittest.TestCase):
         old = self.edit(saved)
         self.pins[-1] = profiles.decide(store, key, self.pins[-1], [], ["skill"])
         self.assertEqual(self.case("list")["cases"][0]["stale"], 1)
+        path = self.parent / "stale.json"
+        self.case("portfolio", path)
+        raw = path.read_text()
+        self.assertTrue(json.loads(raw)["universities"][0]["findings"][0]["stale"])
+        for secret in ("fictional review", "skill", "assessments", self.user["workspace"]):
+            self.assertNotIn(secret, raw)
         data = self.edit(saved)
         self.assertEqual(data["stale"], ["f"])
         data["updates"] = update

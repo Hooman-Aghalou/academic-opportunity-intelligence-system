@@ -97,6 +97,8 @@ python3 -B scripts/aois.py panel ~/AOIS-private/portfolio-r1.json ~/AOIS-private
 
 Use a new filename per revision. Share the verified pair between authorized devices through private exports. The full JSON inside an HTML copy is readable even when its rows are filtered. Never include a full applicant profile in this projection.
 
+Generate an [offline portfolio from saved cases](cases.md) for the current profile. Use the following legacy format only for independent structured exports.
+
 ### Portfolio JSON example
 
 ```json

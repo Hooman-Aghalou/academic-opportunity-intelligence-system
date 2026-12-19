@@ -6,13 +6,13 @@
 
 AOIS is becoming an installable academic research plugin for ChatGPT, Codex and Dot. Users will be able to set up a private profile, connect optional research tools, investigate universities and reopen a portfolio in a fresh conversation.
 
-**Available today** — a manual skill, offline Python tools, a sample HTML portfolio and versioned private handoff. The planner prepares queries without contacting universities. The [private package builder](docs/runbooks/plugin.md) is available for offline review. Installation, integrated research, real provider access and four-client recovery still need testing.
+**Available today** — a manual skill, offline Python tools, a private offline portfolio and versioned private handoff. The planner prepares queries without contacting universities. The [private package builder](docs/runbooks/plugin.md) is available for offline review. Installation, integrated research, real provider access and four-client recovery still need testing.
 
 See [delivery status](docs/manager/REGISTER.md), [plugin lifecycle](docs/runbooks/plugin.md) and [Connections & Integrations](docs/runbooks/connections.md). The product plan is v2.2. Existing settings and transfer files continue to use 2.1.
 
 ## Start here
 
-Ask the [manual skill](.agents/skills/aois/SKILL.md) “Set up AOIS for me” for [guided local setup](docs/runbooks/workspace.md) on POSIX. Choose a CV, a summary or neither. Reopen with the same private location. Use [local cases](docs/runbooks/cases.md) to list saved universities and resume one by ID. Drive is optional. Installed chat activation remains unverified.
+Ask the [manual skill](.agents/skills/aois/SKILL.md) “Set up AOIS for me” for [guided local setup](docs/runbooks/workspace.md) on POSIX. Choose a CV, a summary or neither. Reopen with the same private location. Use [local cases](docs/runbooks/cases.md) to list saved universities, export the portfolio and resume one by ID. Drive is optional. Installed chat activation remains unverified.
 
 1. Open [panel/index.html](panel/index.html) locally in a browser. Use **View sample** for fictional records or **Open JSON** for a private portfolio export. Download the file first if a cloud preview shows source text. The panel runs offline and exports filtered CSV.
 2. For optional shared storage, follow [Workspace setup](docs/runbooks/workspace.md) to install a private Drive configuration outside Git on each device. Run `python scripts/aois.py status` with Python 3.10 or later. A valid configuration proves only that local settings were read.
