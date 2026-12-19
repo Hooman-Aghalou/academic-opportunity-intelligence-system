@@ -25,6 +25,7 @@ The example checks definitions offline. It grants no live permissions. The same 
 | [onboard create, onboard reopen](workspace.md) | New private local root or verified profile summary. No Drive required |
 | [case portfolio](cases.md) | Write a private snapshot from verified cases. Returns creation status, schema, revision and university count |
 | [case create, list, resume, save](cases.md) | Rebuild the local index, select a pinned case and checkpoint private work |
+| [health](connections.md) | Write a private synthetic snapshot for one client. Returns creation status, schema, projection revision and simulation flags |
 | [connections](connections.md) | Fictional per-client settings with separate selection, authorization and operation verification |
 | [provider status, provider attempt](connections.md) | Offline readiness, per-account allowance and one permitted synthetic page. Inspect blocked results and fresh pins after failures |
 | [setup, status](workspace.md) | Validate local settings and disabled automation. No account test |

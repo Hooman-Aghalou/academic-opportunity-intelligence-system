@@ -186,11 +186,13 @@ def validate_legacy(data):
 
 def report(data):
     if __package__:
-        from . import dossiers
+        from . import dossiers, health
     else:
-        import dossiers
+        import dossiers, health
     if isinstance(data, dict) and data.get("schema") in (dossiers.SCHEMA, dossiers.EVIDENCE):
         dossiers.validate(data)
+    elif isinstance(data, dict) and data.get("schema") == health.SCHEMA:
+        health.validate(data)
     elif isinstance(data, dict) and data.get("schema") == PORTFOLIO:
         validate_portfolio(data)
     else:
@@ -299,7 +301,7 @@ def operate(argv):
 
 def _print_text_error(operations, name, exc):
     """Preserve the text CLI's fixed domain diagnostics and in-process exception behavior."""
-    if isinstance(exc, operations.UsageError) or (name or "").startswith(("profile.", "onboard.", "connections.", "provider.", "case.")):
+    if name == "health" or isinstance(exc, operations.UsageError) or (name or "").startswith(("profile.", "onboard.", "connections.", "provider.", "case.")):
         return False
     if isinstance(exc, operations.storage.StorageError) and (name or "").startswith(("store.", "handoff.")):
         label = "storage" if name.startswith("store.") else "handoff"
@@ -313,6 +315,7 @@ def _print_text_error(operations, name, exc):
 
 # Text remains an adapter for existing shell workflows, including bare handoff digests.
 FORMATS = {
+    "health": "Private simulated health snapshot created. Revision {revision}.",
     "dossier": "Private dossier created. Revision {revision}.",
     "panel": "Private panel created. No network activity.",
     "validate": "AOIS research graph valid. Source accuracy requires separate review.",

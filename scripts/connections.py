@@ -176,12 +176,12 @@ def change(args, context, scopes, data, moment, path):
     return data
 
 
-def settings(args, path):
+def settings(args, path, *, moment=None):
     context = dict(schema="aois-synthetic/1", workspace=args.workspace,
                    client=args.client, service=args.service)
     benefit, payload, scopes = SERVICES[args.service]
     data, revision = load(path, context, scopes)
-    moment = now()
+    moment = moment or now()
     if data and data["state"] in GRANTED and not (
             data["checked"] <= moment.isoformat() < data["expires"]):
         data["state"] = "expired"

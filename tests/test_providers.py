@@ -9,7 +9,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from scripts import aois, connections, providers
+from scripts import aois, connections, providers, storage
 
 
 @unittest.skipUnless(os.name == "posix", "Workspace needs private POSIX files")
@@ -57,6 +57,115 @@ class Providers(unittest.TestCase):
         return self.call(*args, "--binding", grant["revision"], "--permit", "--simulate", scenario,
                          "--cursor", str(previous["cursor"]) if previous else "0", "--expected",
                          previous["revision"] if previous else "new", *extra, error=error)
+
+    def health(self, client="local-a", error=None, *, private=()):
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        target = self.root.parent / f"{len(list(self.root.parent.glob('*.json')))}.json"
+        with patch.object(providers, "retrieve") as retrieve, patch.object(connections, "simulate") as check:
+            reply = self.call("health", str(self.root), self.workspace, client, str(target), error=error)
+            retrieve.assert_not_called()
+            check.assert_not_called()
+        self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
+        if error:
+            self.assertFalse(target.exists())
+            return
+        doc = json.loads(target.read_bytes())
+        self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(doc["revision"], reply["revision"])
+        self.assertTrue(doc["synthetic"])
+        self.assertFalse(doc["live_access"] or doc["top_up"] or doc["ceiling_usd"])
+        for value in (self.workspace, str(self.root), self.secret, "alpha", "beta", "cursor", "history",
+                      "sample-public", '"account":', "evidence", "nonce", *private):
+            self.assertNotIn(value, target.read_text())
+        return {r["service"]: r for r in doc["services"]}
+
+    def test_health_wrong_account_is_visible_but_reference_is_private(self):
+        grant = self.connect()
+        self.attempt(grant, scenario="wrong-account", error="wrong-account")
+        row = self.health(private=(grant["account"],))["firecrawl"]
+        self.assertEqual(row["observed"], "wrong-account")
+        self.assertEqual(row["gaps"], ["wrong-account"])
+        self.assertEqual(row["readiness"], "blocked")
+        self.assertFalse(row["authorized"] or row["verified"])
+
+    def test_health_permissions_and_isolation(self):
+        self.assertEqual({r["observed"] for r in self.health().values()}, {"visible"})
+        self.assertEqual(set(self.health()), set(connections.SERVICES))
+        grant = self.connect()
+        self.assertEqual(self.health()["firecrawl"]["allowance"], "unknown")
+        page = self.attempt(grant)
+        self.attempt(grant, page, scenario="paid", error="paid")
+        row = self.health()["firecrawl"]
+        self.assertEqual((row["used"], row["remaining"], row["readiness"], row["gaps"]),
+                         (1, 3, "blocked", ["paid"]))
+        self.assertEqual(self.health("local-b")["firecrawl"]["used"], 0)
+        second = self.connect(client="local-b")
+        self.attempt(second, run="two")
+        self.assertEqual(self.health("local-b")["firecrawl"]["gaps"], [])
+        self.assertEqual(self.health()["firecrawl"]["used"], 2)
+        self.connect(alias="beta")
+        self.assertEqual(self.health()["firecrawl"]["used"], 0)
+        self.assertIsNone(self.health()["firecrawl"]["remaining"])
+        self.connect("drive", operation="inspect")
+        wrong = self.health()["drive"]
+        self.assertEqual((wrong["scope"], wrong["route"], wrong["readiness"]),
+                         ("folder.read", "readback", "blocked"))
+        self.call("connections", str(self.root), self.workspace, "local-b", "firecrawl",
+                  "disable", "--expected", second["revision"])
+        disabled = self.health("local-b")["firecrawl"]
+        self.assertFalse(disabled["enabled"] or disabled["authorized"] or disabled["verified"])
+        self.assertEqual(disabled["readiness"], "blocked")
+
+    def test_health_time_and_interruption(self):
+        moment = connections.now()
+        with patch.object(connections, "now", return_value=moment):
+            grant = self.connect()
+            self.attempt(grant)
+            self.assertEqual(self.health()["firecrawl"]["readiness"], "review")
+        with patch.object(connections, "now", return_value=moment + timedelta(hours=1)):
+            row = self.health()["firecrawl"]
+            self.assertEqual((row["observed"], row["allowance"], row["remaining"]), ("expired", "stale", None))
+        with patch.object(connections, "now", return_value=moment - timedelta(seconds=1)):
+            self.health(error="invalid_input")
+        self.attempt(grant, scenario="interrupted", error="interrupted", run="two")
+        row = self.health()["firecrawl"]
+        self.assertEqual((row["allowance"], row["remaining"], row["reserved"]), ("interrupted", None, 2))
+        with patch.object(providers, "proof", side_effect=OSError):
+            self.attempt(self.connect("drive"), error="unavailable")
+        row = self.health()["drive"]
+        self.assertEqual((row["allowance"], row["remaining"], row["reserved"]), ("interrupted", None, 0))
+
+    def test_health_limits_and_damaged_ledger(self):
+        for service, scenario, left in (("drive", "unknown", None), ("openalex", "insufficient", 1),
+                                        ("firecrawl", "exhausted", 0)):
+            self.attempt(self.connect(service), scenario=scenario, error=scenario)
+            row = self.health()[service]
+            self.assertEqual((row["allowance"], row["remaining"], row["readiness"]), (scenario, left, "blocked"))
+        self.ledger.write_text(self.secret)
+        self.health(error="invalid_input")
+
+    def test_health_private_paths_and_closed_projection(self):
+        grant = self.connect()
+        args = ["health", str(self.root), self.workspace, "local-a"]
+        target = self.root.parent / "health.json"
+        self.call(*args, str(self.root / "private.json"), error="permission")
+        self.call(*args, str(target))
+        self.call(*args, str(target), error="exists")
+        html = target.with_suffix(".html")
+        self.call("panel", str(target), str(html))
+        self.assertNotIn(grant["account"], html.read_text())
+        self.assertNotIn(self.workspace, html.read_text())
+        self.assertEqual(html.stat().st_mode & 0o777, 0o600)
+        for key, bad in (("scope", self.secret), ("verified", 1), ("remaining", 4), ("readiness", "review"),
+                         ("gaps", [self.secret]), ("operation", ["map"]), ("checked", ""), ("account", self.secret)):
+            doc = json.loads(target.read_bytes())
+            doc["services"][3][key] = bad
+            del doc["revision"]
+            doc["revision"] = storage.digest(storage.encode(doc).encode())
+            with self.assertRaises((ValueError, TypeError)):
+                aois.report(doc)
+        target.chmod(0o644)
+        self.call("panel", str(target), str(target.with_suffix(".new.html")), error="permission")
 
     def test_workspace_isolation_and_final_page(self):
         grant = self.connect()

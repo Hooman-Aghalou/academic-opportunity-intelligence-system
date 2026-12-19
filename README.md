@@ -27,6 +27,8 @@ Use `python3 -B scripts/aois.py --json resources` to compare versions and resour
 
 For a validated private research graph, open [university and researcher dossiers](docs/runbooks/research-records.md#open-a-university-or-researcher-dossier). Follow roles and listed contacts by finding ID, then export the matching directory or one researcher’s linked records as CSV. Choose [Evidence and dates](docs/runbooks/research-records.md#review-evidence-and-dates) to examine call status, deadlines, coverage and cited passages offline.
 
+Ask “Show connection health” for an [offline snapshot](docs/runbooks/connections.md#review-connection-health) of simulated permissions, shared usage, remaining allowances and setup guidance. No live service is checked.
+
 ## Readiness checks
 
 With the private configuration installed, run the following from the checkout on computer A. Use `local-b` on the second computer.
