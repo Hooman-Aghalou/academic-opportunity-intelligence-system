@@ -41,6 +41,44 @@ class Evidence(unittest.TestCase):
         self.assertEqual(changed['calls'][0]['state'], 'uncertain')
         self.assertNotEqual(changed['revision'], snap['revision'])
 
+    def test_links_withheld_without_losing_dossier(self):
+        graph = self.graph
+        safe = 'https://www.example.org:8443/نمونه/%E5%AD%A6%20course'
+        graph['source']['url'] = graph['visit']['resolved'] = safe
+        clean = self.view()
+        self.assertEqual(clean['calls'][0]['state'], 'actionable')
+        for url in ('https://bad%zz.example.org/lab', 'https://example.org/lab\ufeff',
+                    'https://example.org/\u200d', 'https://example.org/%EF%BB%BF',
+                    'http://999.1.1.1', 'https://example.org:80:/', 'https://example.org:',
+                    'https://xn--bad.example.org', 'https://example.org/a/%2e%2E/b',
+                    'https://example.org/%zz', 'https://example.org/\u202e'):
+            for key, name in [('source', 'url'), ('visit', 'resolved')]:
+                with self.subTest(url=url, key=key):
+                    self.assertIsNone(dossiers.visible_link(url))
+                    if ':80:/' not in url:  # The storage contract already rejects this port.
+                        graph[key][name] = url
+                        view = self.view()
+                        self.assertEqual(view['calls'][0]['state'], 'uncertain')
+                        item = next(r for r in view['evidenceRows'] if r['id'] == key)
+                        self.assertIsNone(item[name])
+                        aois.report(view)
+                        graph[key][name] = safe
+                    bad = deepcopy(clean)
+                    next(r for r in bad['evidenceRows'] if r['id'] == key)[name] = url
+                    del bad['revision']
+                    bad['revision'] = dossiers.revision(bad)
+                    with self.assertRaises(records.Invalid):
+                        aois.report(bad)
+
+    def test_assessments_follow_id_order(self):
+        self.graph['other'] = dict(self.graph['call'])
+        snap = self.view()
+        snap['findings'].reverse()
+        del snap['revision']
+        snap['revision'] = dossiers.revision(snap)
+        self.assertEqual([r['id'] for r in snap['calls']], ['call', 'other'])
+        aois.report(snap)
+
     def test_recheck(self):
         g = self.graph
         for key, change in [('due', dict(value=self.day)), ('due', dict(value='2026-12-13')),

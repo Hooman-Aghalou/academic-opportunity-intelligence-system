@@ -177,6 +177,22 @@ const targets=new Map([
  ['eligibility',['programme','cycle','opportunity']],['support',['funding','opportunity','programme']],
  ['fact',[...kinds.keys(),'institution','history','grant','project','output','funding']]
 ]);
+// Match dossiers.visible_link before accepting either original or resolved URLs.
+function evidenceLink(value){
+ if(value===null)return true;
+ if(typeof value!=='string'||/[\s\\]/u.test(value))return false;
+ const match=/^https?:\/\/([a-z0-9.-]+)(?::([1-9][0-9]{0,4}))?(\/[^?#]*)?$/i.exec(value);
+ if(!match)return false;
+ const [,host,port,path='']=match,labels=host.toLowerCase().split('.');
+ if(host.length>253||labels.length<2||!/^[a-z]{2,63}$/.test(labels[labels.length-1])||
+    labels.some(x=>x.startsWith('xn--')||!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x))||
+    Number(port)>65535)return false;
+ try{
+  const decoded=decodeURIComponent(path);
+  return !/[\\\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(decoded)&&
+   !decoded.split('/').some(part=>part==='.'||part==='..')&&!!link(value);
+ }catch{return false}
+}
 function validEvidence(s,graph,{str,iso,exact,unique,id,ref,span}){
  if(!str(s.workflow)||typeof s.unfinished!=='boolean'||!Array.isArray(s.evidenceRows)||!Array.isArray(s.calls))return false;
  graph.set(s.institution,{kind:'institution'});
@@ -186,7 +202,7 @@ function validEvidence(s,graph,{str,iso,exact,unique,id,ref,span}){
  }
  const row=k=>graph.get(k),entity=k=>targets.get('fact').includes(row(k)?.kind);
  const maybe=(x,test)=>x===null||test(x),day=x=>maybe(x,iso);
- const url=x=>x===null||typeof x==='string'&&/^https?:\/\/[^/?#@]+/i.test(x)&&!/[?#\s\\\x00-\x1f]/.test(x)&&!!link(x);
+ const url=evidenceLink;
  const list=(xs,test)=>Array.isArray(xs)&&unique(xs)&&xs.every(test);
  const evidence=k=>ref(k,'evidence'),used=new Set();
  for(const r of [...s.findings,...s.evidenceRows]){
@@ -263,8 +279,10 @@ function validEvidence(s,graph,{str,iso,exact,unique,id,ref,span}){
   used.add(o);used.add(row(o).source);
  }
  if(s.evidenceRows.some(r=>provenance.includes(r.kind)&&!used.has(r.id)))return false;
- const opportunities=s.findings.filter(r=>r.kind==='opportunity');
- const claims=s.evidenceRows.filter(r=>r.kind==='claim').sort((a,b)=>a.id<b.id?-1:1);
+ // Python assesses calls in ASCII ID order, independent of the findings array.
+ const byID=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
+ const opportunities=s.findings.filter(r=>r.kind==='opportunity').sort(byID);
+ const claims=s.evidenceRows.filter(r=>r.kind==='claim').sort(byID);
  return opportunities.length===s.calls.length&&s.calls.every((c,i)=>{
   const f=opportunities[i];
   if(!exact(c,['id','state','reason','deadlines'])||c.id!==f.id||!Array.isArray(c.deadlines))return false;

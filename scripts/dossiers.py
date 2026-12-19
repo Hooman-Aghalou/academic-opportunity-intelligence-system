@@ -1,4 +1,8 @@
 """One private, case-local directory from a validated I03 research revision."""
+import re
+import unicodedata
+from urllib.parse import unquote
+
 if __package__:
     from . import aois, onboarding, records, storage
 else:
@@ -52,8 +56,29 @@ def include_details(graph):
 
 
 def visible_link(url):
-    # Do not export query strings, fragments or a misleading truncated destination.
-    return None if "?" in url or "#" in url else url
+    """Mirror evidenceLink in the offline panel. Withhold the whole unsupported URL."""
+    match = re.fullmatch(r"(?i:https?)://([a-zA-Z0-9.-]+)(?::([1-9][0-9]{0,4}))?(/[^?#]*)?",
+                         url, re.ASCII)
+    if not match:
+        return None
+    host, port, path = match.groups("")
+    labels = host.lower().split(".")
+    # Avoid browser-specific IDNA processing, IPv4 shorthand and numeric last labels.
+    if (len(host) > 253 or len(labels) < 2 or not re.fullmatch("[a-z]{2,63}", labels[-1])
+            or any(label.startswith("xn--") or not re.fullmatch(
+                "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in labels)
+            or (port and int(port) > 65535)):
+        return None
+    if re.search(r"[%](?![a-fA-F0-9]{2})|[\s\\]", path):
+        return None
+    try:
+        decoded = unquote(path, errors="strict")
+    except UnicodeError:
+        return None
+    if (any(unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for c in decoded)
+            or "\\" in decoded or any(part in {".", ".."} for part in decoded.split("/"))):
+        return None
+    return url
 
 
 def assess(graph, as_of):

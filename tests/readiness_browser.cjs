@@ -209,6 +209,48 @@ async function test() {
       await page.goto(pathToFileURL(report).href);
       await page.locator('#calls button').waitFor();
       assert.equal(await page.textContent('#directoryRevision'),doc.revision);
+      const safe='https://www.example.org:8443/نمونه/%E5%AD%A6%20course';
+      const unsafe=['https://bad%zz.example.org/lab','https://example.org/lab\ufeff',
+        'https://999.1.1.1','https://example.org:','https://example.org:65536',
+        'https://example.org/%ef%bb%bf','https://example.org/path\u200d','https://example.org/%zz'];
+      const rehash=x=>{
+        const {revision,...snapshot}=x;
+        const text=JSON.stringify(snapshot,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?
+          Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+          .replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))+'\n';
+        x.revision=require('node:crypto').createHash('sha256').update(text).digest('hex');
+        return x;
+      };
+      for(const [key,field] of [['source','url'],['visit','resolved']]){
+        for(const url of [safe,...unsafe]){
+          const candidate=structuredClone(doc);
+          candidate.evidenceRows.find(x=>x.id===key)[field]=url;
+          await page.evaluate(async x=>{
+            if(!await checkRevision(x))throw Error('Invalid test digest');
+            await read(JSON.stringify(x));
+          },rehash(candidate));
+          assert.equal(await page.isVisible('#notice'),url!==safe);
+          if(url===safe)assert.equal(await page.textContent('#directoryRevision'),candidate.revision);
+        }
+      }
+      const reversed=structuredClone(doc);
+      reversed.findings.unshift({...doc.findings.find(x=>x.id==='call'),id:'other'});
+      reversed.calls.push({id:'other',state:'uncertain',reason:'opening unknown',deadlines:[]});
+      await page.evaluate(x=>read(JSON.stringify(x)),rehash(reversed));
+      assert.equal(await page.textContent('#directoryRevision'),reversed.revision);
+      assert.equal(await page.locator('#calls button').count(),2);
+      r.source.url=unsafe[0];r.visit.resolved=unsafe[1];
+      await fs.writeFile(source,JSON.stringify(graph));
+      const withheld=path.join(home,'withheld.json'),offline=path.join(home,'withheld.html');
+      for(const args of [['dossier','--evidence',source,withheld],['panel',withheld,offline]]){
+        require('node:child_process').execFileSync('python3',
+          ['-B',path.join(__dirname,'../scripts/aois.py'),...args]);
+      }
+      await page.goto(pathToFileURL(offline).href);
+      await page.locator('#calls button').press('Enter');
+      assert.match(await page.textContent('#calls'),/uncertain/);
+      assert.match(await page.textContent('#detail'),/Link withheld/);
+      assert.equal(await page.locator('#detail a').count(),0);
       const coverage=await page.evaluate(()=>{
         const snap=structuredClone(data);
         snap.unfinished=false;

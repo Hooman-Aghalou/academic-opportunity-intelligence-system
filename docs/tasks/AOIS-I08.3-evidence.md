@@ -17,6 +17,7 @@ F33 and portions of F25–F28, F34 and F53. Add [dated evidence](../runbooks/res
 
 | Revision | Reviewer role | Severity and reproduction | Disposition and fix | Retest evidence |
 | --- | --- | --- | --- | --- |
-| PR head | Independent reviewer | Pending | Pending | Pending |
+| `b2abebd0f4c6f8452bc494c01cd6f8a10bb93235` | Independent reviewer | Medium. A malformed percent escape in a host or trailing U+FEFF in a path could qualify a call in Python and prevent Chrome from loading the dossier | Withhold unsupported links in the projection. Validate the same restricted URL format on both surfaces. I03 unchanged | Python and Chrome checks cover both URL fields, withheld links, recomputed revisions and multilingual paths. Independent retest pending |
+| `b2abebd0f4c6f8452bc494c01cd6f8a10bb93235` | Independent reviewer | Low. Reordering two opportunities and recomputing the digest passed Python but failed Chrome | Validate assessments by ASCII finding ID on both surfaces | Python and Chrome regression with reversed opportunities. Independent retest pending |
 
 Manager recommendation, owner disposition, merge, local verification, cleanup and client synchronization pending. I08.4 requires separate assignment.
