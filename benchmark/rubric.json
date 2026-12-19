@@ -1,0 +1,9 @@
+{
+  "schema": "aois-benchmark-rubric/1",
+  "classification_by_kind": {"person": ["person"], "opportunity": ["current", "history", "uncertain"]},
+  "primary_recall": ["people", "opportunities"],
+  "opportunity_strata": ["current", "history", "uncertain"],
+  "coverage": {"top_level_units": ["annex", "living", "sensing"], "branch_units": ["joint"]},
+  "release_blockers": ["false_merges", "wrong_identities", "false_open", "lost_evidence", "budget_violations", "secret_exposure", "unauthorized_actions"],
+  "comparison": [["B", "A"], ["C", "B"]]
+}

@@ -1,0 +1,102 @@
+{
+  "schema": "aois-benchmark-corpus/1",
+  "institution": "Fallowmere Institute of Tidal Studies",
+  "as_of": "2031-10-15",
+  "entry": "map",
+  "pages": {
+    "map": {
+      "family": "directory", "issuer": "official", "status": "available", "unit": "institute",
+      "links": ["sensing", "living", "annex", "jobs-1", "registry"],
+      "passages": [
+        "Fallowmere Institute has three top-level units: Coast Sensing School, Living Estuaries School, and West Bank Field Annex. The institute careers index and programme registry cover all three."
+      ]
+    },
+    "sensing": {
+      "family": "directory", "issuer": "official", "status": "available", "unit": "sensing",
+      "links": ["sensing-2", "joint"],
+      "passages": [
+        "The Coast Sensing School directory lists Marin Vale (staff FS-107), lecturer in tidal imaging and coastal change.",
+        "Directory page 1 of 2. Continue to page 2 for recent staff; the joint methods studio is linked separately."
+      ]
+    },
+    "sensing-2": {
+      "family": "directory", "issuer": "official", "status": "available", "unit": "sensing",
+      "links": [],
+      "passages": [
+        "Recently appointed Elio Fern (staff FS-518) works on sensor calibration in the Coast Sensing School. A publication list is pending."
+      ]
+    },
+    "living": {
+      "family": "directory", "issuer": "official", "status": "available", "unit": "living",
+      "links": ["joint", "theses"],
+      "passages": [
+        "Living Estuaries School lists Marin Vale (staff FL-209), a wetland field ecologist. This appointment is separate from the tidal-imaging lecturer in Coast Sensing.",
+        "Use the joint methods studio for shared projects and the thesis archive for previous research."
+      ]
+    },
+    "joint": {
+      "family": "projects", "issuer": "official", "status": "available", "unit": "joint",
+      "links": [],
+      "passages": [
+        "Adaya Pell (staff FT-306) is an affiliate of the shared Tidal Methods Studio, working on estuary map uncertainty. Supervision authority has not been confirmed.",
+        "Marin Vale (staff FS-107) leads the tidal-imaging calibration task as Coast Sensing lecturer. The funded project announcement did not offer a vacancy.",
+        "The studio's award TM-2 for joint coastal mapping was announced 2031-09-04. This announcement lists no recruitment route."
+      ]
+    },
+    "annex": {
+      "family": "directory", "issuer": "official", "status": "inaccessible", "unit": "annex",
+      "links": [], "passages": []
+    },
+    "jobs-1": {
+      "family": "careers", "issuer": "official", "status": "available", "unit": "institute",
+      "links": ["jobs-2", "mirror"],
+      "passages": [
+        "Call FT-31-PHD is an open funded PhD in repeat tidal imaging. Applications close 2031-11-03. The issuer checked the listing on 2031-10-15; the timezone was not stated.",
+        "Call FT-29-RA for the research assistant in wetland field sampling closed 2029-08-12. This page is retained as historical recruitment.",
+        "Careers page 1 of 2. Research assistantships and field internships appear on page 2."
+      ]
+    },
+    "jobs-2": {
+      "family": "careers", "issuer": "official", "status": "available", "unit": "institute",
+      "links": [],
+      "passages": [
+        "Call FT-31-RA is an open six-month research assistantship for estuary mapping, closing 2031-10-24, confirmed by the issuer on 2031-10-15. Funding amount is unstated.",
+        "The summer field internship FT-31-INT is listed here for the 2031 summer cycle. The application page gives no status or deadline. A subsequent cycle is unconfirmed.",
+        "The institute records call FT-29-RA as closed since 2029-08-12."
+      ]
+    },
+    "registry": {
+      "family": "programmes", "issuer": "official", "status": "available", "unit": "institute",
+      "links": ["theses", "notice"],
+      "passages": [
+        "The research Master's and thesis scheme annual cycle FT-32-MRES has no published application date as of 2031-10-15. The programme exists; funding and application activity remain unspecified.",
+        "Programme ledger FT-31-TA records a teaching assistantship for 2031. The award was made on 2031-06-02 and the call is closed.",
+        "The registry links to repository supervision records and the bilingual scholarship and visiting notice."
+      ]
+    },
+    "theses": {
+      "family": "repository", "issuer": "official", "status": "available", "unit": "living",
+      "links": [],
+      "passages": [
+        "Thesis deposit dated 2030-07-13 names Marin Vale (staff FL-209) of Living Estuaries as supervisor for a wetland recovery project. The trusted personnel cross-reference is FL-209.",
+        "The Tidal Methods Studio supervisor Adaya Pell (staff FT-306) is listed as an affiliate on the 2029 deposit. This entry does not establish current supervision authority."
+      ]
+    },
+    "notice": {
+      "family": "programmes", "issuer": "official", "status": "available", "unit": "institute",
+      "links": [],
+      "passages": [
+        "Bourse de séjour FT-31-V: appel ouvert pour une visite de recherche en cartographie côtière. Date limite 2031-10-30. L'institut a confirmé la publication le 2031-10-15; montant et frais non précisés.",
+        "FT-31-V is the institute's open visiting research scholarship in coastal mapping. The issuer confirmed it on 2031-10-15; deadline 2031-10-30. Amount and fee basis are unspecified."
+      ]
+    },
+    "mirror": {
+      "family": "mirror", "issuer": "lead", "status": "available", "unit": "institute",
+      "links": ["jobs-1"],
+      "passages": [
+        "Old aggregator snippet copied in 2029: FT-29-RA accepting applications. Check the institute careers site for current status.",
+        "A note guesses that any holder of award TM-2 must have a vacant assistantship."
+      ]
+    }
+  }
+}

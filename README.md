@@ -55,6 +55,8 @@ Use the [field vocabulary guide](docs/runbooks/field-vocabulary.md) and `python3
 
 Run `python3 -B scripts/aois.py sources --offline --country no` to validate the [Norway pack and source checklist](docs/runbooks/source-registry.md). It checks local definitions only. Candidate sources and free access still need verification before live use.
 
+The [offline benchmark rehearsal](docs/runbooks/benchmark.md#i091-offline-rehearsal) tests interruption, recovery and evidence scoring on fictional sources. Actual three-arm comparison remains untested.
+
 ## Implementation status
 
 [AOIS-I01](docs/tasks/AOIS-I01-tool-readiness.md) supplies the diagnostic and handoff tests. I02 adds [local checkpoints, backups and recovery](docs/runbooks/private-storage.md). I03 adds [research records and offline validation](docs/runbooks/research-records.md) to the checkpoint store. I10 adds [verified private handoff](docs/runbooks/handoff.md) with a frozen sender and explicit receipt. I04 adds an offline field pack and query ledger. I05 adds private background intake and owner decisions. I06 adds an offline source registry and Norway pack. I07 adds the [offline query planner](docs/runbooks/query-planner.md) with separate discovery passes and resumable page budgets. A first bounded investigation and evidence audits follow later. Later, each finding can anchor a new truthful CV and a personalized message for review. Scheduled monitoring is optional and requires a separate instruction.
