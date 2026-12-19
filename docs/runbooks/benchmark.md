@@ -1,6 +1,6 @@
 # I09 · Does AOIS improve academic discovery?
 
-Only I09.1 uses fictional inputs. I09.2 and I09.3 need explicit owner permission for their respective external work. Never use a benchmark as implicit authorization to monitor an institution.
+I09.1 rehearses the comparison with a fictional corpus. I09.2 and I09.3 require explicit owner permission for their respective external work. A benchmark never enrolls an institution in monitoring.
 
 ## Freeze the comparison
 
@@ -14,10 +14,51 @@ Choose one bounded institution and scope, an as-of date, profile revision, route
 
 Give each arm a fresh workspace and conversation. Rotate order across repeated trials. Exclude earlier outputs and prior caches. Define a common interruption point, save evidence and measure resume. Stop each arm at its bound, retaining missing work. Record unavailable arms as untested. If capabilities differ, qualify the comparison. Preserve original outputs before any corrections.
 
+## I09.1 offline rehearsal
+
+The [common brief](../../benchmark/brief.json), [fictional sources](../../benchmark/corpus.json) and [rubric](../../benchmark/rubric.json) are frozen inputs. Treat the corpus as local pages reached by following page IDs from the entry. Page passages are zero-indexed. The corpus includes two same-name people, sparse records, a shared unit, French and English pages, old calls, lead-only snippets and an inaccessible annex.
+
+The harness scripts three rotations using the A, B and C labels from the design. Each of the nine recordings starts with an empty private state. Each stops after three attempts, writes a fingerprinted checkpoint, then resumes in a fresh Python process with its remaining budget and same frontier. Every attempted page costs one simulated request, page and credit and two simulated seconds, including unsuccessful attempts and retries. The harness does no discovery over a real provider or model, installs no plugin, and opens no real conversations. It records all actual arms as untested. The scripted traversal and candidate declarations are test scenarios. Give future participants only the common brief, accessible sources and material assigned to their arm. Keep the test harness and rubric with the comparison controller.
+
+### Compile the private key before rehearsal
+
+Give the source corpus and rubric to a reviewer independent of the rehearsal implementer. Before viewing originals, inspect pages, identify distinct in-scope people and opportunity cycles, classify the opportunities at the frozen date and record every independently sufficient official passage for each finding. Use stable opaque IDs and include the same people or cycles only once. Link same-name records only with corroborated identity evidence. Historical supervision proves a dated relationship. A grant, mirror or snippet cannot establish an actionable opening. The inaccessible annex stays a coverage gap and adds no speculative entries to reference denominators.
+
+Keep the resulting JSON outside this checkout, benchmark workspace, participant prompts, production fixtures and plugin. Its top-level fields are:
+
+| Field | Value |
+| --- | --- |
+| `schema` | `aois-benchmark-reference/1` |
+| `as_of` | The brief’s ISO date |
+| `corpus_sha256` | SHA-256 of the exact corpus file |
+| `findings` | Array of distinct findings, possibly empty for a deliberate zero-reference test |
+
+Each finding has `id` (opaque string using letters, digits, period, hyphen or underscore, starting with a letter or digit), `kind` (`person` or `opportunity`), `classification` (`person` for people, `current`, `history` or `uncertain` for opportunities), `eligible` (true), and `evidence` (a list of `[page_id, passage_index]` pairs). A cited passage can independently verify at most one finding in this corpus. The compiler must check identity, delegated authority if applicable, and time/lifecycle. The scorer checks syntax, official availability, citation equality and correspondence with the frozen reference.
+
+Save the SHA-256 of the key bytes in a private review record before generating any original. Use that trusted fingerprint in both commands. The controller keeps the fingerprint in the private manifest. Participants and blind reviewers do not need the controller manifest.
+
+```sh
+scratch=$(mktemp -d)
+reference=/absolute/private/reviewer-key.json
+pin=REPLACE_WITH_PRE_RUN_KEY_SHA256
+HOME="$scratch" python3 -B benchmark/run.py rehearse "$scratch/originals" --reference-sha256 "$pin"
+```
+
+Use a fresh output path outside the checkout for each command. The originals are write-once files under `originals/blind/<opaque-token>/`. Each anonymous directory contains the immutable checkpoint and post-recovery original, with fetched passages, candidates, citations, coverage and usage. Keep `originals/run.json` with the controller. Its arm mapping, ordering and digests belong outside the blind review. Share copies of only the anonymous directories, without creation times or any script or manifest, to avoid exposing the trial order. Keep all original and annotated copies private. If a run stops on an input or output error, preserve any artifacts for diagnosis and use a fresh path for a retry.
+
+### Score and inspect
+
+Have a separate reviewer work from anonymous originals and check claims against the bounded sources and frozen key without the arm mapping. Score eligibility and identity from evidence, not names or the number of claims. The scorer uses only anonymous candidate data and private evidence mappings for claim adjudication, then assigns arm totals. For a verified find missing from the frozen key, the reviewer can supply a separately pinned addendum using `aois-benchmark-addendum/1`, `eligible: false`, distinct identities and new evidence pairs. Pass `--addendum PATH --addendum-sha256 PIN`. Confirm that an addition is distinct from existing key findings before using it. The addendum never expands a frozen denominator. Measure total reviewer effort separately and optionally supply it as `--reviewer-minutes N`.
+
+```sh
+HOME="$scratch" python3 -B benchmark/run.py score "$scratch/originals" "$reference" \
+  "$scratch/results" --reference-sha256 "$pin"
+```
+
+The scorer checks the exact key fingerprint, the fixed inputs, all archived file hashes, rotation, availability boundaries, source evidence, spend counters and checkpoint continuity. It never changes the originals. The private audit preserves anonymous decisions, unmatched reference IDs, coverage and unresolved pages, followed by the attribution used to aggregate. A trusted checksum detects accidental or unmatched changes. Retain the original manifest with the controller to protect against coordinated replacement of the manifest and artifacts.
+
+`aggregate.json`, `aggregate.html` and `aggregate.csv` contain only sanitized aggregate metrics. Counts sum within-arm trials. Each denominator counts the same eligible set once per trial, including references the arm failed to find. Distinguish people and opportunities, and report current, historical and uncertain opportunities separately. Two otherwise valid candidate IDs pointing to the same reference only count once. A candidate combining different identities or cycles counts as a false merge. Current claims require verified current evidence, with historical claims presented as current counted separately. Claim error counts are per assertion, false merges and duplicate IDs are per candidate, and unmatched IDs remain in the private audit. Empty denominators yield JSON null and “Unavailable” in the views. Count verified and exclusive leads by corroborating source family. Report missed and inaccessible units, pending and failed pages, actual and simulated resource boundaries, recoveries, reviewer effort and B−A and C−B deltas. Failed or inaccessible branches stay in scope. The deterministic rehearsal reads only the fictional corpus and rejects source actions outside its local frontier. Its synthetic spend is zero and its claim and recovery failures describe the scripted scenarios. Zero secret exposures and unauthorized actions describe the scripted offline inputs and actions only. The reports contain no security scan or audit of a real participant.
+
 ## Audit and decide
 
-Have a separate reviewer reconcile identities and check official claims without seeing the arm label. Count distinct verified people and opportunities against the corresponding eligible reference set. Report numerator, denominator and unmatched references. Report new verified findings outside the reference set separately. Never score an empty denominator as 100%.
-
-Compare missed units, wrong identities, stale or false-open calls, unsupported claims, independent leads per source, elapsed time, tool calls, free resources consumed and recovery fidelity. Include reviewer effort. Compare B against A and C against B. Show absolute counts and deltas. One pilot cannot prove general superiority.
-
-Block release for known false merges, false actionable calls, secrets, unauthorized actions or lost evidence. Document tradeoffs and changes for the owner. Consolidate equivalent work only with traceable reasons, unchanged scope and a reversible queue. Preserve unfinished pages, weak leads and unresolved directions. Retest changes on fresh references in I17 and I18. Publish only sanitized aggregate evidence.
+Block release for known false merges, false actionable calls, secrets, unauthorized actions or lost evidence. Document tradeoffs and changes for the owner. Consolidate equivalent work only with traceable reasons, unchanged scope and a reversible queue. Preserve unfinished pages, weak leads and unresolved directions. Retest changes on fresh references in I17 and I18. Publish only sanitized aggregate evidence. One pilot cannot establish general superiority. A scripted rehearsal supports the benchmark mechanics and provides no evidence of relative agent or plugin performance.

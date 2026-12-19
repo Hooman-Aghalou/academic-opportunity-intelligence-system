@@ -20,8 +20,9 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I08.2 | Accepted and closed for offline scope | [PR #18](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/18) at `17e1d2d74775e8f89ae3a4b7d0d6c98b46683ffa` merged at `b7ac64a4168b0f66325a38b5032810be9b0dd10a`. [University and researcher dossiers](../tasks/AOIS-I08.2-dossiers.md) |
 | I08.3 | Accepted and closed for offline scope | [PR #19](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/19) at `6b68ecef6fcf55ff13d6a939f6b9daf3ede6424b` merged at `e24116b14522a59e58e16d4dc3406787576cf1c9`. [Evidence and dates](../tasks/AOIS-I08.3-evidence.md) |
 | I08.4 | Accepted and closed for offline scope | [PR #20](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/20) at `c6f0bd0a6a124fbb7e8e9e0ec57f8cd6aed1405d` merged at `444c80d51e58e7e17defd04274de494e7f07e16d`. [Offline connection health](../tasks/AOIS-I08.4-health.md) |
-| I11.7 | Assigned to one Codex implementer, independent review pending | [Offline walkthrough](../tasks/AOIS-I11.7-walkthrough.md), F65 and F72. Record actual client activation separately |
-| I09.1–I09.4 | Queued | [Benchmark](../runbooks/benchmark.md). No live work authorized |
+| I11.7 | Accepted and closed for offline and isolated installation scope | [PR #21](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/21) at `a0b6049ec92573f29458fcb0c3abbc2d657b31fa` merged at `8499006d17b49be454b8c3b2c1acf5140ff13dbe`. [Offline walkthrough](../tasks/AOIS-I11.7-walkthrough.md). Fresh-chat activation and other client proofs remain open |
+| I09.1 | Assigned to one implementer, independent review pending | [Offline synthetic benchmark](../tasks/AOIS-I09.1-benchmark.md), F73. Scripted comparison mechanics only |
+| I09.2–I09.4 | Queued | [Benchmark](../runbooks/benchmark.md). No live work authorized |
 | I12–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
 
 ## Resume before assigning

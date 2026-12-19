@@ -1,0 +1,15 @@
+{
+  "schema": "aois-benchmark-brief/1",
+  "institution": "Fallowmere Institute of Tidal Studies",
+  "profile_revision": "fictional-coastal-applicant-r1",
+  "profile": "Interests in coastal and wetland mapping, reproducible sensing and field calibration. No CV, eligibility decision or target ranking is in scope.",
+  "as_of": "2031-10-15",
+  "languages": ["en", "fr"],
+  "routes": ["doctoral", "masters/thesis", "research/project assistantship", "teaching assistantship", "scholarship/fee relief", "internship", "visiting/collaborative"],
+  "source_scope": "Use only corpus.json. Start at map. Unit, directory, careers, project, programme and repository pages are available through its links. Record the mirror as a lead source and verify claims with official evidence. Never attempt network access.",
+  "output": "Return distinct candidate people and date-qualified opportunities with quoted, indexed passages; current, historical and uncertain routes; inspected and failed pages; pending queue including pagination; measured use and recovery. Do not infer an opening from a grant or infer capacity from a project or a thesis.",
+  "limits": {"elapsed_seconds": 24, "requests": 11, "pages": 11, "credits": 11, "retries": 1, "incremental_usd": 0},
+  "simulated_request_seconds": 2,
+  "interrupt_after_requests": 3,
+  "orders": [["A", "B", "C"], ["B", "C", "A"], ["C", "A", "B"]]
+}
