@@ -99,8 +99,71 @@ async function test() {
     await page.click('#clear');
     assert(!(await page.textContent('body')).includes(university.name));
     await page.locator('#blank').waitFor();
+    const home = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'aois-dossier-'));
+    try {
+      const graph = JSON.parse(await fs.readFile(path.join(fixtures, '../research-example.json')));
+      const personName = '\u200b ＝1+1</script><img src=x>' + 'نمونه'.repeat(80);
+      graph.records.person1.name = graph.records.person2.name = personName;
+      graph.records.constructor = {...graph.records.role, end: '2026-01-01'};
+      graph.records['0'] = {...graph.records.lab, parent: 'lab'};
+      graph.records.constructor.unit = '0';
+      const source = path.join(home, 'source.json'), view = path.join(home, 'view.json');
+      const html = path.join(home, 'view.html');
+      await fs.writeFile(source, JSON.stringify(graph), {mode: 0o600});
+      for(const args of [['dossier', source, view], ['panel', view, html]]) {
+        require('node:child_process').execFileSync('python3',
+          ['-B', path.join(__dirname, '../scripts/aois.py'), ...args]);
+      }
+      await page.goto(pathToFileURL(html).href);
+      await page.locator('#directory button').first().waitFor();
+      const snap = JSON.parse(await fs.readFile(view));
+      assert.equal(await page.textContent('#directoryRevision'), snap.revision);
+      await page.selectOption('#directoryKind', 'person');
+      await page.fill('#directorySearch', 'نمونه');
+      const people = page.locator('#directory button');
+      assert.equal(await people.count(), 2);
+      const downloadCSV = async selector => {
+        const [file] = await Promise.all([page.waitForEvent('download'), page.click(selector)]);
+        return fs.readFile(await file.path(), 'utf8');
+      };
+      const filtered = await downloadCSV('#directoryCSV');
+      assert(filtered.includes(snap.revision) && filtered.includes("'" + personName));
+      assert(!filtered.includes('"call"'));
+      await people.filter({hasText:'person2'}).press('Enter');
+      assert.equal(await page.locator('#detail button').count(), 0);
+      await page.click('#toDirectory');
+      await people.filter({hasText:'person1'}).press('Enter');
+      assert(await page.locator('#detail h2').evaluate(e => e === document.activeElement));
+      assert.equal(await page.locator('#detail img').count(), 0);
+      assert.match(await page.textContent('#detail'), /Listed contact for/);
+      for(const width of [1280,375,320]){
+        await page.setViewportSize({width,height:820});
+        assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+      }
+      const researcher = await downloadCSV('#personCSV');
+      for(const id of ['role','constructor','0','lab','call','cycle','programme'])assert(researcher.includes('"'+id+'"'));
+      assert(!researcher.includes('"person2"'));
+      await page.locator('#detail button').filter({hasText:'call'}).press('Enter');
+      assert.match(await page.textContent('#detail'), /Contact/);
+      await page.click('#toDirectory');
+      assert.equal(await page.inputValue('#directoryKind'), 'person');
+      await page.click('#demo');
+      await page.click('#demo');
+      assert.equal(await people.count(), 2);
+      snap.findings.find(f=>f.id==='call').contacts=['lab'];
+      assert.equal(await page.evaluate(doc=>valid(doc),snap), false);
+      await page.evaluate(doc=>read(JSON.stringify(doc)), {...snap,findings:[]});
+      assert.match(await page.textContent('#notice'), /Invalid portfolio/);
+      assert.equal(await people.count(), 2);
+      await page.click('#clear');
+      assert(!(await page.textContent('body')).includes(personName));
+      await input.setInputFiles(view);
+      await page.locator('#directory button').first().waitFor();
+    } finally {
+      await fs.rm(home,{recursive:true,force:true});
+    }
     assert.deepEqual(problems, []);
-    console.log('PASS offline panel, empty, search, Unicode, text, URL, CSV and phone width');
+    console.log('PASS offline panel, empty, search, Unicode, text, URL, CSV, dossiers and phone width');
   } finally {
     await browser.close();
   }

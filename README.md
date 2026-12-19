@@ -25,6 +25,8 @@ Ask the [manual skill](.agents/skills/aois/SKILL.md) “Set up AOIS for me” fo
 
 Use `python3 -B scripts/aois.py --json resources` to compare versions and resource hashes. The [operation guide](docs/runbooks/operations.md) covers the Python interface, structured errors and next steps in manual and packaged modes. Existing text commands remain available.
 
+For a validated private research graph, open [university and researcher dossiers](docs/runbooks/research-records.md#open-a-university-or-researcher-dossier). Follow roles and listed contacts by finding ID, then export the matching directory or one researcher’s linked records as CSV.
+
 ## Readiness checks
 
 With the private configuration installed, run the following from the checkout on computer A. Use `local-b` on the second computer.

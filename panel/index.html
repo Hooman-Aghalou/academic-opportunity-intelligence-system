@@ -47,6 +47,12 @@ body{overflow-wrap:anywhere}#stamp{max-width:48ch}.tally{padding-bottom:9px}
 @media(max-width:850px){.metrics{grid-template-columns:1fr 1fr}.metric{border-bottom:1px solid var(--hair);padding:12px 16px}.metric b{font-size:31px}.metric span{font-size:10px}nav{padding:13px 0;gap:8px}nav small{display:none}.heading{padding:23px 0}.body{padding:16px}.uni{padding:14px}.tools select{flex:auto}#jump{width:100%}.tools input{flex-basis:100%}.wrap{width:92%}}
 @media(max-width:530px){nav .spacer{flex-basis:55%}nav button{flex:1;padding:10px 5px;font-size:13px}.metric span{letter-spacing:1px}.metric{padding:12px}.heading{padding:18px 0}}
 @media print{body{background:white}header{background:white;color:#123}.tools,nav button,nav label,#list,button,#jump{display:none}.row{break-inside:avoid}header .small{color:#123}}
+.finding{display:grid;flex:1;text-align:left;min-width:min(100%,210px);background:#f6faf7;color:var(--green)}
+.finding small{font-weight:400}.finding strong{font-size:16px}.finding>*{min-width:0}
+#detail{padding-top:20px}#detail h2{margin-bottom:10px}#detail .row,#directory .row{align-items:center}
+#detail .row{margin-top:12px}#directory .small,#detail .row .small{flex:1;min-width:min(100%,180px)}
+#directory .row .finding,#detail .row .finding{min-width:min(100%,210px)}
+#directoryRevision{font-family:monospace}
 </style>
 </head>
 <body>
@@ -66,6 +72,28 @@ body{overflow-wrap:anywhere}#stamp{max-width:48ch}.tally{padding-bottom:9px}
 <svg width="88" height="65" viewBox="0 0 88 65" fill="none" stroke="#24685c" stroke-width="2" aria-hidden="true"><circle cx="44" cy="33" r="31" fill="#e1f4e7" stroke="none"/><path d="M12 25 44 8 76 25H12ZM19 30V50M35 30V50M53 30V50M69 30V50M13 54H75M7 59H81"/><circle cx="44" cy="18" r="2"/></svg>
 <h2>No universities processed yet</h2><p>Open a portfolio snapshot from your private exports, or explore a fictional investigation to see how findings and source gaps appear.</p>
 <button id="try">Explore sample portfolio →</button></section>
+<section id="dossier" hidden aria-label="University dossier">
+ <div class="box body">
+  <div class="line"><h2 id="institutionName"></h2><span id="institutionCountry" class="tag"></span></div>
+  <p id="institutionID" class="small gap"></p>
+  <p class="gap">These links describe recorded relationships only. Roles and contacts do not establish current affiliation, supervision or funding. Cycle dates do not confirm an opening or a deadline.</p>
+  <details class="small gap"><summary>Projection revision</summary><p id="directoryRevision"></p></details>
+ </div>
+ <section class="box body" id="directoryView">
+  <h2 tabindex="-1" id="directoryHeading">University directory</h2>
+  <div class="tools">
+   <input type="search" autocomplete="off" id="directorySearch" aria-label="Search findings and direct links" placeholder="Search names, IDs or direct links…">
+   <select id="directoryKind" aria-label="Filter directory by type"><option value="">All findings</option></select>
+   <select id="directoryOrder" aria-label="Sort directory"><option value="title">Name A–Z</option><option value="kind">Type</option><option value="id">Finding ID</option></select>
+   <button id="directoryReset">Reset</button><button id="directoryCSV">Export matches CSV</button>
+  </div>
+  <p id="directoryCount" class="small tally" role="status"></p><div id="directory"></div>
+ </section>
+ <section class="box body" hidden id="findingView">
+  <div class="line"><button id="toDirectory">← University directory</button><span class="spacer"></span><button id="personCSV">Export researcher CSV</button></div>
+  <div id="detail"></div>
+ </section>
+</section>
 <div id="workspace" hidden>
 <section aria-label="University overview">
 <div class="line"><h2>Universities</h2><span id="matches" role="status" class="small"></span><span class="spacer"></span><button id="skip">Go to findings ↓</button></div>
@@ -119,6 +147,165 @@ const selected=()=>data.universities[active.current];
 const defaults=()=>['','',data.schema===cases?'saved':'deadline'];
 const el=(tag,txt,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e};
 const link=s=>{try{let u=new URL(s);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:''}catch{return ''}};
+const dossierSchema='aois-dossier/1';
+const kinds=new Map([['person','Researcher'],['unit','Unit'],['role','Role'],
+ ['programme','Programme'],['cycle','Cycle'],['opportunity','Opportunity']]);
+for(const [kind,name] of kinds)byId('directoryKind').append(new Option(name,kind));
+const directoryFilters=['directorySearch','directoryKind','directoryOrder'];
+const directoryDefaults=['','','title'];
+function validDossier(s,{str,iso,exact,hex,unique}){
+ const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(v);
+ if(!exact(s,['schema','asOf','revision','institution','name','country','findings'])||
+    !hex(s.revision)||!iso(s.asOf)||!id(s.institution)||!str(s.name)||!str(s.country)||
+    !Array.isArray(s.findings))return false;
+ const graph=new Map();
+ for(const f of s.findings){
+  if(!f||!kinds.has(f.kind)||!id(f.id)||graph.has(f.id)||f.id===s.institution)return false;
+  graph.set(f.id,f);
+ }
+ const ref=(key,kind)=>graph.get(key)?.kind===kind;
+ const span=f=>(f.start===null||iso(f.start))&&(f.end===null||iso(f.end))&&(!f.start||!f.end||f.start<=f.end);
+ const checked=new Set();
+ for(const f of s.findings){
+  const fields=names=>exact(f,['id','kind',...names.split(' ')]);
+  switch(f.kind){
+   case 'unit':{
+    if(!fields('name parent')||!str(f.name))return false;
+    const chain=new Set();let key=f.id;
+    while(key!==null&&!checked.has(key)){
+     if(chain.has(key)||!ref(key,'unit'))return false;
+     chain.add(key);key=graph.get(key).parent;
+    }
+    for(const item of chain)checked.add(item);
+    break;
+   }
+   case 'person':if(!fields('name')||!str(f.name))return false;break;
+   case 'role':if(!fields('title start end person unit')||!str(f.title)||!span(f)||
+    !ref(f.person,'person')||!ref(f.unit,'unit'))return false;break;
+   case 'programme':if(!fields('name route unit')||!str(f.name)||!str(f.route)||!ref(f.unit,'unit'))return false;break;
+   case 'cycle':if(!fields('programme label start end rolling recurring')||!str(f.label)||!span(f)||
+    !ref(f.programme,'programme')||typeof f.rolling!=='boolean'||typeof f.recurring!=='boolean')return false;break;
+   case 'opportunity':if(!fields('title route cycle contacts')||!str(f.title)||!str(f.route)||
+    !ref(f.cycle,'cycle')||!Array.isArray(f.contacts)||!unique(f.contacts)||!f.contacts.every(k=>ref(k,'person')))return false;
+  }
+ }
+ return true;
+}
+// Match storage.encode for the flat projection objects. Only fixed ASCII keys are allowed.
+async function checkRevision({revision,...snapshot}){
+ const canonical=JSON.stringify(snapshot,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?
+  Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+  .replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))+'\n';
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')===revision;
+}
+const findingName=f=>f.name||f.title||f.label;
+const describe=f=>{
+ if(f.kind==='role'||f.kind==='cycle'){
+  const dates='Start '+(f.start||'unknown')+' · End '+(f.end||'unknown');
+  return f.kind==='role'?dates:dates+' · Rolling '+(f.rolling?'yes':'no')+' · Recurring '+(f.recurring?'yes':'no');
+ }
+ return f.route?'Route · '+f.route:'';
+};
+function indexDirectory(){
+ const graph=new Map(data.findings.map(f=>[f.id,f]));
+ const links=new Map(data.findings.map(f=>[f.id,[]]));
+ for(const f of data.findings){
+  function connect(key,outward,inward){
+   links.get(f.id).push([outward,graph.get(key)]);
+   links.get(key).push([inward,f]);
+  }
+  if(f.parent)connect(f.parent,'Parent unit','Child unit');
+  if(f.person)connect(f.person,'Role holder','Role');
+  if(f.unit)connect(f.unit,'Unit',kinds.get(f.kind));
+  if(f.programme)connect(f.programme,'Programme','Cycle');
+  if(f.cycle)connect(f.cycle,'Cycle','Opportunity');
+  for(const key of f.contacts||[])connect(key,'Contact','Listed contact for');
+ }
+ return {graph,links};
+}
+function showDirectory(){
+ const {graph}=active.directory=indexDirectory();
+ byId('institutionName').textContent=data.name;
+ byId('institutionCountry').textContent=data.country;
+ byId('institutionID').textContent='Institution · '+data.institution;
+ byId('directoryRevision').textContent=data.revision;
+ for(const [kind,title] of [['unit','Units'],['person','Researchers'],['role','Roles'],['opportunity','Opportunities']]){
+  const metric=el('div','','metric');
+  metric.append(el('span',title,'label'),el('b',data.findings.filter(f=>f.kind===kind).length));
+  byId('metrics').append(metric);
+ }
+ restore(directoryFilters,active.criteria||directoryDefaults);
+ filterDirectory();
+ if(active.finding)openFinding(graph.get(active.finding),false);
+}
+function findingButton(f){
+ const b=el('button','','finding');
+ b.append(el('strong',findingName(f)),el('small',kinds.get(f.kind)+' · '+f.id));
+ b.onclick=()=>openFinding(f);
+ return b;
+}
+function filterDirectory(){
+ const [query,kind,order]=active.criteria=values(directoryFilters);
+ const {links}=active.directory;
+ const items=data.findings.filter(f=>(!kind||f.kind===kind)&&
+  [f.id,findingName(f),kinds.get(f.kind),describe(f),...links.get(f.id).map(([,g])=>g.id+' '+findingName(g))]
+  .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+ items.sort((a,b)=>(order==='kind'?kinds.get(a.kind).localeCompare(kinds.get(b.kind)):0)||
+  (order==='id'?a.id.localeCompare(b.id):findingName(a).localeCompare(findingName(b))));
+ active.directory.items=items;
+ byId('directoryCSV').disabled=!items.length;
+ byId('directoryCount').textContent=items.length+' of '+numberOf(data.findings.length,'finding');
+ const list=byId('directory');list.replaceChildren();
+ if(!items.length)list.append(el('p',data.findings.length?'No matches. Reset to see the full directory.':'No directory findings recorded.'));
+ for(const f of items){
+  const row=el('div','','row');
+  row.append(findingButton(f),el('span',describe(f),'small'),el('span',numberOf(links.get(f.id).length,'link'),'tag'));
+  list.append(row);
+ }
+}
+function openFinding(f,focus=true){
+ active.finding=f.id;
+ byId('directoryView').hidden=true;byId('findingView').hidden=false;
+ byId('personCSV').hidden=f.kind!=='person';
+ const detail=byId('detail'),heading=el('h2',findingName(f));
+ heading.tabIndex=-1;
+ detail.replaceChildren(el('p',kinds.get(f.kind)+' dossier · '+f.id,'label meta'),heading,el('p',describe(f),'gap'));
+ const {links,graph}=active.directory;
+ if(f.kind==='person')detail.append(el('p','Availability unknown in this view. Only explicit roles and opportunity contacts appear below.','small gap'));
+ if(!links.get(f.id).length)detail.append(el('p','No links recorded in this directory.','gap'));
+ for(const [relation,g] of links.get(f.id)){
+  const row=el('div','','row');
+  row.append(el('span',relation,'tag'),findingButton(g),el('span',describe(g),'small'));
+  if(f.kind==='person'&&g.unit)row.append(findingButton(graph.get(g.unit)));
+  detail.append(row);
+ }
+ if(focus){heading.focus();byId('findingView').scrollIntoView()}
+}
+byId('toDirectory').onclick=()=>{
+ const previous=active.finding;active.finding=null;
+ byId('findingView').hidden=true;byId('directoryView').hidden=false;
+ const index=active.directory.items.findIndex(f=>f.id===previous);
+ (byId('directory').children[index]?.querySelector('button')||byId('directoryHeading')).focus();
+};
+for(const key of directoryFilters)byId(key).oninput=filterDirectory;
+byId('directoryReset').onclick=()=>{restore(directoryFilters,directoryDefaults);filterDirectory()};
+function directoryCSV(items,person=''){
+ const fields=['person','unit','parent','programme','cycle','route','start','end','rolling','recurring'];
+ const records=[['revision','asOf','institution','university','country','selectedResearcher','id','kind','title',...fields,'contactIDs']];
+ for(const f of items)records.push([data.revision,data.asOf,data.institution,data.name,data.country,person,f.id,f.kind,
+  findingName(f),...fields.map(k=>f[k]===null?'unknown':String(f[k]??'')),(f.contacts||[]).join(' ')]);
+ downloadCSV(records,person?'aois-researcher.csv':'aois-directory.csv');
+}
+byId('directoryCSV').onclick=()=>directoryCSV(active.directory.items);
+byId('personCSV').onclick=()=>{
+ const {graph,links}=active.directory;
+ const items=new Set([graph.get(active.finding)]);
+ for(const [,f] of links.get(active.finding))items.add(f);
+ // Include institutional context only. Never expand into other people's roles.
+ for(const f of items)for(const key of [f.unit,f.parent,f.cycle,f.programme])if(key)items.add(graph.get(key));
+ directoryCSV(items,active.finding);
+};
 function valid(s){
  // Match Python str.strip() in both snapshot validators. U+FEFF is content.
  const str=v=>typeof v==='string'&&/[^\p{White_Space}\u001c-\u001f]/u.test(v);
@@ -127,6 +314,7 @@ function valid(s){
  const exact=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
  const hex=(x,n=64)=>typeof x==='string'&&x.length===n&&/^[a-f0-9]+$/.test(x);
  const unique=xs=>new Set(xs).size===xs.length;
+ if(s?.schema===dossierSchema)return validDossier(s,{str,iso,exact,hex,unique});
  if(s?.schema===cases){
   return exact(s,['schema','revision','asOf','profileRevision','universities'])&&
    hex(s.revision)&&iso(s.asOf)&&hex(s.profileRevision)&&Array.isArray(s.universities)&&
@@ -155,11 +343,24 @@ function show(next){
  byId('demo').textContent=demo?'Exit sample':'View sample';
  byId('clear').hidden=!privateView;
  byId('stamp').textContent=data.asOf?(data.schema===cases?'Exported ':'As of ')+data.asOf+
-   ' · Revision '+(data.schema===cases?data.revision.slice(0,12)+'…':data.revision):'Open a private snapshot to begin';
+   ' · Revision '+(data.schema===cases||data.schema===dossierSchema?data.revision.slice(0,12)+'…':data.revision):'Open a private snapshot to begin';
  byId('stamp').title=data.revision;
- const us=data.universities, all=us.flatMap(u=>u.findings);
+ const dossier=data.schema===dossierSchema;
+ document.querySelector('h1').textContent=dossier?'University dossier':'University portfolio';
+ byId('dossier').hidden=!dossier;
+ byId('findingView').hidden=true;byId('directoryView').hidden=false;
+ for(const id of ['detail','directory','institutionName','institutionCountry','institutionID','directoryRevision','directoryCount'])byId(id).replaceChildren();
+ restore(directoryFilters,directoryDefaults);
+ const us=data.universities||[], all=us.flatMap(u=>u.findings);
  const tracked=demo||data.schema===cases;
  const m=byId('metrics');m.replaceChildren();m.hidden=data===empty;
+ if(dossier){
+  rows=[];visible=[];
+  for(const id of ['list','jump','name','coverage','gaps','identity','pending','count','results'])byId(id).replaceChildren();
+  restore(filters,defaults());restore(overview,['','','']);
+  byId('workspace').hidden=byId('blank').hidden=true;
+  showDirectory();return;
+ }
  const metrics=[['Universities',us.length,'In this snapshot'],['Findings',all.length,'Across all universities']];
  if(tracked){
   const count=us.filter(u=>u.queue.length).length;
@@ -276,13 +477,16 @@ function render(){
 }
 byId('export').onclick=()=>{
  const cols=['id','kind','title','status','detail','deadline','url'];
- const cell=v=>'"'+(/^[\s\p{Cc}\p{Cf}]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(v)?"'":'')+v.replaceAll('"','""')+'"';
  const u=selected();if(!u||!rows.length)return;
  const extra=u.institution?['institution','caseRevision','staleAssessment']:[];
  const records=[['revision','asOf','university',...cols,...extra],...rows.map(f=>[data.revision,data.asOf,u.name,
    ...cols.map(k=>f[k]),...(u.institution?[u.institution,u.revision,String(f.stale)]:[])])];
+ downloadCSV(records,data===sample?'aois-sample.csv':'aois-findings.csv');
+};
+function downloadCSV(records,filename){
+ const cell=v=>'"'+(/^[\s\p{Cc}\p{Cf}]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(v)?"'":'')+v.replaceAll('"','""')+'"';
  const href=URL.createObjectURL(new Blob(['\ufeff'+records.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
- const a=el('a','');a.href=href;a.download=data===sample?'aois-sample.csv':'aois-findings.csv';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+ const a=el('a','');a.href=href;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
 };
 byId('try').onclick=byId('demo').onclick=()=>show(data===sample?saved:session(sample));
 byId('clear').onclick=()=>{show(saved=session(empty));byId('open').focus()};
@@ -294,9 +498,14 @@ byId('reset').onclick=()=>{restore(overview,['','','']);cards()};
 byId('resetFindings').onclick=()=>{restore(filters,defaults());render()};
 for(const k of filters)byId(k).oninput=render;
 for(const k of overview)byId(k).oninput=cards;
-function read(raw){
- try{const parsed=JSON.parse(raw);if(!valid(parsed))throw Error();show(saved=session(parsed))}
- catch{notice((data===sample?'Fictional sample · ':'')+'Invalid portfolio. Open an aois-panel/1 or aois-portfolio/1 JSON export. The previous view is unchanged.')}
+async function read(raw){
+ const request=generation;
+ try{
+  const parsed=JSON.parse(raw);
+  if(!valid(parsed)||(parsed.schema===dossierSchema&&!await checkRevision(parsed)))throw Error();
+  if(request===generation)show(saved=session(parsed));
+ }
+ catch{if(request===generation)notice((data===sample?'Fictional sample · ':'')+'Invalid portfolio. Open an aois-panel/1, aois-portfolio/1 or aois-dossier/1 JSON export. The previous view is unchanged.')}
 }
 byId('file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';

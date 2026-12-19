@@ -8,9 +8,9 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile
 
 if __package__:
-    from . import aois, cases, connections, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
+    from . import aois, cases, connections, dossiers, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 else:
-    import aois, cases, connections, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
+    import aois, cases, connections, dossiers, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 
 
 class UsageError(ValueError):
@@ -38,6 +38,9 @@ def parse(argv, *, human=False):
     commands.add_parser("resources", help="Report offline data versions and SHA-256 digests")
     commands.add_parser("setup").add_argument("config", type=Path)
     commands.add_parser("status")
+    dossier = commands.add_parser("dossier", help="Project a private research directory offline")
+    dossier.add_argument("file", type=Path)
+    dossier.add_argument("output", type=Path)
     render = commands.add_parser("panel")
     render.add_argument("snapshot", type=Path)
     render.add_argument("output", type=Path)
@@ -90,6 +93,9 @@ def panel(args):
     html = aois.report(snapshot)
     if snapshot["schema"] == aois.PORTFOLIO:
         onboarding.location(args.output)
+    if snapshot["schema"] == dossiers.SCHEMA:
+        dossiers.private_path(args.snapshot, source=True)
+        dossiers.private_path(args.output)
     aois.create(args.output, html)
     return dict(created=True, schema=snapshot["schema"])
 
@@ -108,7 +114,7 @@ def settings(args):
 
 # Both modes use exactly these handlers. No callback names or arbitrary paths from JSON.
 HANDLERS = {
-    "case": cases.run,
+    "case": cases.run, "dossier": dossiers.run,
     "connections": connections.run,
     "provider": providers.run,
     "onboard": onboarding.run,
@@ -120,6 +126,7 @@ HANDLERS = {
 }
 
 NEXT = {
+    "dossier": "Open the private JSON offline or use panel for a private HTML copy.",
     "case.portfolio": "Open the private JSON offline or build a private copy with panel.",
     "case": "Verify the selected IDs and revisions privately. Review stale assessments before reuse.",
     "onboard": "Verify the workspace, profile and revision privately. Review facts individually.",
