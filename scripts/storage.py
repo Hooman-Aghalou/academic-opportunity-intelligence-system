@@ -17,6 +17,9 @@ else:
     from aois import create, external, load
 
 
+CASE_SCHEMA = "aois-case/1"
+
+
 class StorageError(ValueError):
     """Only fixed, non-sensitive messages may be displayed."""
 
@@ -173,7 +176,7 @@ class Store:
         # Reject imports before creating a directory that could pollute the index.
         if not isinstance(state, dict):
             raise StorageError("Checkpoint input must be a JSON object.")
-        managed = state.get("schema") == "aois-case/1"
+        managed = state.get("schema") == CASE_SCHEMA
         if managed != (case_epoch is not None):
             raise RevisionConflict("Use the workspace case operation.")
         folder = self.folder(key)
@@ -189,7 +192,7 @@ class Store:
             if recovered and previous and recovered["profile"] != previous["profile"]:
                 raise StorageError("Backup belongs to another profile.")
             base = recovered or previous
-            if previous and managed != (previous["state"].get("schema") == "aois-case/1"):
+            if previous and managed != (previous["state"].get("schema") == CASE_SCHEMA):
                 raise RevisionConflict("Cannot change case format.")
             if managed and case_epoch != (len(transfer["chain"]) if transfer else 0):
                 raise RevisionConflict("Reopen with current authority.")

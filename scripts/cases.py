@@ -23,7 +23,7 @@ def register(commands):
             continue
         op.add_argument("institution")
         if step == "create":
-            op.add_argument("name")
+            op.add_argument("--name-file", required=True, type=Path)
         else:
             op.add_argument("revision")
             op.add_argument("epoch", type=int)
@@ -42,7 +42,7 @@ def write(path, data):
 def validate(state, identity, approvals, previous):
     profiles.shape(state, "schema workspace profile profile_revision institution name "
                           "findings queue cursors assessments")
-    require(state["schema"] == "aois-case/1")
+    require(state["schema"] == storage.CASE_SCHEMA)
     require(all(state[k] == identity[k] for k in ("workspace", "profile", "institution")))
     version = state["profile_revision"]
     require(version in approvals)
@@ -108,8 +108,7 @@ def read_case(store, identity, approvals, *, listing=False):
         head = chain[revision]
         # A workspace may also hold unbound I02/I03 checkpoints. Never
         # infer their applicant from opaque store IDs or adopt a mixed chain.
-        if listing and all(not str(doc["state"].get("schema", "")).startswith("aois-case")
-                           for doc in chain.values()):
+        if listing and all(doc["state"].get("schema") != storage.CASE_SCHEMA for doc in chain.values()):
             return None
         previous = None
         history = []
@@ -134,12 +133,16 @@ def read_case(store, identity, approvals, *, listing=False):
         return summary, proposal, state
 
 
-def create(store, identity, name):
+def create(store, identity, path):
+    onboarding.private(onboarding.location(path))
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    profiles.require(len(lines) == 1)
+    name = lines[0].strip()
     profiles.text(name)
     key = identity["institution"]
     target = store.folder(key)
     require(not os.path.lexists(target))
-    state = dict(identity, schema="aois-case/1", name=name, findings={}, queue=[],
+    state = dict(identity, schema=storage.CASE_SCHEMA, name=name, findings={}, queue=[],
                  cursors={}, assessments={})
     # Publish the entire first checkpoint at once. On interruption keep staging
     # outside the case enumeration, never promote it based on timestamps.
@@ -200,7 +203,7 @@ def run(args):
             return result
         identity["institution"] = storage.checked(args.institution)
         if args.step == "create":
-            create(store, identity, args.name)
+            create(store, identity, args.name_file)
         row, proposal, previous = read_case(store, identity, approvals)
         if args.step != "create":
             require(row["revision"] == args.revision and row["epoch"] == args.epoch)

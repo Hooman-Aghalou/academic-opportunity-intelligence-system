@@ -4,13 +4,13 @@ Follow [guided setup](workspace.md) first. Use one private POSIX account and one
 
 ## Select and resume
 
-The operator runs these commands privately. Use the workspace ID, profile ID and profile revision from onboarding as W, P and V. Use fresh absolute paths under a separate private directory outside workspaces, Git and the installation. Names, findings and queue contents stay in private files. Use a private terminal, as the creation label appears in process arguments.
+The operator runs these commands privately. Use the workspace ID, profile ID and profile revision from onboarding as W, P and V. Use fresh absolute paths under a separate private directory outside workspaces, Git and the installation. Names, findings and queue contents stay in private files. For creation, write the confirmed label as a single UTF-8 line in an owner-only file (mode 600, no links). Set NAME_FILE to its absolute path. Use a neutral filename and keep the label out of command arguments, shell history and logs.
 
 ```sh
 python3 -B scripts/aois.py --json case list "$ROOT" "$W" "$P" "$V" --output "$INDEX"
 # Only for a confirmed new university. Keep the generated ID before creation.
 ID=$(python3 -B -c 'import uuid; print(uuid.uuid4().hex)')
-python3 -B scripts/aois.py --json case create "$ROOT" "$W" "$P" "$V" "$ID" "Fictional Lake University"
+python3 -B scripts/aois.py --json case create "$ROOT" "$W" "$P" "$V" "$ID" --name-file "$NAME_FILE"
 # Use the selected institution ID, current case revision and epoch from create or list.
 python3 -B scripts/aois.py --json case resume "$ROOT" "$W" "$P" "$V" "$ID" "$REV" "$EPOCH" "$WORK"
 python3 -B scripts/aois.py --json case save "$ROOT" "$W" "$P" "$V" "$ID" "$REV" "$EPOCH" "$WORK"

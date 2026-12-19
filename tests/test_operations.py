@@ -97,8 +97,11 @@ class Parity(PluginFixture):
         pins = [root, user["workspace"], user["profile"], user["revision"]]
         self.assertEqual(self.both("case", "list", *pins)["cases"], [])
         rows = []
+        label = self.work / "label.txt"
+        label.write_text("private-canary", encoding="utf-8")
+        label.chmod(0o600)
         for mode, key in ((False, "1" * 32), (True, "2" * 32)):
-            row = self.invoke(mode, "case", "create", *pins, key, "private-canary")["result"]
+            row = self.invoke(mode, "case", "create", *pins, key, "--name-file", label)["result"]
             args = [*pins, key, row["revision"], "0"]
             path = self.work / key
             self.invoke(not mode, "case", "resume", *args, path, api=True)

@@ -25,6 +25,9 @@ class Cases(unittest.TestCase):
         self.store = storage.Store(self.root / "storage")
         self.key = "1" * 32
         self.file = self.parent / "export.json"
+        self.label = self.parent / "label.txt"
+        self.label.write_text("Canary University\n", encoding="utf-8")
+        self.label.chmod(0o600)
 
     def identity(self, root, user):
         return [root, user["workspace"], user["profile"], user["revision"]]
@@ -40,7 +43,7 @@ class Cases(unittest.TestCase):
         return self.call("case", step, *self.pins, *args, **opts)
 
     def create(self, **opts):
-        return self.case("create", self.key, "Canary University", **opts)
+        return self.case("create", self.key, "--name-file", self.label, **opts)
 
     def edit(self, row):
         self.file.unlink(missing_ok=True)
@@ -125,6 +128,29 @@ class Cases(unittest.TestCase):
         first.write_bytes(b"corrupt")
         self.case("list", error="storage")
 
+    def test_private_label(self):
+        self.case("create", self.key, "Canary University", error="usage")
+        self.label.chmod(0o644)
+        self.create(error="permission")
+        self.label.chmod(0o600)
+        alias = self.parent / "alias"
+        alias.symlink_to(self.label)
+        self.case("create", self.key, "--name-file", alias, error="permission")
+        for text in ("", " ", "Canary\nUniversity"):
+            self.label.write_text(text)
+            self.create(error="invalid_input")
+        self.assertEqual(self.case("list")["cases"], [])
+
+    def test_legacy_schema_collision_in_history(self):
+        row = self.create()
+        self.file.write_text('{"schema":"aois-casebook/1"}')
+        generic = self.call("store", "--root", self.store.root, "new", self.file)
+        self.assertEqual(self.case("list")["cases"], [row])
+        self.file.write_text("{}")
+        self.call("store", "--root", self.store.root, "save", generic["institution"], self.file,
+                  "--expected", generic["revision"])
+        self.assertEqual(self.case("list")["cases"], [row])
+
     def test_mixed_workspace(self):
         row = self.create()
         path = Path(__file__).parent / "fixtures/research-example.json"
@@ -137,7 +163,7 @@ class Cases(unittest.TestCase):
             self.store.save("7" * 32, "new", self.store.read(self.key)["state"])
         self.assertEqual(self.case("list")["cases"], [row])
         (self.store.root / ".git").mkdir()
-        self.case("create", "6" * 32, "Canary", error="permission")
+        self.case("create", "6" * 32, "--name-file", self.label, error="permission")
         self.assertFalse(self.store.folder("6" * 32).exists())
 
     def test_unpublished_legacy_attempts(self):
