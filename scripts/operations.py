@@ -8,9 +8,9 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile
 
 if __package__:
-    from . import aois, connections, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
+    from . import aois, cases, connections, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 else:
-    import aois, connections, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
+    import aois, cases, connections, handoff, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 
 
 class UsageError(ValueError):
@@ -53,7 +53,7 @@ def parse(argv, *, human=False):
     expand.add_argument("request", type=Path)
     expand.add_argument("output", type=Path)
     expand.add_argument("--pack", type=Path)
-    for module in (storage, handoff, onboarding, connections, providers, profiles, sources, planner):
+    for module in (storage, handoff, onboarding, cases, connections, providers, profiles, sources, planner):
         module.register(commands)
     return parser.parse_args(argv)
 
@@ -104,6 +104,7 @@ def settings(args):
 
 # Both modes use exactly these handlers. No callback names or arbitrary paths from JSON.
 HANDLERS = {
+    "case": cases.run,
     "connections": connections.run,
     "provider": providers.run,
     "onboard": onboarding.run,
@@ -115,6 +116,7 @@ HANDLERS = {
 }
 
 NEXT = {
+    "case": "Verify the selected IDs and revisions privately. Review stale assessments before reuse.",
     "onboard": "Verify the workspace, profile and revision privately. Review facts individually.",
     "onboard.create": "Reopen in a fresh process with the returned workspace ID and revision.",
     "setup": "Check status locally. Drive access remains unverified.",

@@ -246,7 +246,7 @@ def operate(argv):
 
 def _print_text_error(operations, name, exc):
     """Preserve the text CLI's fixed domain diagnostics and in-process exception behavior."""
-    if isinstance(exc, operations.UsageError) or (name or "").startswith(("profile.", "onboard.", "connections.", "provider.")):
+    if isinstance(exc, operations.UsageError) or (name or "").startswith(("profile.", "onboard.", "connections.", "provider.", "case.")):
         return False
     if isinstance(exc, operations.storage.StorageError) and (name or "").startswith(("store.", "handoff.")):
         label = "storage" if name.startswith("store.") else "handoff"
@@ -302,7 +302,7 @@ def main():
     elif name in ("setup", "status"):
         print("AOIS 2.1 | private config valid | checks, reminders and alerts OFF")
         print("Drive pointers only. Access and synchronization require a connected client.")
-    elif name == "resources" or name.startswith(("connections.", "provider.")):
+    elif name == "resources" or name.startswith(("connections.", "provider.", "case.")):
         print(json.dumps(result, sort_keys=True, indent=2))
     else:
         print((FORMATS.get(name) or FORMATS[name.split(".")[0]]).format(**result))

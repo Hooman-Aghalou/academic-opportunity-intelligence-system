@@ -1,4 +1,5 @@
 """Explicit local setup. No implicit root, account lookup or case selection."""
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import shutil
@@ -120,6 +121,13 @@ def create(root, sources):
 
 
 def reopen(root, workspace, expected):
+    with verified(root, workspace, expected) as (summary, _):
+        return summary
+
+
+@contextmanager
+def verified(root, workspace, expected):
+    """Hold the profile writer lock through dependent case transactions."""
     private(root, directory=True)
     check_git(root)
     marker = root / ".aois-local"
@@ -142,6 +150,7 @@ def reopen(root, workspace, expected):
         require(expected is None or expected == revision)
         # Verify ancestry and reject ambiguous orphan snapshots after interrupted writes.
         remaining = set(folder.iterdir()) - {manifest, folder / "writer.lock"}
+        approvals = {}
         current = revision
         while True:
             snapshot = folder / (current + ".json")
@@ -149,6 +158,7 @@ def reopen(root, workspace, expected):
             remaining.remove(snapshot)
             private(snapshot)
             doc = profiles.read(store, key, current)
+            approvals[current] = set(profiles.approved(doc))
             if current == revision:
                 head = doc
             if doc["parent"] == "new":
@@ -156,12 +166,13 @@ def reopen(root, workspace, expected):
                 break
             current = doc["parent"]
         require(record == binding(root, key, current))
-        return dict(workspace=record["workspace"], profile=key, revision=revision,
+        summary = dict(workspace=record["workspace"], profile=key, revision=revision,
                     sources=len(head["sources"]), facts=len(head["content"]["facts"]),
                     approved=len(profiles.approved(head)), pdf_reader=bool(shutil.which("pdftotext")),
                     automation=aois.DEFAULTS["automation"], connections="unchecked",
                     options=["Use locally", "Connect storage (simulation)",
                              "Add research tools (simulation)", "Skip for now"])
+        yield summary, approvals
 
 
 def run(args):
