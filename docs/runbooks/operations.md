@@ -24,6 +24,7 @@ The example checks definitions offline. It grants no live permissions. The same 
 | --- | --- |
 | [onboard create, onboard reopen](workspace.md) | New private local root or verified profile summary. No Drive required |
 | [connections](connections.md) | Fictional per-client settings with separate selection, authorization and operation verification |
+| [provider status, provider attempt](connections.md) | Offline readiness, per-account allowance and one permitted synthetic page. Inspect blocked results and fresh pins after failures |
 | [setup, status](workspace.md) | Validate local settings and disabled automation. No account test |
 | [profile](profile-intake.md) | Intake, propose, decide, status and export. Keep the profile ID and accepted revision |
 | [expand](field-vocabulary.md), [sources](source-registry.md), [plan](query-planner.md) | Candidate terms, ledger or audit, plan start and resume. Record the revision and pending work |

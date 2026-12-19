@@ -200,6 +200,13 @@ def _invoke(argv, *, human=False):
         response["operation"] = name
         result = operations.HANDLERS[args.action](args)
         response["result"] = result
+        if args.action == "provider":
+            response["next_steps"] = [result["next_step"]]
+            if step == "attempt" and result["blocked"]:
+                response["error"] = {"code": result["blocked"]}
+            else:
+                response["ok"] = True
+            return response
         if args.action == "connections":
             response["next_steps"] = [result["next_step"]]
             if step in ("authorize", "reconnect", "verify") and not result["authorized"]:
@@ -239,7 +246,7 @@ def operate(argv):
 
 def _print_text_error(operations, name, exc):
     """Preserve the text CLI's fixed domain diagnostics and in-process exception behavior."""
-    if isinstance(exc, operations.UsageError) or (name or "").startswith(("profile.", "onboard.", "connections.")):
+    if isinstance(exc, operations.UsageError) or (name or "").startswith(("profile.", "onboard.", "connections.", "provider.")):
         return False
     if isinstance(exc, operations.storage.StorageError) and (name or "").startswith(("store.", "handoff.")):
         label = "storage" if name.startswith("store.") else "handoff"
@@ -295,7 +302,7 @@ def main():
     elif name in ("setup", "status"):
         print("AOIS 2.1 | private config valid | checks, reminders and alerts OFF")
         print("Drive pointers only. Access and synchronization require a connected client.")
-    elif name == "resources" or name.startswith("connections."):
+    elif name == "resources" or name.startswith(("connections.", "provider.")):
         print(json.dumps(result, sort_keys=True, indent=2))
     else:
         print((FORMATS.get(name) or FORMATS[name.split(".")[0]]).format(**result))
