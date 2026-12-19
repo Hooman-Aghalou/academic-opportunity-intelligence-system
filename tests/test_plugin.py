@@ -95,7 +95,8 @@ class PluginTests(PluginFixture):
             self.assertEqual(len(names), first["files_verified"])
             self.assertEqual([x for x in names if x.endswith("SKILL.md")], ["skills/aois/SKILL.md"])
             for name in names:
-                self.assertNotRegex(name, r"(^|/)(\.|private/|profiles/|runs/|answers|AGENTS|test_)")
+                if name != ".codex-plugin/plugin.json":
+                    self.assertNotRegex(name, r"(^|/)(\.|private/|profiles/|runs/|answers|AGENTS|test_)")
                 self.assertNotIn(self.canary, archive.read(name))
                 self.assertNotIn(str(self.root).encode(), archive.read(name))
                 self.assertTrue(stat.S_ISREG(archive.getinfo(name).external_attr >> 16))
@@ -348,6 +349,35 @@ class PluginTests(PluginFixture):
                 file.unlink()
             else:
                 file.write_bytes(old)
+        plugin.verify(self.package, self.sha, self.trusted)
+
+    def test_native_manifest_and_hidden_files(self):
+        self.build()
+        name = ".codex-plugin/plugin.json"
+        native = self.package / name
+        portable = (self.package / "plugin.json").read_bytes()
+        self.assertEqual(native.read_bytes(), portable)
+        manifest = json.loads(portable)
+        self.assertEqual((manifest["category"], manifest["interface"]["category"]),
+                         ("Productivity", "Productivity"))
+        with ZipFile(self.zip) as archive:
+            self.assertEqual(archive.read(name), portable)
+            hashes = json.loads(archive.read(plugin.RECORD))["sha256"]
+            self.assertEqual(hashes[name], sha256(portable).hexdigest())
+        native.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            plugin.verify(self.package, self.sha, self.trusted)
+        self.cli("--json", "resources", denied=True)
+        native.write_bytes(plugin.encoded(dict(manifest, version="local")))
+        with self.assertRaisesRegex(ValueError, "mismatch"):
+            plugin.verify(self.package, self.sha, self.trusted)
+        self.cli("--json", "resources", denied=True)
+        native.write_bytes(portable)
+        for rogue in (native.parent / "extra.json", self.package / ".hidden"):
+            rogue.touch()
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                plugin.verify(self.package, self.sha, self.trusted)
+            rogue.unlink()
         plugin.verify(self.package, self.sha, self.trusted)
 
     def test_archive_paths_and_types(self):

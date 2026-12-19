@@ -12,6 +12,8 @@ from zipfile import BadZipFile, ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.1.0"
+MANIFESTS = ("plugin.json", ".codex-plugin/plugin.json")
+CATEGORY = "Productivity"
 NAME = f"aois-{VERSION}"
 SKILL = "skills/aois/"
 RECORD = SKILL + "build.json"
@@ -50,10 +52,10 @@ def digest(raw):
 
 def manifest():
     return encoded({
-        "name": "aois", "version": VERSION, "skills": "./skills/",
+        "name": "aois", "version": VERSION, "skills": "./skills/", "category": CATEGORY,
         "description": "Review a fictional academic portfolio and plan university research offline.",
         "interface": {
-            "displayName": "AOIS",
+            "displayName": "AOIS", "category": CATEGORY,
             "shortDescription": "Academic opportunity planning and private review",
             "defaultPrompt": ["Show me the fictional AOIS portfolio."],
         },
@@ -66,7 +68,7 @@ def marketplace():
         "plugins": [{
             "name": "aois", "source": {"source": "local", "path": "./plugins/" + NAME},
             "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
-            "category": "Productivity",
+            "category": CATEGORY,
         }],
     })
 
@@ -172,7 +174,7 @@ def archive(files):
 
 
 def read_package(path):
-    expected = {"plugin.json", RECORD, SKILL + "SKILL.md", *(SKILL + name for name in ASSETS)}
+    expected = {*MANIFESTS, RECORD, SKILL + "SKILL.md", *(SKILL + name for name in ASSETS)}
     files = {}
     if path.is_dir():
         directories = {p.as_posix() for name in expected for p in Path(name).parents}
@@ -214,7 +216,7 @@ def verify(path, revision, trusted):
             if name != RECORD and digest(raw) != recorded.get(name):
                 raise ValueError(f"SHA-256 mismatch: {name}")
         raise ValueError("Build revision or inventory mismatch")
-    if files["plugin.json"] != manifest():
+    if any(files[name] != manifest() for name in MANIFESTS):
         raise ValueError("Unexpected plugin manifest")
     return len(files)
 
@@ -230,7 +232,7 @@ def build(output, revision):
     data = sources(revision)
     data["SKILL.md"] = data.pop(SOURCE)
     files = {SKILL + name: portable(name, raw, revision) for name, raw in data.items()}
-    files["plugin.json"] = manifest()
+    files.update(dict.fromkeys(MANIFESTS, manifest()))
     # Bind the runtime to this resource set without a circular self-hash.
     entry = SKILL + "scripts/aois.py"
     hashes = {name: digest(raw) for name, raw in files.items() if name != entry}
