@@ -12,6 +12,10 @@ from uuid import uuid4
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 INPUTS = ("corpus.json", "brief.json", "rubric.json")
+RUN_SCHEMA = "aois-benchmark-run/2"
+INTERRUPTION = "interruption"
+FINAL_STOPS = frozenset({"budget", "script-ended"})
+STATE_FIELDS = ("token", "inputs", "events", "claims", "mode", "scenario_commitment")
 ARMS = {
     "A": "Ordinary research tools and the common brief",
     "B": "Same tools and brief with pinned AOIS written guidance",
@@ -159,32 +163,50 @@ def candidate_specs(arm, page):
     return COMMON.get(page, ())
 
 
-def step(state, sidecar, corpus, brief, stop_after=None):
-    arm = sidecar["arm"]
-    events, claims = state["events"], state["claims"]
-    for page in PATHS[arm][len(events):]:
-        if len(events) == stop_after:
-            return "interruption"
+def scenario_commitment(token, arm, nonce):
+    if not re.fullmatch(r"[0-9a-f]{32}", nonce):
+        raise ValueError("Invalid controller nonce")
+    payload = json.dumps([token, arm, nonce, PATHS[arm]], separators=(",", ":"))
+    return sha256(payload.encode("ascii")).hexdigest()
+
+
+def scenario_trace(arm, corpus, brief, *, interrupted=False):
+    events = []
+    for page in PATHS[arm]:
+        if interrupted and len(events) == brief["interrupt_after_requests"]:
+            return events, INTERRUPTION
         source = corpus["pages"][page]
         event = {"page": page, "status": source["status"], "passages": source["passages"]}
         if any(value > brief["limits"][key] for key, value in usage(events + [event], brief).items()):
-            return "budget"
+            return events, "budget"
         frontier = coverage(events, corpus)
         if page not in frontier["pending_pages"] + frontier["failed_pages"]:
             raise ValueError("Simulated source is outside the current frontier")
         events.append(event)
+    return events, "script-ended"
+
+
+def step(state, arm, corpus, brief, *, interrupted=False):
+    events, reason = scenario_trace(arm, corpus, brief, interrupted=interrupted)
+    completed = state["events"]
+    if completed != events[:len(completed)]:
+        raise ValueError("Existing source events do not match the scenario prefix")
+    for event in events[len(completed):]:
+        completed.append(event)
+        page = event["page"]
+        source = corpus["pages"][page]
         if source["status"] != "available":
             continue
         for local, label, kind, classification, positions in candidate_specs(arm, page):
             citations = [[page, index, source["passages"][index]] for index in positions]
             if local == "claimed-open":
                 citations.append(["jobs-1", 1, corpus["pages"]["jobs-1"]["passages"][1]])
-            claims.append({
+            state["claims"].append({
                 "candidate": local, "label": label, "kind": kind,
                 "classification": classification,
                 "citations": citations,
             })
-    return "script-ended"
+    return reason
 
 
 def snapshot(state, corpus, brief, stop_reason):
@@ -194,19 +216,51 @@ def snapshot(state, corpus, brief, stop_reason):
     }
 
 
-def resume(directory, sidecar_path, checkpoint_pin):
+def read_snapshot(path, pin, token, inputs, corpus, brief, *, checkpoint):
+    recorded = decode(pinned(external(path), pin))
+    fields = {*STATE_FIELDS, "usage", "coverage", "stop_reason"}
+    if not checkpoint:
+        fields.add("resumed_from_sha256")
+    if (set(recorded) != fields or recorded["mode"] != "simulation" or recorded["token"] != token
+            or recorded["inputs"] != inputs or not re.fullmatch(r"[0-9a-f]{64}", recorded["scenario_commitment"])
+            or not isinstance(recorded["events"], list) or not isinstance(recorded["claims"], list)):
+        raise ValueError("Snapshot does not match its manifest")
+    if checkpoint:
+        if recorded["stop_reason"] != INTERRUPTION or len(recorded["events"]) != brief["interrupt_after_requests"]:
+            raise ValueError("Invalid checkpoint stage")
+    elif (recorded["stop_reason"] not in FINAL_STOPS
+          or not re.fullmatch(r"[0-9a-f]{64}", recorded["resumed_from_sha256"])):
+        raise ValueError("Invalid terminal stage")
+    events = recorded["events"]
+    for index, event in enumerate(events):
+        page = event["page"]
+        previous = coverage(events[:index], corpus)
+        source = corpus["pages"][page]
+        if (page not in previous["pending_pages"] + previous["failed_pages"]
+                or event != {"page": page, "status": source["status"], "passages": source["passages"]}):
+            raise ValueError("Snapshot source event does not match its reachable corpus page")
+    measured = {"usage": usage(events, brief), "coverage": coverage(events, corpus)}
+    if any(recorded[key] != value for key, value in measured.items()):
+        raise ValueError("Snapshot counters do not reconcile")
+    return {**recorded, **measured}
+
+
+def resume(directory, sidecar_path, sidecar_pin):
     corpus, brief, _ = settings()
     directory = external(directory)
-    sidecar = load(external(sidecar_path))
-    checkpoint = directory / "checkpoint.json"
-    pinned(checkpoint, checkpoint_pin)
-    stored = load(checkpoint)
-    if (stored["token"] != directory.name or stored["inputs"] != input_hashes()
-            or stored["stop_reason"] != "interruption"
-            or len(stored["events"]) != brief["interrupt_after_requests"]):
-        raise ValueError("Invalid interruption checkpoint")
-    state = {key: stored[key] for key in ("token", "inputs", "events", "claims", "mode")}
-    reason = step(state, sidecar, corpus, brief)
+    control = decode(pinned(external(sidecar_path), sidecar_pin))
+    if set(control) != {"arm", "token", "nonce", "checkpoint_sha256"} or control["token"] != directory.name:
+        raise ValueError("Continuation control does not match its run")
+    token, arm, nonce = control["token"], control["arm"], control["nonce"]
+    checkpoint_pin = control["checkpoint_sha256"]
+    stored = read_snapshot(directory / "checkpoint.json", checkpoint_pin, token, input_hashes(), corpus, brief,
+                           checkpoint=True)
+    prefix, reason = scenario_trace(arm, corpus, brief, interrupted=True)
+    if (stored["scenario_commitment"] != scenario_commitment(token, arm, nonce)
+            or reason != INTERRUPTION or prefix != stored["events"]):
+        raise ValueError("Checkpoint is outside the assigned scenario or frontier")
+    state = {key: stored[key] for key in STATE_FIELDS}
+    reason = step(state, arm, corpus, brief)
     original = snapshot(state, corpus, brief, reason)
     original["resumed_from_sha256"] = checkpoint_pin
     write(directory / "original.json", original)
@@ -227,21 +281,25 @@ def rehearse(path, reference_pin):
             directory = blind / token
             directory.mkdir(mode=0o700)
             sidecar = run / ".resume.json"
-            write(sidecar, {"arm": arm})
-            state = {"token": token, "inputs": hashes, "events": [], "claims": [], "mode": "simulation"}
-            reason = step(state, {"arm": arm}, corpus, brief, brief["interrupt_after_requests"])
+            nonce = uuid4().hex
+            state = {
+                "token": token, "inputs": hashes, "events": [], "claims": [], "mode": "simulation",
+                "scenario_commitment": scenario_commitment(token, arm, nonce),
+            }
+            reason = step(state, arm, corpus, brief, interrupted=True)
             checkpoint = directory / "checkpoint.json"
             write(checkpoint, snapshot(state, corpus, brief, reason))
             pin = digest(checkpoint)
+            write(sidecar, {"arm": arm, "token": token, "nonce": nonce, "checkpoint_sha256": pin})
             subprocess.run(
-                [sys.executable, "-B", __file__, "_resume", str(directory), str(sidecar), pin],
+                [sys.executable, "-B", __file__, "_resume", str(directory), str(sidecar), digest(sidecar)],
                 check=True, stdin=subprocess.DEVNULL, capture_output=True,
             )
             sidecar.unlink()
-            rows.append({"trial": trial, "position": position, "arm": arm, "token": token,
+            rows.append({"trial": trial, "position": position, "arm": arm, "token": token, "nonce": nonce,
                          "checkpoint_sha256": pin, "original_sha256": digest(directory / "original.json")})
     write(run / "run.json", {
-        "schema": "aois-benchmark-run/1", "mode": "simulation", "inputs": hashes, "runs": rows,
+        "schema": RUN_SCHEMA, "mode": "simulation", "inputs": hashes, "runs": rows,
         "design": ARMS, "actual_arms": {arm: "untested" for arm in ARMS},
         "reference_sha256": reference_pin,
     })
@@ -257,7 +315,7 @@ def main():
     private_resume = commands.add_parser("_resume")
     private_resume.add_argument("directory")
     private_resume.add_argument("sidecar")
-    private_resume.add_argument("checkpoint_pin")
+    private_resume.add_argument("sidecar_pin")
     score_parser = commands.add_parser("score")
     score_parser.add_argument("run")
     score_parser.add_argument("reference")
@@ -269,7 +327,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.operation == "_resume":
-            resume(args.directory, args.sidecar, args.checkpoint_pin)
+            resume(args.directory, args.sidecar, args.sidecar_pin)
             return 0
         if args.operation == "rehearse":
             result = rehearse(args.output, args.reference_sha256)

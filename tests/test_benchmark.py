@@ -2,6 +2,7 @@
 import csv
 import json
 from pathlib import Path
+from shutil import copytree
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -13,7 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_plugin
 
 sys.path.insert(0, str(BENCH))
-from run import digest, input_hashes, load
+from run import coverage, digest, input_hashes, load, settings, usage
 from score import ratio
 
 
@@ -64,13 +65,18 @@ class BenchmarkTests(unittest.TestCase):
         manifest = load(self.originals / "run.json")
         self.assertEqual([r["arm"] for r in manifest["runs"]], list("ABCBCACAB"))
         self.assertEqual(len(set(r["token"] for r in manifest["runs"])), 9)
+        self.assertEqual(len(set(r["nonce"] for r in manifest["runs"])), 9)
         for row in manifest["runs"]:
             folder = self.originals / "blind" / row["token"]
             self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
             checkpoint = load(folder / "checkpoint.json")
             original = load(folder / "original.json")
+            self.assertNotIn("arm", checkpoint)
             self.assertNotIn("arm", original)
+            self.assertNotIn("nonce", checkpoint)
+            self.assertNotIn("nonce", original)
             self.assertNotIn("reference_sha256", original)
+            self.assertEqual(original["scenario_commitment"], checkpoint["scenario_commitment"])
             self.assertEqual(len(checkpoint["events"]), 3)
             self.assertEqual(original["events"][:3], checkpoint["events"])
             self.assertEqual(original["resumed_from_sha256"], row["checkpoint_sha256"])
@@ -125,8 +131,6 @@ class BenchmarkTests(unittest.TestCase):
             self.assertNotIn("outside-one", (output / f"aggregate.{suffix}").read_text(encoding="utf-8"))
 
     def test_rejects_wrong_pins_changed_originals_and_writes_inside_run(self):
-        from shutil import copytree
-
         self.assertEqual(self.scoring(self.originals, self.key, self.root / "wrong-pin", pin="0" * 64).returncode, 1)
         self.assertEqual(self.scoring(self.originals, self.key, self.originals / "nested").returncode, 1)
         copied = copytree(self.originals, self.root / "changed")
@@ -136,6 +140,126 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(self.scoring(copied, self.key, rejected).returncode, 1)
         self.assertFalse(rejected.exists())
         self.assertEqual(self.tree_digests(self.originals), self.before_score)
+
+    @staticmethod
+    def archive_path(run, row, filename="original.json"):
+        return run / "blind" / row["token"] / filename
+
+    @staticmethod
+    def rewrite(path, value):
+        path.write_text(json.dumps(value), encoding="utf-8")
+        return digest(path)
+
+    def test_resume_rejects_rehashed_controller_with_other_scenario(self):
+        copied = copytree(self.originals, self.root / "resume-swap")
+        row = load(copied / "run.json")["runs"][1]
+        original = self.archive_path(copied, row)
+        original.unlink()
+        sidecar = copied / ".resume.json"
+        control = {key: row[key] for key in ("arm", "token", "nonce", "checkpoint_sha256")}
+        wrong_pin = self.rewrite(sidecar, {**control, "arm": "C"})
+        self.assertEqual(self.command("_resume", original.parent, sidecar, wrong_pin).returncode, 1)
+        self.assertFalse(original.exists())
+        self.command("_resume", original.parent, sidecar, self.rewrite(sidecar, control), check=True)
+        self.assertEqual(load(original)["usage"]["requests"], 8)
+
+    def test_score_detects_rehashed_scenario_swap_after_blind_checkpoint_check(self):
+        copied = copytree(self.originals, self.root / "swapped-archive")
+        manifest_path = copied / "run.json"
+        manifest = load(manifest_path)
+        arm_b, arm_c = manifest["runs"][1:3]
+        original_path = self.archive_path(copied, arm_b)
+        original = load(original_path)
+        replacement = load(self.archive_path(copied, arm_c))
+        for field in ("events", "usage", "coverage", "stop_reason"):
+            original[field] = replacement[field]
+        arm_b["original_sha256"] = self.rewrite(original_path, original)
+        self.rewrite(manifest_path, manifest)
+        output = self.root / "swapped-report"
+        self.scoring(copied, self.key, output, check=True)
+        audit = load(output / "private-audit.json")
+        blind = audit["blind_results"][arm_b["token"]]
+        self.assertTrue(blind["preserved_checkpoint"])
+        self.assertNotIn("scenario_matches", blind)
+        self.assertFalse(audit["run_attribution"][1]["scenario_matches"])
+        summary = load(output / "aggregate.json")
+        self.assertEqual(summary["arms"]["B"]["counts"]["recovery_passes"], 2)
+        self.assertIn("failed_recovery", summary["release_blockers_triggered_in_rehearsal"])
+
+    def test_rehashed_overrun_and_missing_evidence_remain_blockers(self):
+        copied = copytree(self.originals, self.root / "lost-and-overrun")
+        manifest_path = copied / "run.json"
+        manifest = load(manifest_path)
+        row = manifest["runs"][2]
+        original_path = self.archive_path(copied, row)
+        original = load(original_path)
+        corpus, brief, _ = settings()
+        page = corpus["pages"]["theses"]
+        original["events"].append({"page": "theses", "status": page["status"], "passages": page["passages"]})
+        original["usage"] = usage(original["events"], brief)
+        original["coverage"] = coverage(original["events"], corpus)
+        del original["claims"][0]
+        row["original_sha256"] = self.rewrite(original_path, original)
+        self.rewrite(manifest_path, manifest)
+        output = self.root / "lost-and-overrun-report"
+        self.scoring(copied, self.key, output, check=True)
+        summary = load(output / "aggregate.json")
+        self.assertEqual(summary["arms"]["C"]["counts"]["lost_evidence"], 1)
+        self.assertGreater(summary["arms"]["C"]["counts"]["budget_violations"], 0)
+        self.assertTrue({"lost_evidence", "budget_violations", "failed_recovery"}
+                        <= set(summary["release_blockers_triggered_in_rehearsal"]))
+
+    def test_full_subjects_accept_reordered_names_and_reject_date_labels(self):
+        copied = copytree(self.originals, self.root / "changed-labels")
+        manifest_path = copied / "run.json"
+        manifest = load(manifest_path)
+        row = manifest["runs"][2]
+        original_path = self.archive_path(copied, row)
+        original = load(original_path)
+        for candidate in original["claims"]:
+            if candidate["candidate"] == "doctoral":
+                candidate["label"] = "2031"
+            if candidate["candidate"] == "new-person":
+                candidate["label"] = "Fern, Elio"
+        row["original_sha256"] = self.rewrite(original_path, original)
+        self.rewrite(manifest_path, manifest)
+        addendum = self.root / "subjects-addendum.json"
+        addition_pin = self.rewrite(addendum, {
+            "schema": "aois-benchmark-addendum/1", "as_of": "2031-10-15",
+            "corpus_sha256": input_hashes()["corpus.json"],
+            "findings": [
+                finding("test-elio", "person", "person", ("sensing-2", 0), eligible=False),
+                finding("test-phd", "opportunity", "current", ("jobs-1", 0), eligible=False),
+            ],
+        })
+        output = self.root / "labels-report"
+        self.scoring(copied, self.key, output, "--addendum", addendum,
+                     "--addendum-sha256", addition_pin, check=True)
+        blind = load(output / "private-audit.json")["blind_results"][row["token"]]
+        self.assertEqual(blind["counts"]["wrong_identities"], 1)
+        self.assertEqual(blind["counts"]["false_open"], 3)  # Date label plus two calls absent from the test key.
+        self.assertEqual(blind["outside_reference"], ["test-elio"])
+        self.assertEqual(load(output / "aggregate.json")["arms"]["C"]["counts"]["verified_outside_reference"], 5)
+
+    def test_aggregate_rejects_rehashed_archives_with_untrusted_categories(self):
+        for field, nested in (("stop_reason", None), ("coverage", "coverage_status"), ("usage", "requests")):
+            with self.subTest(field=field):
+                copied = copytree(self.originals, self.root / f"canary-{field}")
+                manifest_path = copied / "run.json"
+                manifest = load(manifest_path)
+                row = manifest["runs"][0]
+                original_path = self.archive_path(copied, row)
+                original = load(original_path)
+                target, key = (original[field], nested) if nested else (original, field)
+                canary = "PRIVATE CANARY FOR RELEASE"
+                target[key] = canary
+                row["original_sha256"] = self.rewrite(original_path, original)
+                self.rewrite(manifest_path, manifest)
+                output = self.root / f"canary-report-{field}"
+                result = self.scoring(copied, self.key, output)
+                self.assertEqual(result.returncode, 1)
+                self.assertNotIn(canary, result.stderr + result.stdout)
+                self.assertFalse(output.exists())
 
     def test_aggregate_excludes_labels_references_and_evidence(self):
         audit_path = self.report / "private-audit.json"

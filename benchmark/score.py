@@ -4,7 +4,13 @@ import csv
 from html import escape
 import re
 
-from run import ARMS, coverage, decode, external, fresh, input_hashes, load, pinned, settings, usage, write
+from run import (
+    ARMS, RUN_SCHEMA, decode, external, fresh, input_hashes, load, pinned, read_snapshot,
+    scenario_commitment, scenario_trace, settings, write,
+)
+
+STAFF_NAME = re.compile(r"\b([A-Z][a-z]+) ([A-Z][a-z]+) \(staff [A-Z]{2}-[0-9]+\)")
+CALL_ID = re.compile(r"(?<![\w-])FT-[0-9]{2}-[A-Z]+(?![\w-])")
 
 COUNTS = (
     "people_verified", "people_eligible", "opportunities_verified", "opportunities_eligible",
@@ -50,27 +56,22 @@ def reference_file(path, pin, corpus, rubric, schema, eligible):
     return by_id, by_evidence
 
 
-def validate_original(path, pin, token, inputs, corpus, brief):
-    original = decode(pinned(external(path), pin))
-    if (original["mode"] != "simulation" or original["token"] != token or original["inputs"] != inputs
-            or not isinstance(original["events"], list) or not isinstance(original["claims"], list)):
-        raise ValueError("Original does not match its manifest")
-    events = original["events"]
-    for index, event in enumerate(events):
-        page = event["page"]
-        previous = coverage(events[:index], corpus)
-        source = corpus["pages"][page]
-        if (page not in previous["pending_pages"] + previous["failed_pages"]
-                or event != {"page": page, "status": source["status"], "passages": source["passages"]}):
-            raise ValueError("Original source event does not match its reachable corpus page")
-    if original["usage"] != usage(events, brief) or original["coverage"] != coverage(events, corpus):
-        raise ValueError("Original counters do not reconcile")
-    return original
+def matches_subject(kind, label, quote):
+    label = " ".join(label.split()).casefold()
+    if kind == "opportunity":
+        return label in {code.casefold() for code in CALL_ID.findall(quote)}
+    for first, last in STAFF_NAME.findall(quote):
+        if label in {f"{first} {last}".casefold(), f"{last}, {first}".casefold()}:
+            return True
+    return False
 
 
 def matched_claim(row, pages, by_id, by_evidence, errors):
     evidence = defaultdict(set)
     for citation in row["citations"]:
+        if not isinstance(citation, list) or len(citation) != 3 or not isinstance(citation[0], str):
+            errors["bad_citations"] += 1
+            continue
         page, index, quote = citation
         passages = pages.get(page, ())
         if type(index) is not int or not 0 <= index < len(passages) or passages[index] != quote:
@@ -79,7 +80,7 @@ def matched_claim(row, pages, by_id, by_evidence, errors):
         identity = by_evidence.get((page, index))
         if identity is None:
             continue
-        if row["kind"] != by_id[identity]["kind"] or row["label"].casefold() not in quote.casefold():
+        if row["kind"] != by_id[identity]["kind"] or not matches_subject(row["kind"], row["label"], quote):
             errors["wrong_identities"] += 1
             continue
         evidence[identity].add(page)
@@ -101,7 +102,10 @@ def audit(original, checkpoint, checkpoint_pin, corpus, brief, rubric, by_id, by
     candidates = defaultdict(list)
     pages = {event["page"]: event["passages"] for event in original["events"] if event["status"] == "available"}
     for row in original["claims"]:
-        if (not row["candidate"] or not row["label"]
+        if (set(row) != {"candidate", "label", "kind", "classification", "citations"}
+                or not all(isinstance(row[key], str) and row[key].strip()
+                           for key in ("candidate", "label", "kind", "classification"))
+                or not isinstance(row["citations"], list)
                 or row["classification"] not in rubric["classification_by_kind"][row["kind"]]):
             raise ValueError("Invalid candidate declaration")
         candidates[row["candidate"]].append(row)
@@ -148,9 +152,8 @@ def audit(original, checkpoint, checkpoint_pin, corpus, brief, rubric, by_id, by
         original["events"][:len(start_events)] != start_events
         or original["claims"][:len(start_claims)] != start_claims
     )
-    metrics["recovery_passes"] = int(
+    preserved_checkpoint = (
         not metrics["lost_evidence"] and original["resumed_from_sha256"] == checkpoint_pin
-        and checkpoint["stop_reason"] == "interruption" and len(start_events) == brief["interrupt_after_requests"]
         and len(original["events"]) > len(start_events)
     )
     families = sorted({page["family"] for page in corpus["pages"].values()})
@@ -160,7 +163,8 @@ def audit(original, checkpoint, checkpoint_pin, corpus, brief, rubric, by_id, by
     } for family in families}
     eligible = {identity for identity, finding in by_id.items() if finding["eligible"]}
     return {
-        "counts": {key: metrics[key] for key in COUNTS},
+        "counts": {key: metrics[key] for key in COUNTS if key != "recovery_passes"},
+        "preserved_checkpoint": preserved_checkpoint,
         "by_source": yield_by_source,
         "decisions": decisions, "unmatched_references": sorted(eligible - verified),
         "outside_reference": outside,
@@ -169,6 +173,19 @@ def audit(original, checkpoint, checkpoint_pin, corpus, brief, rubric, by_id, by
         "inaccessible_units": sorted(units & (failed_units - seen_units)),
         "stop_reason": original["stop_reason"],
     }
+
+
+def matches_scenario(row, checkpoint, original, corpus, brief):
+    # This attribution check runs after blind adjudication. It verifies actions, independent of claims.
+    arm = row["arm"]
+    commitment = scenario_commitment(row["token"], arm, row["nonce"])
+    prefix, interrupted = scenario_trace(arm, corpus, brief, interrupted=True)
+    complete, stopped = scenario_trace(arm, corpus, brief)
+    return (
+        checkpoint["scenario_commitment"] == commitment == original["scenario_commitment"]
+        and checkpoint["events"] == prefix and checkpoint["stop_reason"] == interrupted
+        and original["events"] == complete and original["stop_reason"] == stopped
+    )
 
 
 def ratio(numerator, denominator):
@@ -284,16 +301,22 @@ def score(args):
         raise ValueError("Scoring output must be separate from the original run")
     manifest = load(external(run / "run.json"))
     inputs = input_hashes()
-    if (manifest["schema"] != "aois-benchmark-run/1" or manifest["mode"] != "simulation"
+    if (manifest["schema"] != RUN_SCHEMA or manifest["mode"] != "simulation"
             or manifest["inputs"] != inputs or manifest["reference_sha256"] != args.reference_sha256
             or manifest["actual_arms"] != {arm: "untested" for arm in ARMS}):
         raise ValueError("Run does not match the frozen inputs")
     expected = [(trial, position, arm) for trial, order in enumerate(brief["orders"], start=1)
                 for position, arm in enumerate(order, start=1)]
     rows = manifest["runs"]
+    row_fields = {"trial", "position", "arm", "token", "nonce", "checkpoint_sha256", "original_sha256"}
+    if not isinstance(rows, list) or any(set(row) != row_fields for row in rows):
+        raise ValueError("Invalid private run attribution")
     tokens = [row["token"] for row in rows]
-    if ([(row["trial"], row["position"], row["arm"]) for row in rows] != expected
-            or len(set(tokens)) != len(tokens) or any(not re.fullmatch(r"[0-9a-f]{32}", token) for token in tokens)
+    nonces = [row["nonce"] for row in rows]
+    if (any(type(row["trial"]) is not int or type(row["position"]) is not int for row in rows)
+            or [(row["trial"], row["position"], row["arm"]) for row in rows] != expected
+            or len(set(tokens)) != len(tokens) or len(set(nonces)) != len(nonces)
+            or any(not re.fullmatch(r"[0-9a-f]{32}", value) for value in tokens + nonces)
             or set(tokens) != {path.name for path in (run / "blind").iterdir()}):
         raise ValueError("Run manifest does not reproduce the fixed rotation")
     for file in (args.reference, args.addendum):
@@ -315,21 +338,35 @@ def score(args):
     if args.reviewer_minutes is not None and args.reviewer_minutes < 0:
         raise ValueError("Reviewer minutes must be nonnegative")
     blind_results = {}
+    archives = {}
     for row in rows:
         token = row["token"]
         directory = run / "blind" / token
         checkpoint_pin = row["checkpoint_sha256"]
-        checkpoint = validate_original(directory / "checkpoint.json", checkpoint_pin, token, inputs, corpus, brief)
-        original = validate_original(directory / "original.json", row["original_sha256"], token, inputs, corpus, brief)
+        checkpoint = read_snapshot(directory / "checkpoint.json", checkpoint_pin, token, inputs, corpus, brief,
+                                   checkpoint=True)
+        original = read_snapshot(directory / "original.json", row["original_sha256"], token, inputs, corpus, brief,
+                                 checkpoint=False)
+        archives[token] = checkpoint, original
         blind_results[token] = audit(original, checkpoint, checkpoint_pin, corpus, brief, rubric, by_id, by_evidence)
-    # Only aggregate attribution uses arm labels. Candidate decisions above are label-blind.
-    by_arm = {arm: [blind_results[row["token"]] for row in rows if row["arm"] == arm] for arm in ARMS}
+    # Only attribution has the scenario and private nonce. Candidate decisions are already fixed.
+    by_arm = {arm: [] for arm in ARMS}
+    attribution = []
+    for row in rows:
+        token = row["token"]
+        checkpoint, original = archives[token]
+        matches = matches_scenario(row, checkpoint, original, corpus, brief)
+        blind = blind_results[token]
+        recovery_pass = int(matches and blind["preserved_checkpoint"] and not blind["counts"]["budget_violations"])
+        counts = {**blind["counts"], "recovery_passes": recovery_pass}
+        by_arm[row["arm"]].append({**blind, "counts": counts})
+        attribution.append({**row, "scenario_matches": matches, "recovery_pass": bool(recovery_pass)})
     report = summarize(by_arm, rubric, brief, args.reviewer_minutes)
     output = fresh(output_path)
     write(output / "private-audit.json", {
         "schema": "aois-benchmark-audit/1", "mode": "simulation", "inputs": inputs,
         "reference_sha256": args.reference_sha256, "addendum_sha256": args.addendum_sha256,
-        "blind_results": blind_results, "run_attribution": rows,
+        "blind_results": blind_results, "run_attribution": attribution,
     })
     write(output / "aggregate.json", report)
     aggregate_views(output, report)

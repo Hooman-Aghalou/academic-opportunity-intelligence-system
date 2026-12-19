@@ -12,4 +12,12 @@ Follow the [offline benchmark runbook](../runbooks/benchmark.md#i091-offline-reh
 
 ## Review and disposition
 
-Independent reference compilation, independent review of the exact submitted revision, manager recommendation and owner acceptance are required. No live benchmark stage is authorized.
+Independent review of PR #22 at `0b37eda4d6790c79251ffd2ccfbaab1b79c0a81f` required changes on three P2 findings.
+
+| Finding | Disposition |
+| --- | --- |
+| A B checkpoint could continue along the C script and pass recovery | Version 2 binds the checkpoint to its scenario with a private per-run random value. Scoring verifies the trace after blind adjudication and retains lost-evidence and budget blockers. |
+| A date substring received opportunity credit and a reordered full name lost identity credit | Scoring requires the complete issuer call ID or the full cited staff name and accepts surname-comma-given formatting. |
+| An untrusted stop reason could reach the sanitized aggregate after rehashing | Scoring rejects unsupported terminal reasons and revalidates coverage and usage against the frozen corpus and observed events. |
+
+The private key, rubric, corpus and common brief are unchanged. Rehearse a fresh version 2 archive with the same pinned key. Retest the corrected revision independently, then await manager recommendation and owner acceptance. No live benchmark stage is authorized.
