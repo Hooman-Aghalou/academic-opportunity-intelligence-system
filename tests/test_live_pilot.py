@@ -85,12 +85,45 @@ class LivePilotTests(unittest.TestCase):
         new_pin = sha256(path.read_bytes()).hexdigest()
         self.assertEqual(self.command("--checkpoint", path, new_pin).returncode, 1)
 
+    def test_checkpoint_subcounters_fit_the_additional_requests(self):
+        for counter in pilot.REQUEST_SUBCOUNTERS:
+            with self.subTest(counter=counter):
+                checkpoint = self.summary("A", "partial")
+                checkpoint.update(requests=6, **{counter: 0})
+                path = self.save("checkpoint", checkpoint)
+                pin = sha256(path.read_bytes()).hexdigest()
+                final = self.rows["A"] | {"requests": 7, counter: 2}
+                self.save("A", final)
+                self.assertEqual(self.command("--checkpoint", path, pin).returncode, 1)
+
+    def test_warns_when_supplied_checkpoints_have_unequal_request_counts(self):
+        first = self.summary("A", "partial") | {"requests": 3}
+        second = self.summary("B", "partial") | {"requests": 3}
+        a = self.save("checkpoint-a", first)
+        b = self.save("checkpoint-b", second)
+        pin_a = sha256(a.read_bytes()).hexdigest()
+        result = self.command("--checkpoint", a, pin_a, "--checkpoint", b,
+                              sha256(b.read_bytes()).hexdigest())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["warnings"], [])
+
+        second["requests"] += 1
+        self.save("checkpoint-b", second)
+        result = self.command("--checkpoint", a, pin_a, "--checkpoint", b,
+                              sha256(b.read_bytes()).hexdigest())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["warnings"], ["unequal-checkpoint-request-counts"])
+        self.assertEqual(report["arms"]["A"]["checkpoint"], "pinned-counters-consistent")
+        self.assertEqual(report["arms"]["B"]["checkpoint"], "pinned-counters-consistent")
+
     def test_rejects_inconsistent_or_disclosing_summaries(self):
         private_marker = "PRIVATE-MARKER"
         for arm, change in (
             ("A", {"target": private_marker}),
             ("A", {"coverage": self.rows["A"]["coverage"] | {"map": private_marker}}),
             ("A", {"requests": True}),
+            ("A", {"pages": 5}),
             ("B", {"retries": 5}),
             ("C", {"pages": 1}),
             ("C", {"coverage": self.rows["C"]["coverage"] | {"map": "covered"}}),

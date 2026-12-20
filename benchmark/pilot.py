@@ -22,6 +22,7 @@ LIMITS = {
     "metered_or_paid_requests": 0,
 }
 FIELDS = {"schema_version", "arm", "status", "coverage", *LIMITS}
+REQUEST_SUBCOUNTERS = ("pages", "retries", "metered_or_paid_requests")
 
 
 def read_summary(path, expected=None):
@@ -37,7 +38,7 @@ def read_summary(path, expected=None):
     usage = {key: row[key] for key in LIMITS}
     if any(type(value) is not int or not 0 <= value < 2**53 for value in usage.values()):
         raise ValueError("Invalid usage counter")
-    if max(usage["retries"], usage["metered_or_paid_requests"]) > usage["requests"]:
+    if any(usage[key] > usage["requests"] for key in REQUEST_SUBCOUNTERS):
         raise ValueError("Inconsistent request counters")
     coverage = row["coverage"]
     if (not isinstance(coverage, dict) or set(coverage) != set(CRITERIA)
@@ -70,6 +71,8 @@ def audit(rows, snapshots):
             checkpoint["status"] != "partial" or final["status"] == "untested"
             or checkpoint["coverage"]["recovery"] == "covered"
             or any(checkpoint[key] > final[key] for key in LIMITS)
+            or any(final[key] - checkpoint[key] > final["requests"] - checkpoint["requests"]
+                   for key in REQUEST_SUBCOUNTERS)
         ):
             raise ValueError("Inconsistent interruption checkpoint")
         usage = {key: final[key] for key in LIMITS}
@@ -80,11 +83,13 @@ def audit(rows, snapshots):
             "budget_violations": [key for key, limit in LIMITS.items() if usage[key] > limit],
             "checkpoint": "pinned-counters-consistent" if checkpoint is not None else "not-supplied",
         }
+    checkpoint_request_counts = {checkpoint["requests"] for checkpoint in checkpoints.values()}
     return {
         "schema": "aois-live-pilot-audit/1",
         "basis": "declared-arm-summaries",
         "limits_per_arm": LIMITS,
         "arms": arms,
+        "warnings": ["unequal-checkpoint-request-counts"] if len(checkpoint_request_counts) > 1 else [],
     }
 
 
