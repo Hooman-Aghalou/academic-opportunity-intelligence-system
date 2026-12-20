@@ -22,8 +22,9 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I08.4 | Accepted and closed for offline scope | [PR #20](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/20) at `c6f0bd0a6a124fbb7e8e9e0ec57f8cd6aed1405d` merged at `444c80d51e58e7e17defd04274de494e7f07e16d`. [Offline connection health](../tasks/AOIS-I08.4-health.md) |
 | I11.7 | Accepted and closed for offline and isolated installation scope | [PR #21](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/21) at `a0b6049ec92573f29458fcb0c3abbc2d657b31fa` merged at `8499006d17b49be454b8c3b2c1acf5140ff13dbe`. [Offline walkthrough](../tasks/AOIS-I11.7-walkthrough.md). Fresh-chat activation and other client proofs remain open |
 | I09.1 | Accepted and closed for offline scope | [PR #22](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/22) at `7f37e4ab9151b89801921ee8431154a698b23842`, merged at `21e6ff0a3a82ab04742bf9412b884dd1ea17c385`. [Synthetic benchmark](../tasks/AOIS-I09.1-benchmark.md), F73. All actual arms remain untested |
-| I09.2 | Assigned, review and owner acceptance pending | [Live readiness](../tasks/AOIS-I09.2-readiness.md), F71 and F73. $0 incremental and zero metered operations. Dated real observations remain private |
-| I09.3–I09.4 | Queued | [Benchmark](../runbooks/benchmark.md). Pilot requires separate owner authorization |
+| I09.2 | Accepted and closed for readiness scope | [PR #23](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/23) at `5c42f1fa3b006f7341fd2091211409ddba2576e5`, merged at `cf257c8a96002b48c79b30bcc110448fdf13568d`. [Live readiness](../tasks/AOIS-I09.2-readiness.md), F71 and F73. Dated observations remain private |
+| I09.3 | Assigned for separately authorized bounded scope | [Pilot task](../tasks/AOIS-I09.3-pilot.md) and [runbook](../runbooks/benchmark-pilot.md). Exact private scope and live evidence stay with the manager. Implementation review and owner acceptance pending |
+| I09.4 | Queued | Compare performance and propose changes after pilot evidence review |
 | I12–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
 
 ## Resume before assigning
