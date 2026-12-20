@@ -13,3 +13,13 @@ Use Python 3.10+ and an isolated HOME. Check the full offline suite, including a
 ## Review and disposition
 
 Implementer self-tests and manager-owned readiness evidence are separate. The manager reviews the actual private observations and may report only sanitized status and outstanding gaps. An independent reviewer inspects the exact PR head for decision, privacy and authorization boundaries and reports dispositions. Owner acceptance and merge remain pending.
+
+Independent review of PR #23 at `a483266a2be794d0ab8847248fcb3158a567f157` requested three P2 changes.
+
+| Finding | Implementer disposition |
+| --- | --- |
+| An altered account could reuse previous consent and observation | Bind individually recorded approval and observation to the exact client revision, account/mode, provider, operation and scope. Check decision reference separation. The manager still inspects private originals. |
+| A prior metered observation could only pass with a date during zero-meter preflight | Require actual evidence from a distinct prior authorization window, current evidence and a matching dated reconfirmation with zero metered usage. |
+| A route could exceed an agreed ceiling while still fitting the free allowance | Enforce per-arm request and credit caps across selected operations and reserve for the full three-arm demand in each shared allowance. |
+
+The dispositions require retest and independent review of the revised PR head before owner acceptance.

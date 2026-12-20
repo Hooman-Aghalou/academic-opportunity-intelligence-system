@@ -31,6 +31,12 @@ METERED = {("openalex", "works"): "request", ("openalex", "institutions"): "requ
 SOURCE_OPERATIONS = {("native", "inspect"), *METERED}
 COUNTERS = ("incremental_spend_usd", "metered_requests", "metered_units", "paid_actions")
 LIMITS = ("incremental_spend_usd", "requests", "pages", "retries", "elapsed_seconds")
+ARMS = 3
+ROUTE_BINDING_FIELDS = ("client", "client_ref", "account_ref", "provider", "operation", "scope_ref")
+ROUTE_OPTIONAL = (
+    "account_mode", "consent_binding", "observation_binding", "prior_consent",
+    "reconfirmation", "planned_requests",
+)
 ROUTE_FIELDS = (
     "provider", "operation", "client", "client_ref", "scope_ref", "account_ref",
     "requirement", "decision", "decision_ref", "basis", "state", "evidence",
@@ -44,6 +50,7 @@ ALLOWANCE_FIELDS = (
     "reference", "provider", "account_ref", "unit", "remaining", "reserved",
     "reset_at", "evidence", "shared_budget_ref",
 )
+BINDING = re.compile(r"[a-f0-9]{64}")
 REF = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 LANGUAGE = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{2,8})*")
 UTC = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
@@ -73,12 +80,26 @@ def timestamp(value):
     return datetime.fromisoformat(value[:-1] + "+00:00")
 
 
-def stamped(value):
+def stamped(value, *extra):
     if value is not None:
-        fields(value, "reference", "checked", "expires")
+        fields(value, "reference", "checked", "expires", *extra)
         refs(value, "reference")
         require(value["reference"] is not None)
         require(timestamp(value["checked"]) < timestamp(value["expires"]))
+
+
+def valid_binding(value):
+    return value is None or isinstance(value, str) and BINDING.fullmatch(value)
+
+
+def account_mode(row):
+    return row.get("account_mode", "bound" if row["account_ref"] else "unknown")
+
+
+def route_binding(row):
+    """Fingerprint the exact route reported by an independent consent or observation record."""
+    binding = {key: row[key] for key in ROUTE_BINDING_FIELDS} | {"account_mode": account_mode(row)}
+    return sha256(json.dumps(binding, sort_keys=True, separators=(",", ":")).encode("ascii")).hexdigest()
 
 
 def valid_language(value):
@@ -103,11 +124,12 @@ def validate(data, families):
     stamped(target["agreement"])
     limits = target["pilot_limits"]
     if limits is not None:
-        fields(limits, "agreement", "scope_ref", *LIMITS)
+        optional = ("credits",) if isinstance(limits, dict) and "credits" in limits else ()
+        fields(limits, "agreement", "scope_ref", *LIMITS, *optional)
         refs(limits, "scope_ref")
         stamped(limits["agreement"])
-        for key in LIMITS:
-            quantity(limits[key])
+        for key in (*LIMITS, "credits"):
+            quantity(limits.get(key))
 
     usage = data["usage"]
     fields(usage, *COUNTERS, "pilot_started")
@@ -119,9 +141,20 @@ def validate(data, families):
     require(all(isinstance(rows, list) for rows in (routes, sources, allowances)))
     route_keys = set()
     for row in routes:
-        optional = ("account_mode",) if isinstance(row, dict) and "account_mode" in row else ()
+        optional = tuple(key for key in ROUTE_OPTIONAL if isinstance(row, dict) and key in row)
         fields(row, *ROUTE_FIELDS, *optional)
-        require(row.get("account_mode", "unknown") in ("bound", "anonymous", "unknown"))
+        require(account_mode(row) in ("bound", "anonymous", "unknown"))
+        for key in ("consent_binding", "observation_binding"):
+            require(valid_binding(row.get(key)))
+        stamped(row.get("prior_consent"))
+        reconfirmation = row.get("reconfirmation")
+        if reconfirmation is not None:
+            stamped(reconfirmation, "binding", "consent_ref", "metered_requests", "metered_units")
+            require(valid_binding(reconfirmation["binding"]))
+            refs(reconfirmation, "consent_ref")
+            for key in ("metered_requests", "metered_units"):
+                quantity(reconfirmation[key])
+        quantity(row.get("planned_requests"))
         provider = row["provider"]
         require(isinstance(provider, str) and provider in OPERATIONS
                 and row["operation"] in OPERATIONS[provider] and row["client"] in CLIENTS)
@@ -210,7 +243,8 @@ def target_issues(target, moment):
     add(issues, freshness(limits["agreement"], moment, after=target["agreement"]))
     if limits["incremental_spend_usd"] != 0:
         issues.append("pilot-ceilings-not-zero-cost")
-    if any(not limits[key] for key in ("requests", "pages", "elapsed_seconds")) or limits["retries"] is None:
+    if (any(not limits[key] for key in ("requests", "pages", "elapsed_seconds"))
+            or limits["retries"] is None or limits.get("credits") is None):
         issues.append("pilot-ceilings-incomplete")
     return issues
 
@@ -236,6 +270,53 @@ def allowance_check(row, allowance, demand, moment, preflight):
     return issues
 
 
+def proof_ref(proof):
+    return proof["reference"] if proof else None
+
+
+def approval_refs(data):
+    target = data["target"]
+    approvals = (data["preflight"], target["agreement"], (target["pilot_limits"] or {}).get("agreement"))
+    return [proof_ref(proof) for proof in approvals if proof is not None]
+
+
+def reuses_proof(references):
+    present = [reference for reference in references if reference is not None]
+    return len(present) != len(set(present))
+
+
+def during(proof, approval):
+    if proof is None or approval is None:
+        return False
+    return timestamp(approval["checked"]) <= timestamp(proof["checked"]) < timestamp(approval["expires"])
+
+
+def prior_metered_observation(proof, row, preflight):
+    return (during(proof, row.get("prior_consent")) and preflight is not None
+            and timestamp(proof["checked"]) < timestamp(preflight["checked"]))
+
+
+def metered_evidence_issues(row, data, moment, binding):
+    prior = row.get("prior_consent")
+    reconfirmation = row.get("reconfirmation")
+    preflight = data["preflight"]
+    issues = []
+    add(issues, freshness(row["evidence"], moment))
+    if prior is None or row["consent_ref"] != proof_ref(prior):
+        issues.append("metered-prior-consent-unverified")
+    if not prior_metered_observation(row["evidence"], row, preflight):
+        issues.append("metered-observation-outside-prior-consent-or-during-preflight")
+    if (reconfirmation is None or preflight is None
+            or reconfirmation["consent_ref"] != proof_ref(preflight)
+            or reconfirmation["binding"] != binding
+            or reconfirmation["metered_requests"] != 0 or reconfirmation["metered_units"] != 0
+            or freshness(reconfirmation, moment, after=preflight) is not None):
+        issues.append("metered-zero-use-reconfirmation-unverified")
+    if reuses_proof([*approval_refs(data), *(proof_ref(p) for p in (prior, row["evidence"], reconfirmation))]):
+        issues.append("decision-or-observation-proof-reused")
+    return issues
+
+
 def route_issues(row, data, moment, allowance, demand):
     issues = []
     if row["state"] != "verified":
@@ -246,29 +327,36 @@ def route_issues(row, data, moment, allowance, demand):
     preflight_issue = freshness(preflight, moment)
     if preflight_issue:
         issues.append("preflight-" + preflight_issue)
-    add(issues, freshness(row["evidence"], moment, after=preflight))
     target = data["target"]
-    agreement = target["agreement"]
-    if agreement and row["evidence"] and timestamp(row["evidence"]["checked"]) < timestamp(agreement["checked"]):
-        issues.append("operation-evidence-before-target-agreement")
     if row["client"] != data["client"] or row["client_ref"] != data["client_ref"] or row["client_ref"] is None:
         issues.append("client-binding-missing-or-mismatched")
     if row["scope_ref"] is None or row["scope_ref"] != target["scope_ref"]:
         issues.append("operation-scope-missing-or-mismatched")
-    if preflight is None or row["consent_ref"] != preflight["reference"]:
-        issues.append("operation-consent-missing-or-mismatched")
+    binding = route_binding(row)
+    if row.get("consent_binding") != binding:
+        issues.append("operation-consent-binding-missing-or-mismatched")
+    if row.get("observation_binding") != binding:
+        issues.append("operation-observation-binding-missing-or-mismatched")
     if row["terms_ref"] is None:
         issues.append("operation-terms-missing")
     if row["cost"] != "zero":
         issues.append("cost-" + row["cost"])
     route = row["provider"], row["operation"]
     if route in METERED:
-        if row["account_ref"] is None or row["top_up"] != "disabled":
+        issues.extend(metered_evidence_issues(row, data, moment, binding))
+        if row["account_ref"] is None or account_mode(row) != "bound" or row["top_up"] != "disabled":
             issues.append("metered-account-or-top-up-unverified")
         issues.extend(allowance_check(row, allowance, demand, moment, data["preflight"]))
     elif route[0] == "native":
-        mode = row.get("account_mode", "bound" if row["account_ref"] else "unknown")
-        if (mode, row["account_ref"] is None) not in (("bound", False), ("anonymous", True)):
+        add(issues, freshness(row["evidence"], moment, after=preflight))
+        agreement = target["agreement"]
+        if agreement and row["evidence"] and timestamp(row["evidence"]["checked"]) < timestamp(agreement["checked"]):
+            issues.append("operation-evidence-before-target-agreement")
+        if preflight is None or row["consent_ref"] != proof_ref(preflight):
+            issues.append("operation-consent-missing-or-mismatched")
+        if reuses_proof([*approval_refs(data), proof_ref(row["evidence"])]):
+            issues.append("decision-or-observation-proof-reused")
+        if (account_mode(row), row["account_ref"] is None) not in (("bound", False), ("anonymous", True)):
             issues.append("native-account-unverified")
         if row["top_up"] not in ("not-applicable", "disabled"):
             issues.append("top-up-unverified")
@@ -285,17 +373,23 @@ def source_issues(row, data, routes, moment):
         issues.append("source-" + row["state"])
     if row.get("basis", "unknown") != "actual":
         issues.append("source-" + row.get("basis", "unknown"))
-    add(issues, freshness(row["evidence"], moment, after=data["preflight"]))
-    agreement = data["target"]["agreement"]
-    if agreement and row["evidence"] and timestamp(row["evidence"]["checked"]) < timestamp(agreement["checked"]):
-        issues.append("source-evidence-before-target-agreement")
+    index = row["route"]
+    origin = data["routes"][index] if index is not None else None
+    if origin and (origin["provider"], origin["operation"]) in METERED:
+        add(issues, freshness(row["evidence"], moment))
+        if not prior_metered_observation(row["evidence"], origin, data["preflight"]):
+            issues.append("metered-source-outside-prior-consent-or-during-preflight")
+    else:
+        add(issues, freshness(row["evidence"], moment, after=data["preflight"]))
+        agreement = data["target"]["agreement"]
+        if agreement and row["evidence"] and timestamp(row["evidence"]["checked"]) < timestamp(agreement["checked"]):
+            issues.append("source-evidence-before-target-agreement")
     if row["scope_ref"] is None or row["scope_ref"] != data["target"]["scope_ref"]:
         issues.append("source-scope-missing-or-mismatched")
     if row["terms_ref"] is None:
         issues.append("source-terms-missing")
     if row["target_ref"] is None or row["target_ref"] != data["target"]["reference"]:
         issues.append("source-target-missing-or-mismatched")
-    index = row["route"]
     if index is None or routes[index]["status"] != "verified":
         issues.append("source-route-unverified")
     elif (routes[index]["provider"], routes[index]["operation"]) not in SOURCE_OPERATIONS:
@@ -303,10 +397,36 @@ def source_issues(row, data, routes, moment):
     return issues
 
 
+def budget_demand(routes, limits):
+    allowances = Counter()
+    requests = credits = 0
+    issues = set()
+    for row in routes:
+        unit = METERED.get((row["provider"], row["operation"]))
+        if row["decision"] != "selected" or unit is None:
+            continue
+        planned = row["planned_units"] or 0
+        allowances[row["allowance_ref"]] += ARMS * planned
+        if unit == "request":
+            requests += planned
+        else:
+            credits += planned
+            if not row.get("planned_requests"):
+                issues.add("metered-request-bound-missing")
+            requests += row.get("planned_requests") or 0
+    if limits and limits["requests"] is not None and requests > limits["requests"]:
+        issues.add("pilot-planned-requests-exceed-ceiling")
+    if limits and limits.get("credits") is not None and credits > limits["credits"]:
+        issues.add("pilot-planned-credits-exceed-ceiling")
+    return allowances, issues
+
+
 def assess(data, *, moment, families):
     validate(data, families)
     target = data["target"]
     blockers = target_issues(target, moment)
+    if reuses_proof(approval_refs(data)):
+        blockers.append("decision-proof-reused")
     preflight_issue = freshness(data["preflight"], moment)
     if preflight_issue:
         blockers.append("preflight-" + preflight_issue)
@@ -317,10 +437,8 @@ def assess(data, *, moment, families):
         blockers.append("client-revision-unknown")
 
     allowances = {row["reference"]: row for row in data["allowances"]}
-    demand = Counter()
-    for row in data["routes"]:
-        if row["decision"] == "selected" and (row["provider"], row["operation"]) in METERED:
-            demand[row["allowance_ref"]] += row["planned_units"] or 0
+    demand, budget_issues = budget_demand(data["routes"], target["pilot_limits"])
+    blockers.extend(budget_issues)
     routes = []
     for row in data["routes"]:
         issues = route_issues(row, data, moment, allowances.get(row["allowance_ref"]), demand[row["allowance_ref"]])

@@ -18,6 +18,9 @@ DATE = "2026-01-02T12:00:00Z"
 EARLY = "2026-01-02T10:00:00Z"
 CHECKED = "2026-01-02T11:00:00Z"
 EXPIRY = "2026-01-02T13:00:00Z"
+PRIOR_CONSENT = "2026-01-02T08:00:00Z"
+PRIOR_OBSERVATION = "2026-01-02T09:00:00Z"
+PRIOR_EXPIRY = "2026-01-02T09:30:00Z"
 
 
 def proof(ref, checked=CHECKED, expires=EXPIRY):
@@ -25,14 +28,36 @@ def proof(ref, checked=CHECKED, expires=EXPIRY):
 
 
 def route(operation, **changes):
-    return {
+    row = {
         "provider": "native", "operation": operation, "client": "local-a",
         "client_ref": "private-client-12", "scope_ref": "private-scope",
         "account_ref": "private-account", "requirement": "required", "decision": "selected",
-        "decision_ref": None, "basis": "actual", "state": "verified", "evidence": proof("route-proof"),
+        "decision_ref": None, "basis": "actual", "state": "verified", "evidence": proof("route-" + operation),
         "consent_ref": "preflight-proof", "terms_ref": "route-terms", "cost": "zero",
         "top_up": "not-applicable", "allowance_ref": None, "planned_units": 0, "gap_ref": None,
     } | changes
+    binding = readiness_cli.route_binding(row)
+    return row | {"consent_binding": binding, "observation_binding": binding}
+
+
+def metered_route(operation="works", **changes):
+    row = route(operation, **({
+        "provider": "openalex", "requirement": "optional", "planned_units": 4,
+        "allowance_ref": "pool", "top_up": "disabled", "consent_ref": "earlier-" + operation,
+        "evidence": proof("metered-" + operation, PRIOR_OBSERVATION),
+        "prior_consent": proof("earlier-" + operation, PRIOR_CONSENT, PRIOR_EXPIRY),
+    } | changes))
+    row["reconfirmation"] = proof("zero-use-" + operation) | {
+        "binding": row["consent_binding"], "consent_ref": "preflight-proof",
+        "metered_requests": 0, "metered_units": 0,
+    }
+    return row
+
+
+def allowance(**changes):
+    return {"reference": "pool", "provider": "openalex", "account_ref": "private-account", "unit": "request",
+            "remaining": 26, "reserved": 2, "reset_at": EXPIRY, "evidence": proof("allowance"),
+            "shared_budget_ref": "shared-queue"} | changes
 
 
 def source(family, **changes):
@@ -54,7 +79,7 @@ def record():
                    "scope_ref": "private-scope", "country_pack": "available", "manual_plan_ref": None,
                    "languages": ["en"], "pilot_limits": {"agreement": proof("cap-proof"),
                        "scope_ref": "private-scope", "incremental_spend_usd": 0,
-                       "requests": 40, "pages": 20, "retries": 2, "elapsed_seconds": 100}},
+                       "requests": 40, "credits": 0, "pages": 20, "retries": 2, "elapsed_seconds": 100}},
         "routes": [route("search"), route("inspect")],
         "sources": [source(family) for family in ("structure", "directory", "employment", "repository")],
         "allowances": [],
@@ -183,7 +208,7 @@ class LiveReadinessTests(unittest.TestCase):
                 data["routes"][0].update(change)
                 self.assertIn(issue, assess(data)["routes"][0]["issues"])
         data = record()
-        data["routes"][0].update(account_ref=None, account_mode="anonymous")
+        data["routes"][0] = route("search", account_ref=None, account_mode="anonymous")
         self.assertEqual(assess(data)["status"], "ready-for-separate-review")
 
     def test_verified_source_requires_exact_target_scope_and_inspection(self):
@@ -228,14 +253,8 @@ class LiveReadinessTests(unittest.TestCase):
 
     def test_metered_allowances_share_remaining_balance_and_need_reset_proof(self):
         data = record()
-        data["routes"] += [
-            route(operation, provider="openalex", requirement="optional", planned_units=4,
-                  allowance_ref="pool", top_up="disabled")
-            for operation in ("works", "institutions")
-        ]
-        pool = {"reference": "pool", "provider": "openalex", "account_ref": "private-account", "unit": "request",
-                "remaining": 10, "reserved": 2, "reset_at": EXPIRY, "evidence": proof("allowance"),
-                "shared_budget_ref": "shared-queue"}
+        data["routes"] += [metered_route(operation) for operation in ("works", "institutions")]
+        pool = allowance()
         self.assertIn("allowance-missing", assess(data)["routes"][2]["issues"])
         data["allowances"] = [pool]
         self.assertEqual(assess(data)["status"], "ready-for-separate-review")
@@ -259,6 +278,100 @@ class LiveReadinessTests(unittest.TestCase):
         data["allowances"].append(pool | {"reference": "second-pool"})
         with self.assertRaises(ValueError):
             assess(data)
+
+    def test_independent_consent_and_observation_bindings_reject_account_replay(self):
+        for key, altered in (("account_ref", "other-account"), ("account_mode", "anonymous"),
+                             ("operation", "inspect"), ("client", "local-b"), ("client_ref", "other-build"),
+                             ("scope_ref", "other-scope")):
+            with self.subTest(key=key):
+                data = record()
+                candidate = data["routes"][0]
+                candidate[key] = altered
+                if key == "operation":
+                    data["routes"].pop()
+                    for row in data["sources"]:
+                        row["route"] = None
+                issues = assess(data)["routes"][0]["issues"]
+                self.assertIn("operation-consent-binding-missing-or-mismatched", issues)
+                self.assertIn("operation-observation-binding-missing-or-mismatched", issues)
+        data = record()
+        candidate = data["routes"][0]
+        candidate["account_ref"] = "other-account"
+        candidate["consent_binding"] = readiness_cli.route_binding(candidate)
+        self.assertIn("operation-observation-binding-missing-or-mismatched", assess(data)["routes"][0]["issues"])
+        del data["routes"][1]["observation_binding"]
+        self.assertIn("operation-observation-binding-missing-or-mismatched", assess(data)["routes"][1]["issues"])
+
+    def test_decisions_and_observation_require_distinct_proofs(self):
+        data = record()
+        data["target"]["agreement"] = deepcopy(data["preflight"])
+        self.assertIn("decision-proof-reused", assess(data)["blockers"])
+        data = record()
+        data["target"]["pilot_limits"]["agreement"] = deepcopy(data["target"]["agreement"])
+        self.assertIn("decision-proof-reused", assess(data)["blockers"])
+        data = record()
+        data["routes"][0]["evidence"]["reference"] = data["preflight"]["reference"]
+        self.assertIn("decision-or-observation-proof-reused", assess(data)["routes"][0]["issues"])
+
+    def test_metered_operation_must_predate_preflight_and_fit_earlier_authority(self):
+        data = record()
+        data["routes"].append(metered_route())
+        data["allowances"] = [allowance()]
+        self.assertEqual(assess(data)["status"], "ready-for-separate-review")
+        original = deepcopy(data["routes"][2])
+        for change, issue in (
+            ({"prior_consent": None}, "metered-prior-consent-unverified"),
+            ({"prior_consent": proof("earlier-works", PRIOR_OBSERVATION, PRIOR_EXPIRY),
+              "evidence": proof("old", PRIOR_CONSENT)}, "metered-observation-outside-prior-consent-or-during-preflight"),
+            ({"evidence": proof("boundary", PRIOR_EXPIRY)}, "metered-observation-outside-prior-consent-or-during-preflight"),
+            ({"evidence": proof("during-preflight", EARLY)}, "metered-observation-outside-prior-consent-or-during-preflight"),
+            ({"evidence": proof("expired", PRIOR_OBSERVATION, DATE)}, "expired-evidence"),
+            ({"reconfirmation": None}, "metered-zero-use-reconfirmation-unverified"),
+            ({"reconfirmation": original["reconfirmation"] | {"binding": "0" * 64}},
+             "metered-zero-use-reconfirmation-unverified"),
+            ({"reconfirmation": original["reconfirmation"] | {"checked": PRIOR_OBSERVATION}},
+             "metered-zero-use-reconfirmation-unverified"),
+            ({"reconfirmation": original["reconfirmation"] | {"metered_units": 1}},
+             "metered-zero-use-reconfirmation-unverified"),
+            ({"reconfirmation": original["reconfirmation"] | {"reference": "metered-works"}},
+             "decision-or-observation-proof-reused"),
+        ):
+            with self.subTest(change=change):
+                data["routes"][2] = original | change
+                self.assertIn(issue, assess(data)["routes"][2]["issues"])
+
+    def test_new_source_retrieval_cannot_be_credited_as_prior_metered_evidence(self):
+        data = record()
+        data["routes"].append(metered_route())
+        data["allowances"] = [allowance()]
+        data["sources"].append(source("scholarly", route=2, evidence=proof("old-source", PRIOR_OBSERVATION)))
+        self.assertEqual(assess(data)["sources"][-1]["status"], "verified")
+        data["sources"][-1]["evidence"] = proof("retrieved-during-preflight")
+        self.assertIn("metered-source-outside-prior-consent-or-during-preflight",
+                      assess(data)["sources"][-1]["issues"])
+
+    def test_request_and_credit_ceiling_apply_per_arm_independently_of_quota(self):
+        data = record()
+        data["routes"].append(metered_route(planned_units=9))
+        data["allowances"] = [allowance(remaining=100)]
+        limits = data["target"]["pilot_limits"]
+        limits["requests"] = 1
+        self.assertIn("pilot-planned-requests-exceed-ceiling", assess(data)["blockers"])
+        limits["requests"] = 9
+        self.assertEqual(assess(data)["status"], "ready-for-separate-review")
+        data["routes"].append(metered_route("map", provider="firecrawl", planned_units=4, planned_requests=2,
+                                            allowance_ref="firecrawl-pool"))
+        data["allowances"].append(allowance(reference="firecrawl-pool", provider="firecrawl", unit="credit"))
+        limits["credits"] = 3
+        result = assess(data)
+        self.assertIn("pilot-planned-credits-exceed-ceiling", result["blockers"])
+        self.assertIn("pilot-planned-requests-exceed-ceiling", result["blockers"])
+        limits.update(credits=4, requests=11)
+        self.assertEqual(assess(data)["status"], "ready-for-separate-review")
+        del data["routes"][-1]["planned_requests"]
+        self.assertIn("metered-request-bound-missing", assess(data)["blockers"])
+        del limits["credits"]
+        self.assertIn("pilot-ceilings-incomplete", assess(data)["blockers"])
 
     def test_bad_types_and_duplicate_scope_are_rejected(self):
         for change in ({"routes": "text"}, {"client_ref": "https://example.invalid/?secret=fixture"},
