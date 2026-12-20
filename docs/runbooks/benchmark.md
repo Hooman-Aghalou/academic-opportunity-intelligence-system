@@ -1,6 +1,6 @@
 # I09 · Does AOIS improve academic discovery?
 
-I09.1 rehearses the comparison with a fictional corpus. I09.2 and I09.3 require explicit owner permission for their respective external work. A benchmark never enrolls an institution in monitoring.
+I09.1 rehearses the comparison with a fictional corpus. Use the [I09.2 readiness preflight](benchmark-readiness.md) to review dated private evidence before proposing a pilot. I09.2 and I09.3 require explicit owner permission for their respective external work. A benchmark never enrolls an institution in monitoring.
 
 ## Freeze the comparison
 
