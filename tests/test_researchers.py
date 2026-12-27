@@ -87,16 +87,55 @@ class ResearcherTests(unittest.TestCase):
             self.pin()
             self.assertEqual(self.audit()["inventory"]["weak"]["works"]["paper"]["affiliation"], "unknown")
 
-    def test_new_and_moved_have_independent_roles(self):
+    def current_roster(self):
         self.graph["checked"] = dict(kind="claim", subject="job", predicate="fact", value="current role",
             route=None, effective="2026-02-01", verified="2026-02-01", confidence="high",
             status="verified", supports=["roster"], refutes=[], timezone=None)
-        self.pin()
-        self.assertEqual(self.audit()["inventory"]["new"]["roles"]["job"]["status"], "unknown")
         self.ledger["access"]["staff"]["valid_through"] = "2026-02-01"
         self.graph["staff-en"]["retrieved"] = "2026-02-01"
         next(o for o in self.ledger["observations"] if o["reference"] == "staff-en")["observed"] = "2026-02-01"
         self.pin()
+
+    def test_unconfirmed_placement_blocks_current_even_for_descendants(self):
+        self.current_roster()
+        for key in ("hidden", "farm"):
+            with self.subTest(unit=key):
+                screen = self.mapping["units"][key]
+                placement = screen["placement"]
+                screen["placement"] = []
+                self.pin()
+                person = self.audit()["inventory"]["new"]
+                self.assertEqual(person["roles"]["job"]["status"], "unknown")
+                self.assertIn("roster", person["channels"]["directory"])
+                screen["placement"] = placement
+
+    def test_identical_roster_row_cannot_verify_distinct_appointments(self):
+        self.current_roster()
+        self.graph["copy"] = dict(self.graph["roster"], subjects=["guest", "second", "hidden"])
+        self.mapping["reconciled"]["staff-en"].append("copy")
+        self.graph["second"] = dict(self.graph["job"], person="guest", evidence=["copy"])
+        self.graph["second-claim"] = dict(self.graph["checked"], subject="second", supports=["copy"])
+        copy = self.graph["copy"]
+        for locator, passage in ((" ＳＴＡＦＦ ", "Other roster row"),
+                                 ("Different locator", self.graph["roster"]["passage"].upper()),
+                                 ("Staff", self.graph["roster"]["passage"])):
+            with self.subTest(locator=locator):
+                copy.update(locator=locator, passage=passage)
+                self.pin()
+                people = self.audit()["inventory"]
+                self.assertEqual(people["new"]["roles"]["job"]["status"], "unknown")
+                self.assertEqual(people["guest"]["roles"]["second"]["status"], "unknown")
+        copy.update(locator="Staff 2", passage="Guest is a different adjunct in the Tree Lab.")
+        self.pin()
+        self.assertEqual(self.audit()["inventory"]["guest"]["roles"]["second"]["status"], "current")
+
+    def test_new_and_moved_have_independent_roles(self):
+        self.current_roster()
+        self.graph["staff-en"]["retrieved"] = "2026-01-02"
+        next(o for o in self.ledger["observations"] if o["reference"] == "staff-en")["observed"] = "2026-01-02"
+        self.pin()
+        self.assertEqual(self.audit()["inventory"]["new"]["roles"]["job"]["status"], "unknown")
+        self.current_roster()
         row = self.audit()["inventory"]["new"]
         self.assertEqual(row["roles"]["job"]["status"], "current")
         self.assertEqual(row["supervision"], "unknown")
@@ -197,6 +236,67 @@ class ResearcherTests(unittest.TestCase):
         self.review["units"]["hidden"]["lab"] = ["p-groups-en"]
         self.assertTrue(any(g["reason"] == "unit_people_check" and g["unit"] == "hidden"
                             and g["channel"] == "lab" for g in self.audit()["gaps"]))
+
+    def test_original_and_resolved_author_slots_include_unlisted_evidence(self):
+        graph = self.graph
+        graph["copy"] = dict(graph["foreign"], locator="  Ａuthor  1 ", observation="other-page",
+                             subjects=["junior", "paper"])
+        graph["alternate"] = dict(graph["works"], url="https://EXAMPLE.org:443/works#author2")
+        graph["other-page"] = dict(graph["works-en"], source="alternate", resolved="https://redirect.invalid/alt")
+        for original, resolved, credited in (
+                ("https://EXAMPLE.org:443/works#author2", "https://redirect.invalid/alt", False),
+                ("https://redirect.invalid/alt", "https://EXAMPLE.ORG:443/works#alternate", False),
+                ("https://example.org/Works", "https://example.org/works?B=1", True)):
+            with self.subTest(original=original):
+                graph["alternate"]["url"] = original
+                graph["other-page"]["resolved"] = resolved
+                self.pin()
+                people = self.audit()["inventory"]
+                self.assertEqual(bool(people["moved"]["target_works"]), credited)
+                self.assertIn("copy", people["junior"]["channels"]["unknown"])
+        graph["alternate"]["url"] = "https://example.org/works"
+        for author in ("guest", "moved"):
+            graph["copy"]["subjects"] = [author, "paper"]
+            self.pin()
+            self.assertFalse(self.audit()["inventory"]["moved"]["target_works"])
+
+    def test_renamed_map_check_cannot_substitute_for_unit_people_read(self):
+        original = self.graph["p-groups-en"]
+        self.graph["again"] = dict(original)
+        self.mapping["reconciled"]["groups-en"].append("again")
+        self.review["units"]["hidden"]["lab"] = ["again"]
+        for locator, passage in (("New section", original["passage"].upper()),
+                                 ("  ＵＮＩＴＳ  ", "Rewritten structural text.")):
+            self.graph["again"].update(locator=locator, passage=passage)
+            self.pin()
+            self.assertTrue(any(g["reason"] == "unit_people_check" and g["unit"] == "hidden"
+                                and g["channel"] == "lab" for g in self.audit()["gaps"]))
+
+    def test_overlapping_passes_in_different_languages_keep_leads(self):
+        for ref, label in zip(("works-en", "works-nb", "works-nn"), ("topic", "text", "history")):
+            obs = next(o for o in self.ledger["observations"] if o["reference"] == ref)
+            obs.update(filters=["Topic3"], years="2024-2026")
+            self.review["passes"][ref].update(channel=label, query="Topic3")
+        self.pin()
+        report = self.audit()
+        self.assertTrue(any(g["reason"] == "overlapping_passes" for g in report["gaps"]))
+        self.assertFalse(set(self.review["passes"]).intersection(report["checked_observations"]))
+        self.assertIn("slot", report["inventory"]["moved"]["channels"]["topic"])
+        self.assertEqual({g["channel"] for g in report["gaps"] if g["reason"] == "missing_pass"},
+                         {"institution", "topic", "text", "history"})
+
+    def test_period_limited_history_needs_an_independent_earlier_window(self):
+        obs = next(o for o in self.ledger["observations"] if o["reference"] == "works-nb")
+        self.review["passes"]["works-nb"].update(channel="history", query="prior")
+        for years, filters, valid in (("2024-2026", [], False), ("1980-1990", ["Topic3"], False),
+                                      ("unknown", [], False), ("1980-1990", [], True)):
+            with self.subTest(years=years, filters=filters):
+                obs.update(years=years, filters=filters)
+                self.pin()
+                result = self.audit()
+                self.assertEqual("works-nb" in result["checked_observations"], valid)
+                self.assertTrue(any(g.get("observation") == "works-nb" and g["reason"] == "limited_years"
+                                    for g in result["gaps"]))
 
     def test_stale_and_incomplete_reviews(self):
         for section in ("passes", "authorships", "units"):

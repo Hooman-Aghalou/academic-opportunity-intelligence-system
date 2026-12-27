@@ -1,6 +1,8 @@
 """Offline researcher inventory over pinned I03 evidence and I12 map decisions."""
 from collections import defaultdict
 from pathlib import Path
+import re
+from unicodedata import normalize
 
 if __package__:
     from . import aois, dossiers, institution_map, records, sources, storage, vocabulary
@@ -45,10 +47,15 @@ def prepare(data, ledger, mapping):
     return shell, report
 
 
+def scope_term(value):
+    return " ".join(normalize("NFKC", value).casefold().split())
+
+
 def channels(ledger, report, passes, gaps):
     """Keep earlier and failed visits as leads. Only full latest checks can verify a role."""
     visits = {}
     known = defaultdict(set)
+    scopes = defaultdict(list)
     inspected = set()
     for check in report["checks"]:
         family = check["family"]
@@ -72,6 +79,11 @@ def channels(ledger, report, passes, gaps):
                     require(entry["query"] in obs["filters"])
                 if channel == "history":
                     require(obs["years"])
+                if channel != "unknown":
+                    # Language and the chosen label do not distinguish duplicate query scopes.
+                    filters = frozenset(scope_term(f) for f in obs["filters"])
+                    scope = (check["instance"], filters, scope_term(obs["years"] or ""))
+                    scopes[scope].append(ref)
             else:
                 channel = CHANNELS[family]
             visits[ref] = channel
@@ -83,6 +95,13 @@ def channels(ledger, report, passes, gaps):
             issues = set(check["issues"])
             if channel in ("topic", "text", "history"):
                 issues.discard("filtered_scope")
+            if family == "scholarly" and obs["years"]:
+                gaps.append(dict(reason="limited_years", observation=ref, years=obs["years"]))
+            if channel == "history":
+                span = re.fullmatch(r"([0-9]{4})-([0-9]{4})", obs["years"])
+                if (obs["filters"] or not span
+                        or not (0 < int(span[1]) <= int(span[2]) < int(report["as_of"][:4]))):
+                    issues.add("history_scope_unresolved")
             if not issues:
                 inspected.add(ref)
             else:
@@ -93,6 +112,12 @@ def channels(ledger, report, passes, gaps):
             gaps.append(dict(reason="mixed_pass_instance", instance=instance, language=language, channels=sorted(labels)))
             inspected.difference_update(obs["reference"] for obs in ledger["observations"]
                                         if obs["instance"] == instance and obs["language"] == language)
+    for (instance, _, _), refs in scopes.items():
+        labels = {visits[ref] for ref in refs}
+        if len(labels) > 1:
+            gaps.append(dict(reason="overlapping_passes", instance=instance, channels=sorted(labels),
+                             observations=sorted(refs)))
+            inspected.difference_update(refs)
     for channel in (*CHANNELS.values(), *SCHOLARLY):
         if not any(visits[ref] == channel for ref in inspected):
             gaps.append(dict(reason="missing_pass", channel=channel))
@@ -129,20 +154,45 @@ def affiliation(graph, work, person, root, decision, visits, inspected, ambiguou
 
 
 def ambiguous_slots(graph):
-    """Copies of the same locator must not identify different author slots on one work."""
+    """Compare explicit subjects on both pages, including evidence omitted from a work's list."""
     slots = defaultdict(set)
     citations = defaultdict(list)
-    for work, row in graph.items():
-        if row["kind"] != "output":
+    for key, row in graph.items():
+        if row["kind"] != "evidence":
             continue
-        for key in row["evidence"]:
-            evidence = graph[key]
-            observation = graph[evidence["observation"]]
-            locator = " ".join(evidence["locator"].casefold().split())
-            slot = (work, observation["resolved"], locator)
-            slots[slot].update(set(evidence["subjects"]) & set(row["authors"]))
-            citations[slot].append(key)
+        subjects = row["subjects"]
+        people = {s for s in subjects if graph[s]["kind"] == "person"}
+        works = {s for s in subjects if graph[s]["kind"] == "output"}
+        roles = {s for s in subjects if graph[s]["kind"] == "role"}
+        if not people or not (works or roles):
+            continue
+        # A conflicting target assignment for the same author also needs review.
+        institutions = frozenset(s for s in subjects if graph[s]["kind"] == "institution")
+        for page, field, value in institution_map.passages(graph, [key]):
+            if field == "locator":
+                for work in works:
+                    slot = (work, page, field, value)
+                    slots[slot].update((person, institutions) for person in people)
+                    citations[slot].append(key)
+            if roles:
+                slot = ("roster", page, field, value)
+                slots[slot].add((frozenset(roles), frozenset(people)))
+                citations[slot].append(key)
     return {key for slot, ids in citations.items() if len(slots[slot]) > 1 for key in ids}
+
+
+def verified_placement(report, unit):
+    """Require the I12 placement chain all the way to the confirmed boundary."""
+    if not report["boundary_confirmed"]:
+        return False
+    unresolved = {g["unit"] for g in report["gaps"]
+                  if g["reason"] in ("placement_unconfirmed", "disputed_fact") and "unit" in g}
+    while unit != report["institution"]:
+        screen = report["units"][unit]
+        if unit in unresolved or screen["decision"] == "outside":
+            return False
+        unit = screen["parent"]
+    return True
 
 
 def official(graph, key, visits, inspected):
@@ -151,7 +201,7 @@ def official(graph, key, visits, inspected):
             and graph[graph[ref]["source"]]["authority"] == "issuer")
 
 
-def appointments(graph, role_id, role, claims, visits, inspected, as_of):
+def appointments(graph, role_id, role, claims, visits, inspected, as_of, ambiguous):
     """A reviewed current-role claim needs the exact official role, holder, unit and date."""
     if role["end"] and role["end"] < as_of:
         return "former"
@@ -169,7 +219,7 @@ def appointments(graph, role_id, role, claims, visits, inspected, as_of):
         required = {role_id, role["person"], role["unit"]}
         for key in claim["supports"]:
             row = graph[key]
-            if (key in role["evidence"] and required <= set(row["subjects"])
+            if (key not in ambiguous and key in role["evidence"] and required <= set(row["subjects"])
                     and all(graph[k]["kind"] not in ("person", "role") for k in set(row["subjects"]) - required)
                     and graph[row["observation"]]["retrieved"] == as_of
                     and graph[row["observation"]]["captured"] in (None, as_of)
@@ -234,11 +284,12 @@ def audit(data, ledger, mapping, review):
     visits, inspected = channels(ledger, report, review["passes"], gaps)
     for unit, checks in review["units"].items():
         screen = mapping["units"][unit]
-        structural = set(screen["placement"] + screen["evidence"] + screen["traversal"])
+        citations = screen["placement"] + screen["evidence"] + screen["traversal"]
+        structural = set(institution_map.passages(graph, citations))
         sources.fields(checks, " ".join(UNIT_CHECKS))
         for channel, ids in checks.items():
             records.field(graph, "*evidence", ids)
-            checked = ids and not structural.intersection(ids) and all(
+            checked = ids and structural.isdisjoint(institution_map.passages(graph, ids)) and all(
                 unit in graph[e]["subjects"] and visits.get(graph[e]["observation"]) == channel
                 and official(graph, e, visits, inspected) for e in ids)
             if not checked:
@@ -279,9 +330,8 @@ def audit(data, ledger, mapping, review):
                 if subject in people:
                     lead(subject, key)
         elif kind == "role":
-            state = appointments(graph, key, row, claims[key], visits, inspected, report["as_of"])
-            if state == "current" and (not report["boundary_confirmed"]
-                                       or report["units"][row["unit"]]["decision"] == "outside"):
+            state = appointments(graph, key, row, claims[key], visits, inspected, report["as_of"], ambiguous)
+            if state == "current" and not verified_placement(report, row["unit"]):
                 state = "unknown"
             people[row["person"]]["roles"][key] = dict(unit=row["unit"], title=row["title"],
                 start=row["start"], end=row["end"], status=state, evidence=row["evidence"])
