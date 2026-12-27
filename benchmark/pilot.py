@@ -93,6 +93,44 @@ def audit(rows, snapshots):
     }
 
 
+def performance(report, snapshots):
+    """Describe declared resource differences without inferring quality or effectiveness."""
+    arms = report["arms"]
+    stops = {row["arm"]: row["requests"] for row in snapshots}
+    comparisons = {}
+    for later, earlier in (("B", "A"), ("C", "B")):
+        pair = (earlier, later)
+        ran = all(arms[arm]["status"] != "untested" for arm in pair)
+        if not ran:
+            parity = "untested"
+        elif any(arm not in stops for arm in pair):
+            parity = "missing"
+        elif stops[later] != stops[earlier]:
+            parity = "unequal"
+        else:
+            parity = "equal-request-counts"
+        comparisons[f"{later}-{earlier}"] = {
+            "usage_delta": {
+                key: arms[later]["usage"][key] - arms[earlier]["usage"][key] if ran else None
+                for key in LIMITS
+            },
+            "checkpoint_parity": parity,
+        }
+    return {
+        **report,
+        "schema": "aois-pilot-performance/1",
+        "checkpoint_requests": {arm: stops.get(arm) for arm in ARMS},
+        "comparisons": comparisons,
+        "unavailable_from_declarations": [
+            "verified_recall", "incremental_verified_yield", "false_merges", "false_open",
+            "wrong_identities", "stale_as_open", "unsupported_claims", "bad_citations",
+            "lost_evidence", "secret_exposure", "unauthorized_actions", "reviewer_minutes",
+            "observed_spend", "country_and_language_coverage",
+        ],
+        "conclusion": "Incremental benefit undetermined. Retain the current method pending retest.",
+    }
+
+
 class PilotArguments(argparse.ArgumentParser):
     def error(self, _):
         self.exit(1, "Invalid pilot audit command. Use --help for accepted arguments.\n")
@@ -103,13 +141,16 @@ def main():
     parser.add_argument("arms", type=Path, nargs=3, help="Three owner-only JSON summaries outside Git and plugins")
     parser.add_argument("--checkpoint", action="append", nargs=2, default=[], metavar=("PATH", "SHA256"),
                         help="Optional same-format interruption summary and its previously recorded digest")
+    parser.add_argument("--performance", action="store_true",
+                        help="Include I09.4 descriptive resource comparisons and evidence limits")
     parser.add_argument("--output", type=Path, help="Optional fresh owner-only report file")
     args = parser.parse_args()
     try:
-        report = audit(
-            [read_summary(path) for path in args.arms],
-            [read_summary(Path(path), digest) for path, digest in args.checkpoint],
-        )
+        rows = [read_summary(path) for path in args.arms]
+        snapshots = [read_summary(Path(path), digest) for path, digest in args.checkpoint]
+        report = audit(rows, snapshots)
+        if args.performance:
+            report = performance(report, snapshots)
         if args.output is not None:
             save_report(args.output, report)
         print(json.dumps(report, sort_keys=True))
