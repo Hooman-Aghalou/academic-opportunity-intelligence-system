@@ -123,7 +123,10 @@ def passages(graph, ids):
         evidence = graph[key]
         visit = graph[evidence["observation"]]
         for url in (graph[visit["source"]]["url"], visit["resolved"]):
-            page = urlsplit(url)._replace(fragment="").geturl()
+            parts = urlsplit(url)
+            # urlsplit folds hostname case, while paths and query strings retain theirs.
+            port = parts.port if parts.port is not None else (443 if parts.scheme == "https" else 80)
+            page = parts.scheme, parts.hostname, port, parts.path, parts.query
             for field in ("locator", "passage"):
                 yield page, field, clean(evidence[field])
 

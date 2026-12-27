@@ -104,6 +104,26 @@ class MapTests(unittest.TestCase):
                 self.assertEqual(gap["claim"], "contradiction")
                 self.assertEqual(gap["refutes"], ["p-groups-en"])
 
+    def test_passage_authority_aliases_preserve_path_and_query_case(self):
+        for addr, distinct in (("EXAMPLE.ORG/units", False), ("example.org:443/units", False),
+                               ("EXAMPLE.ORG:443/units", False), ("example.org/Units", True),
+                               ("example.org/units?unit=LAB", True), ("example.org:8443/units", True)):
+            with self.subTest(addr=addr):
+                for key, suffix in (("units", "example.org/units"), ("groups", addr)):
+                    if "?" in addr and key == "units":
+                        suffix += "?unit=lab"
+                    url = "https://" + suffix
+                    self.graph[key]["url"] = url
+                    self.ledger["instances"][key]["url"] = url
+                    for row in self.graph.values():
+                        if row["kind"] == "observation" and row["source"] == key:
+                            row["resolved"] = url
+                self.pin()
+                result = self.audit()
+                self.assertEqual(result["units"]["farm"]["inspected"], distinct)
+                self.assertEqual(result["units"]["hidden"]["inspected"], distinct)
+                self.assertEqual(result["coverage"], "coverage-complete" if distinct else "partial")
+
     def test_copied_passage_does_not_count_as_traversal(self):
         original = self.graph["p-units-en"]
         self.review["reconciled"]["units-en"].append("copy")
