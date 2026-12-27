@@ -26,8 +26,9 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I09.3 | Accepted and closed for bounded pilot scope | [PR #24](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/24) at `3d7f07b8de81d5f55e920425cba79b0c11c6dd6d`, merged at `c26b01dbc7abd99541163b6d187024c554397151`. [Pilot task](../tasks/AOIS-I09.3-pilot.md). Original evidence remains private |
 | I09.4 | Accepted and closed for offline scope | [PR #25](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/25) at `9f49ebc0742c7f654d2d9c62e2d5824639e3dbda`, merged at `6ff7dcbd4ae216c3d59561ad792323650f839bd7`. [Comparison and retest decisions](../runbooks/benchmark-pilot.md#i094-offline-performance-review), F73. Incremental benefit remains undetermined |
 | I12 | Accepted and closed for offline scope | [PR #26](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/26) at `0693100ff74f34a4cbb2ba55a97f2ad5d1b9e7b6`, merged at `85a11d36f34a661fca972f6a71b0d308fd5cf5cc`. [Offline mapping](../runbooks/institution-map.md) |
-| I13 | Assigned to the researcher-discovery implementer | [Offline researcher discovery](../runbooks/researchers.md), F02, F05, F07, F11–F14, F23 and F47. Synthetic inputs only. Independent review and owner acceptance pending |
-| I14–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
+| I13 | Accepted and closed for offline scope | [PR #27](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/27) at `52e5aec2dace4aa079a382b375dfa11b837e8e89`, merged at `ed643f92a18865c2ea1779ca35d4d837ccf5cbcd`. [Offline researcher discovery](../runbooks/researchers.md) |
+| I14 | Assigned to the opportunity and history implementer | [Offline opportunity and history review](../runbooks/opportunities.md), F15–F27. Synthetic inputs only. Independent review and owner acceptance pending |
+| I15–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
 
 ## Resume before assigning
 
