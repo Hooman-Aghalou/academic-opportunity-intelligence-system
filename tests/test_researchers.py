@@ -272,6 +272,47 @@ class ResearcherTests(unittest.TestCase):
             self.assertTrue(any(g["reason"] == "unit_people_check" and g["unit"] == "hidden"
                                 and g["channel"] == "lab" for g in self.audit()["gaps"]))
 
+    def test_structural_citation_for_parent_is_not_a_child_roster(self):
+        self.mapping["units"]["hidden"]["traversal"] = ["member"]
+        self.assertEqual(self.mapping["units"]["farm"]["traversal"], ["p-groups-en"])
+        self.graph["copy"] = dict(self.graph["p-groups-en"])
+        self.mapping["reconciled"]["groups-en"].append("copy")
+        self.review["units"]["hidden"]["lab"] = ["copy"]
+        self.pin()
+        self.assertTrue(any(g["reason"] == "unit_people_check" and g["unit"] == "hidden"
+                            and g["channel"] == "lab" for g in self.audit()["gaps"]))
+
+    def test_instance_aliases_cannot_create_independent_passes(self):
+        ledger = self.ledger
+        graph = self.graph
+        original = next(o for o in ledger["observations"] if o["reference"] == "works-en")
+        access = ledger["access"]["works"]
+        ledger["access"]["duplicate"] = dict(access, instance="duplicate")
+        copy = dict(original, reference="same-search", instance="duplicate", access_reference="duplicate")
+        ledger["observations"].append(copy)
+        graph["map-copy"] = dict(graph["p-works-en"], observation="same-search")
+        self.mapping["reconciled"]["same-search"] = ["map-copy"]
+        passes = self.review["passes"]
+        passes["works-en"].update(channel="topic", query="Topic3")
+        passes["same-search"] = dict(channel="text", query="Topic3")
+        for url, filters, overlap in (
+                ("https://example.org/works", ["Topic3"], True),
+                ("https://EXAMPLE.org:443/works#other", ["Topic3", "Bridge"], True),
+                ("https://example.org/Works", ["Topic3"], False),
+                ("https://example.org/works?q=other", ["Topic3"], False)):
+            with self.subTest(url=url):
+                original["filters"] = filters
+                copy["filters"] = ["  BRIDGE ", "Topic3"] if len(filters) > 1 else ["Topic3"]
+                ledger["instances"]["duplicate"] = dict(ledger["instances"]["works"], url=url)
+                graph["alternate"] = dict(graph["works"], url=url)
+                graph["same-search"] = dict(graph["works-en"], source="alternate", resolved=url)
+                self.pin()
+                result = self.audit()
+                self.assertEqual(any(g["reason"] == "overlapping_passes" for g in result["gaps"]), overlap)
+                checked = set(result["checked_observations"]) & {"works-en", "same-search"}
+                self.assertEqual(checked, set() if overlap else {"works-en", "same-search"})
+                self.assertIn("slot", result["inventory"]["moved"]["channels"]["topic"])
+
     def test_overlapping_passes_in_different_languages_keep_leads(self):
         for ref, label in zip(("works-en", "works-nb", "works-nn"), ("topic", "text", "history")):
             obs = next(o for o in self.ledger["observations"] if o["reference"] == ref)

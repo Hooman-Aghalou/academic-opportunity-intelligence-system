@@ -3,6 +3,7 @@ from collections import defaultdict
 from pathlib import Path
 import re
 from unicodedata import normalize
+from urllib.parse import urlsplit
 
 if __package__:
     from . import aois, dossiers, institution_map, records, sources, storage, vocabulary
@@ -51,11 +52,18 @@ def scope_term(value):
     return " ".join(normalize("NFKC", value).casefold().split())
 
 
+def endpoint(instance):
+    """Use the registered source and URL rather than a caller-chosen ledger alias."""
+    url = urlsplit(instance["url"])
+    port = url.port if url.port is not None else (443 if url.scheme == "https" else 80)
+    return instance["source"], url.scheme, url.hostname, port, url.path or "/", url.query
+
+
 def channels(ledger, report, passes, gaps):
     """Keep earlier and failed visits as leads. Only full latest checks can verify a role."""
     visits = {}
     known = defaultdict(set)
-    scopes = defaultdict(list)
+    scopes = defaultdict(dict)
     inspected = set()
     for check in report["checks"]:
         family = check["family"]
@@ -82,8 +90,9 @@ def channels(ledger, report, passes, gaps):
                 if channel != "unknown":
                     # Language and the chosen label do not distinguish duplicate query scopes.
                     filters = frozenset(scope_term(f) for f in obs["filters"])
-                    scope = (check["instance"], filters, scope_term(obs["years"] or ""))
-                    scopes[scope].append(ref)
+                    source = ledger["instances"][check["instance"]]
+                    scope = (endpoint(source), filters, scope_term(obs["years"] or ""))
+                    scopes[scope][ref] = check["instance"]
             else:
                 channel = CHANNELS[family]
             visits[ref] = channel
@@ -112,10 +121,12 @@ def channels(ledger, report, passes, gaps):
             gaps.append(dict(reason="mixed_pass_instance", instance=instance, language=language, channels=sorted(labels)))
             inspected.difference_update(obs["reference"] for obs in ledger["observations"]
                                         if obs["instance"] == instance and obs["language"] == language)
-    for (instance, _, _), refs in scopes.items():
+    for refs in scopes.values():
         labels = {visits[ref] for ref in refs}
         if len(labels) > 1:
-            gaps.append(dict(reason="overlapping_passes", instance=instance, channels=sorted(labels),
+            instances = sorted(set(refs.values()))
+            gaps.append(dict(reason="overlapping_passes", instance=instances[0], instances=instances,
+                             channels=sorted(labels),
                              observations=sorted(refs)))
             inspected.difference_update(refs)
     for channel in (*CHANNELS.values(), *SCHOLARLY):
@@ -282,10 +293,12 @@ def audit(data, ledger, mapping, review):
         sources.text(row["next"])
         gaps.append(dict(reason="operator", detail=row))
     visits, inspected = channels(ledger, report, review["passes"], gaps)
+    # Joint listings can contain several units. A structural read for any one
+    # of them cannot also stand in for a separate people inspection.
+    citations = {key for screen in mapping["units"].values()
+                 for field in ("placement", "evidence", "traversal") for key in screen[field]}
+    structural = set(institution_map.passages(graph, citations))
     for unit, checks in review["units"].items():
-        screen = mapping["units"][unit]
-        citations = screen["placement"] + screen["evidence"] + screen["traversal"]
-        structural = set(institution_map.passages(graph, citations))
         sources.fields(checks, " ".join(UNIT_CHECKS))
         for channel, ids in checks.items():
             records.field(graph, "*evidence", ids)
