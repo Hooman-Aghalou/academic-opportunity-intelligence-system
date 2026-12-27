@@ -123,26 +123,47 @@ def primary(graph, key, checked, subject, route):
     row = checked.get(ref)
     if not row or subject not in evidence["subjects"]:
         return False
-    if graph[subject]["kind"] in ("person", "unit"):
-        return row["family"] in ("directory", "lab", "degree", "employment")
-    if (row["family"] not in CALL_FAMILIES or route not in row["routes"]
-            or route not in row["reviewed_routes"]):
+    statement = graph[subject]["kind"] in ("person", "unit")
+    if statement:
+        # General lab and directory pages can contain an explicit route statement
+        # even when the registry assigns no opportunity pass to that source.
+        if not row["routes"]:
+            return row["family"] in ("directory", "lab")
+        if row["family"] not in ("lab", "degree", "employment", "delegated_hr"):
+            return False
+    elif row["family"] not in CALL_FAMILIES:
+        return False
+    if route not in row["reviewed_routes"]:
         return False
     if row["authority"] == "delegated":
         link = graph[row["delegation"]]
         issuer = checked[link["observation"]]
-        return subject in link["subjects"] and route in issuer["reviewed_routes"]
+        if subject not in link["subjects"] or route not in issuer["reviewed_routes"]:
+            return False
+        if statement:
+            return any(graph[k]["kind"] == "opportunity" and graph[k]["route"] == route
+                       for k in link["subjects"])
     return True
 
 
 def verified(graph, claim, checked, as_of, route):
+    if claim["predicate"] != "availability" and claim["route"] not in (None, route):
+        return False
     return (claim["status"] == "verified" and claim["verified"] == as_of
-            and claim["route"] in (None, route)
             and (claim["effective"] is None or claim["effective"] <= as_of)
             and all(primary(graph, key, checked, claim["subject"], route) for key in claim["supports"]))
 
 
-def processes(graph, key, review, deadlines, checked, gaps):
+def distinct_documents(graph, openings, documents):
+    """Treat every passage on the same original or resolved page as one reading."""
+    body = {e for claim in openings for e in graph[claim]["supports"]} - set(documents)
+    if not body:
+        return False
+    pages = {page for page, _, _ in institution_map.passages(graph, body)}
+    return all(page not in pages for page, _, _ in institution_map.passages(graph, documents))
+
+
+def processes(graph, key, review, openings, deadlines, checked, gaps):
     sources.fields(review, "attachments documents processes")
     status = review["attachments"]
     docs = review["documents"]
@@ -151,7 +172,9 @@ def processes(graph, key, review, deadlines, checked, gaps):
     require((status != "none" or not docs) and (status != "reviewed" or docs))
     route = graph[key]["route"]
     issues = []
-    if status in ("unknown", "partial") or any(not primary(graph, e, checked, key, route) for e in docs):
+    if (status in ("unknown", "partial")
+            or any(not primary(graph, e, checked, key, route) for e in docs)
+            or (docs and not distinct_documents(graph, openings, docs))):
         issues.append("attachment_review")
     steps = review["processes"]
     sources.mapping(steps)
@@ -225,7 +248,7 @@ def audit(data, ledger, mapping, review):
     for (subject, route), ids in statements.items():
         claims = [graph[k] for k in ids]
         current = bool(route and len({c["value"] for c in claims}) == 1
-                       and all(c["effective"] == as_of and verified(graph, c, checked, as_of, c["route"])
+                       and all(c["effective"] == as_of and verified(graph, c, checked, as_of, route)
                                for c in claims))
         if graph[subject]["kind"] == "unit" and not researchers.verified_placement(report, subject):
             current = False
@@ -241,8 +264,8 @@ def audit(data, ledger, mapping, review):
         cycle = graph[row["cycle"]]
         programme = graph[cycle["programme"]]
         decision = review["calls"][key]
-        order, issues = processes(graph, key, decision, call["deadlines"], checked, gaps)
         openings = index[key, "opening"]
+        order, issues = processes(graph, key, decision, openings, call["deadlines"], checked, gaps)
         relevant = openings + call["deadlines"]
         supported = openings and all(verified(graph, graph[k], checked, as_of, row["route"])
                                      for k in relevant)

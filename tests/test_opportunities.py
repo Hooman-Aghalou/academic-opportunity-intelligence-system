@@ -105,6 +105,15 @@ class OpportunityTests(unittest.TestCase):
         self.review["routes"]["doctoral"]["observations"].append("page")
         self.graph["open"]["supports"] = ["ad"]
         self.assertEqual(self.audit()["calls"]["job"]["state"], "current_call")
+        self.graph["pi"] = dict(kind="person", name="Fiction Supervisor")
+        self.graph["ad"]["subjects"] = ["job", "pi"]
+        self.graph["join"] = dict(self.graph["open"], subject="pi", predicate="availability", value="accepting")
+        self.assertIsNone(self.audit()["availability"][0]["stated"])
+        self.graph["box"]["subjects"].append("pi")
+        self.assertEqual(self.audit()["availability"][0]["stated"], "accepting")
+        self.review["routes"]["doctoral"]["observations"] = ["page"]
+        self.assertIsNone(self.audit()["availability"][0]["stated"])
+        self.review["routes"]["doctoral"]["observations"].append("read")
         self.ledger["observations"][-1]["delegation_reference"] = "p-units-en"
         self.assertEqual(self.audit()["calls"]["job"]["state"], "uncertain")
 
@@ -130,6 +139,56 @@ class OpportunityTests(unittest.TestCase):
         self.assertEqual(self.audit()["calls"]["job"]["state"], "uncertain")
         self.call.update(attachments="reviewed", documents=["p-past-en"])
         self.assertEqual(self.audit()["calls"]["job"]["state"], "uncertain")
+
+    def add_document(self, url):
+        self.graph["file"] = dict(self.graph["hr"], url=url)
+        self.graph["file-read"] = dict(self.graph["read"], source="file", resolved=url)
+        self.graph["annex"] = dict(self.graph["box"], observation="file-read", locator="Page 5",
+                                    passage="Deadline: March 2.")
+        self.ledger["instances"]["file"] = dict(source="hr", url=url, original=None)
+        self.ledger["access"]["file"] = dict(self.ledger["access"]["hr"], instance="file")
+        self.ledger["observations"].append(dict(self.visit, instance="file", reference="file-read",
+                                                 access_reference="file"))
+        self.review["routes"]["doctoral"]["observations"].append("file-read")
+        self.call.update(attachments="reviewed", documents=["annex"])
+
+    def test_attachments_must_be_separate_from_opening_body(self):
+        self.call.update(attachments="reviewed", documents=["box"])
+        self.assertEqual(self.audit()["calls"]["job"]["state"], "uncertain")
+        self.graph["copy"] = dict(self.graph["box"], locator="Other section")
+        self.call["documents"] = ["copy"]
+        self.assertEqual(self.audit()["calls"]["job"]["state"], "uncertain")
+        self.add_document("https://EXAMPLE.org:443/calls")
+        self.ledger["observations"][-1]["language"] = "nb"
+        self.graph["file-read"]["language"] = "nb"
+        self.assertEqual(self.audit()["calls"]["job"]["state"], "uncertain")
+
+    def test_distinct_attachment_can_supply_deadline_and_additional_proof(self):
+        self.add_document("https://example.org/annex.pdf")
+        self.graph["date"]["supports"] = ["annex"]
+        self.graph["open"]["supports"] = ["box", "annex"]
+        self.assertEqual(self.audit()["calls"]["job"]["state"], "current_call")
+        self.graph["open"]["supports"] = ["annex"]
+        self.assertEqual(self.audit()["calls"]["job"]["state"], "uncertain")
+
+    def test_availability_needs_its_own_route_review(self):
+        self.graph["pi"] = dict(kind="person", name="Fiction Supervisor")
+        self.graph["box"]["subjects"].append("pi")
+        self.graph["wants"] = dict(self.graph["open"], subject="pi", predicate="availability",
+                                   value="accepting", route="masters")
+        self.assertIsNone(self.audit()["availability"][0]["stated"])
+        self.graph["wants"]["route"] = "doctoral"
+        self.assertEqual(self.audit()["availability"][0]["stated"], "accepting")
+        self.review["routes"]["doctoral"]["observations"] = []
+        self.assertIsNone(self.audit()["availability"][0]["stated"])
+        self.graph["staff-en"]["retrieved"] = self.graph["run1"]["as_of"]
+        self.ledger["access"]["staff"]["valid_through"] = self.graph["run1"]["as_of"]
+        for obs in self.ledger["observations"]:
+            if obs["reference"] == "staff-en":
+                obs["observed"] = self.graph["run1"]["as_of"]
+        self.graph["roster"] = dict(self.graph["box"], subjects=["pi"], observation="staff-en")
+        self.graph["wants"]["supports"] = ["roster"]
+        self.assertEqual(self.audit()["availability"][0]["stated"], "accepting")
 
     def test_separate_processes_and_deadlines(self):
         self.graph["apply"] = dict(self.graph["date"], value="2026-04-04", timezone="Europe/Oslo")
@@ -200,7 +259,7 @@ class OpportunityTests(unittest.TestCase):
         self.graph["wants"]["effective"] = "2026-01-03"
         result = self.audit()
         self.assertEqual(len(result["availability"]), 2)
-        self.assertEqual([x["stated"] for x in result["availability"]], [None, "not-accepting"])
+        self.assertEqual([x["stated"] for x in result["availability"]], [None, None])
 
     def test_missing_route_and_stale_review_refused(self):
         bad = deepcopy(self.review)
