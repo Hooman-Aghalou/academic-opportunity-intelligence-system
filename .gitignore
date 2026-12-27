@@ -41,6 +41,8 @@ i01-*/
 *.aois-approved.json
 *.aois-source-ledger.json
 *.aois-map-review.json
+*.aois-researcher-review.json
+*.aois-researchers.json
 *.aois-institution-map.json
 *.aois-source-audit.json
 *.aois-scope.json

@@ -26,13 +26,14 @@ ASSETS = (
     "scripts/aois.py", "scripts/operations.py", "scripts/connections.py", "scripts/onboarding.py",
     "scripts/cases.py", "scripts/dossiers.py", "scripts/providers.py", "scripts/health.py", "scripts/handoff.py", "scripts/planner.py",
     "scripts/profile_review.py", "scripts/profiles.py", "scripts/readiness.py", "scripts/records.py",
-    "scripts/institution_map.py", "scripts/sources.py", "scripts/storage.py", "scripts/vocabulary.py",
+    "scripts/institution_map.py", "scripts/researchers.py", "scripts/sources.py", "scripts/storage.py", "scripts/vocabulary.py",
     "tests/fixtures/readiness/SHA256SUMS", "tests/fixtures/readiness/aois-i01-r1.html",
     "tests/fixtures/readiness/aois-i01-r1.json", "tests/fixtures/readiness/aois-i01-r2.json",
     "tests/fixtures/interests-example.json", "tests/fixtures/research-example.json",
     "docs/PROJECT_CHARTER.md", "docs/runbooks/cases.md", "docs/runbooks/connections.md", "docs/runbooks/workspace.md",
     "docs/runbooks/field-vocabulary.md", "docs/runbooks/handoff.md", "docs/runbooks/profile-intake.md",
     "docs/runbooks/private-storage.md", "docs/runbooks/query-planner.md",
+    "docs/runbooks/researchers.md",
     "docs/runbooks/institution-map.md", "docs/runbooks/operations.md", "docs/runbooks/research-records.md", "docs/runbooks/source-registry.md",
 )
 SOURCE = ".agents/skills/aois/SKILL.md"
