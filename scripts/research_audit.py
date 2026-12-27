@@ -41,9 +41,11 @@ def source_health(rows, ledger):
                 failures=[dict(index=i, **r) for i, r in enumerate(attempts) if r["status"] != "inspected"])
 
 
-def claim_checks(graph, rows, as_of):
+def claim_checks(graph, rows, as_of, availability):
     """Follow both sides to their dated readings. Shared origins count at most once."""
     visits = {row["reference"]: row for row in rows if row.get("pages")}
+    unresolved_availability = {k for statement in availability if statement["stated"] is None
+                               for k in statement["claims"]}
     citations = {}
     groups = defaultdict(list)
     for key, row in graph.items():
@@ -84,6 +86,13 @@ def claim_checks(graph, rows, as_of):
             issues.append(claim["status"])
         if claim["verified"] != as_of:
             issues.append("verification_not_current")
+        if claim["effective"] and claim["effective"] > as_of:
+            issues.append("future_effective")
+        if claim["predicate"] == "availability":
+            if claim["effective"] != as_of:
+                issues.append("availability_not_current")
+            elif key in unresolved_availability:
+                issues.append("review_availability")
         if key in contested:
             issues.append("conflicting_values")
         roots = set()
@@ -136,6 +145,7 @@ def compare(report, baseline, pin):
     """A trusted prior report is a denominator, never an input to discovery."""
     sources.require(vocabulary.digest(baseline) == pin and baseline["schema"] == report["schema"]
                     and report["context"] == baseline["context"]
+                    and report["mapping"]["boundary"] == baseline["mapping"]["boundary"]
                     and report.keys() == baseline.keys()
                     and baseline["inventory"].keys() == report["inventory"].keys()
                     and baseline["second_pass"] is None)
@@ -183,7 +193,8 @@ def audit(data, ledger, mapping, people_review, route_review, *, baseline=None, 
             inventory[row["kind"]][key] = row
     sources.require(inventory["person"].keys() == people["inventory"].keys()
                     and inventory["opportunity"].keys() == routes["calls"].keys())
-    claims = claim_checks(graph, routes["checks"], mapped["as_of"])
+    checks = routes["checks"]
+    claims = claim_checks(graph, checks, mapped["as_of"], routes["availability"])
     calls = call_checks(graph, snapshot, routes, claims)
     gaps = dict(mapping=mapped["gaps"], people=[g for g in people["gaps"] if g["reason"] != "map"],
                 opportunities=[g for g in routes["gaps"] if g["reason"] != "map"])
@@ -204,7 +215,7 @@ def audit(data, ledger, mapping, people_review, route_review, *, baseline=None, 
     gaps["branches"] = [dict(reason="review_exclusion", unit=k, leads=sorted(linked[k]))
                         for k, unit in mapped["units"].items() if unit["decision"] == "outside" and linked[k]]
     gaps["names"] = [dict(reason="same_name", people=sorted(ids)) for ids in names.values() if len(ids) > 1]
-    health = source_health(routes["checks"], ledger)
+    health = source_health(checks, ledger)
     counts_by_unit = Counter(row["decision"] for row in mapped["units"].values())
     units = [k for k, row in mapped["units"].items() if row["decision"] != "outside"]
     branches = dict(decisions=counts_by_unit, required=len(units), required_ids=sorted(units),
