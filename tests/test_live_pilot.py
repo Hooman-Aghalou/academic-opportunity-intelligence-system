@@ -57,6 +57,49 @@ class LivePilotTests(unittest.TestCase):
         self.assertEqual(self.command("--output", out).returncode, 1)
         self.assertEqual(report, json.loads(out.read_bytes()))
 
+    def test_performance_signed_deltas_and_checkpoint_parity(self):
+        self.save("B", self.rows["B"] | {"requests": 6, "pages": 2, "elapsed_seconds": 65})
+        self.save("C", self.summary("C", "completed") | {"retries": 3})
+        checkpoints = []
+        for arm, count in zip("ABC", (2, 2, 3)):
+            snapshot = self.summary(arm, "partial")
+            snapshot.update(requests=count, pages=2, elapsed_seconds=30, retries=2 if arm == "C" else 0)
+            path = self.save("checkpoint-" + arm, snapshot)
+            checkpoints.extend(["--checkpoint", path, sha256(path.read_bytes()).hexdigest()])
+        out = self.root / "performance.json"
+        result = self.command("--performance", *checkpoints, "--output", out,
+                              arms=reversed(self.paths.values()))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report, json.loads(out.read_bytes()))
+        self.assertEqual(report["schema"], "aois-pilot-performance/1")
+        self.assertEqual(report["arms"]["C"]["budget_violations"], ["retries"])
+        self.assertEqual(report["checkpoint_requests"], {"A": 2, "B": 2, "C": 3})
+        first, second = report["comparisons"]["B-A"], report["comparisons"]["C-B"]
+        self.assertEqual(first["checkpoint_parity"], "equal-request-counts")
+        self.assertEqual(second["checkpoint_parity"], "unequal")
+        self.assertEqual(first["usage_delta"], {
+            "requests": 2, "pages": -1, "elapsed_seconds": -5, "retries": 0, "metered_or_paid_requests": 0,
+        })
+        self.assertEqual(second["usage_delta"]["requests"], -2)
+        self.assertEqual(second["usage_delta"]["retries"], 2)
+        self.assertIn("verified_recall", report["unavailable_from_declarations"])
+        self.assertIn("Incremental benefit undetermined", report["conclusion"])
+        self.assertEqual(self.command("--performance", "--output", out).returncode, 1)
+
+    def test_performance_keeps_untested_unknown_and_missing_checkpoint_visible(self):
+        result = self.command("--performance")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["arms"]["B"]["status"], "partial")
+        self.assertEqual(report["arms"]["B"]["coverage"]["people"], "missing")
+        self.assertEqual(report["comparisons"]["B-A"]["checkpoint_parity"], "missing")
+        self.assertEqual(report["comparisons"]["B-A"]["usage_delta"]["pages"], 0)
+        self.assertEqual(report["comparisons"]["C-B"]["checkpoint_parity"], "untested")
+        self.assertEqual(report["comparisons"]["C-B"]["usage_delta"], dict.fromkeys(pilot.LIMITS))
+        self.assertIsNone(report["checkpoint_requests"]["A"])
+        self.assertNotIn("comparisons", json.loads(self.command().stdout))
+
     def test_equal_ceilings_pass_and_violation_is_reported(self):
         self.rows["B"].update(pilot.LIMITS)
         self.save("B", self.rows["B"])

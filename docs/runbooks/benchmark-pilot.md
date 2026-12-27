@@ -31,3 +31,28 @@ python3 -B benchmark/pilot.py "$ARM_A" "$ARM_B" "$ARM_C" \
 ```
 
 Supply one summary per arm in any order and repeat `--checkpoint` for additional exercised arms. The report contains fixed arm codes, counters, coverage labels, checkpoint checks and any cap violations. The `unequal-checkpoint-request-counts` warning means supplied checkpoints stopped after different numbers of requests. Qualify any recovery comparison accordingly. The warning leaves the exit code unchanged. It prints the same JSON with or without the optional write-once file. Exit `0` indicates valid declarations within declared limits, including partial and untested arms. Exit `2` retains a valid report with a declared ceiling violation. Exit `1` rejects malformed or inconsistent input or an output path that cannot be used. The output excludes source evidence, names, private paths and profile data. Keep inputs and reports private. Separately review what may be shared. This check compares declared counters and checkpoint bytes. The controller and reviewer verify actual usage, cost, recovery, evidence and comparability.
+
+## I09.4 offline performance review
+
+The manager compares the preserved I09.3 declarations privately. Check each final summary against the accepted originals and the action ledger. Use the same private storage rules and original checkpoint pins as above. Omit a checkpoint argument if that interruption record is unavailable. Keep the report and terminal output private.
+
+```sh
+python3 -B benchmark/pilot.py "$ARM_A" "$ARM_B" "$ARM_C" --performance \
+  --checkpoint "$CHECKPOINT_A" "$PIN_A" --checkpoint "$CHECKPOINT_B" "$PIN_B" \
+  --checkpoint "$CHECKPOINT_C" "$PIN_C" --output "$NEW_PRIVATE_COMPARISON"
+```
+
+The `aois-pilot-performance/1` report retains all audit fields and exit codes. Read `B-A` for written guidance relative to unaided work and `C-B` for the installed engine relative to guidance. Each `usage_delta` subtracts the earlier arm's declared total from the later arm's for the same counter. Positive means more used. For example, 25 versus 30 page inspections gives −5 pages. Pages and retries are already inside requests. Metered or paid requests count operations, not dollars. Reconcile elapsed seconds, actual usage and any non-request charges separately. Flag every cap breach even when both arms exceeded a ceiling by the same amount.
+
+A pair involving an untested arm has null deltas. Keep partial work visible. A shorter partial run can reflect a premature stop. Compare the six coverage labels side by side and record each gained, lost, missing or untested criterion with its evidence and stop reason. None provides a recall denominator. Check `checkpoint_requests` and pairwise parity. Missing or unequal stops prevent a matched recovery comparison. Equal request counts alone establish neither equivalent work nor successful restoration.
+
+**Decision for this evidence level.** Retain the current method. F73 incremental benefit remains undetermined from declarations. The six labels and counters cannot establish a winner or complete coverage. Keep the following review decisions with the private report, including differences in model, client, installed capability, source access, prior exposure and reviewer independence. Record which gaps actually occurred and which remain unknown. Reserve any procedure changes for separate review.
+
+| Area | Retain or revise | Evidence required at a separately authorized retest |
+| --- | --- | --- |
+| Coverage | Retain independent people and opportunity passes. Require an explicit gap ledger before interpreting yield. | Map every in-scope unit to a disposition. Keep failed pages, unfinished pagination, sparse people, historical cycles and unresolved routes in scope. Report successful inspections separately from accounted branches. Exercise profile behavior only with agreed inputs. |
+| Interruption | Retain pinned checkpoints. Standardize the stop and fresh-session handoff before comparing recovery. | All three arms stop at the frozen request count. A fresh session restores the same evidence, queue, cursors and remaining budget with no loss or repeat charge. Reconcile the hashes and ledger. |
+| Evidence quality | Defer optimization until a separate reviewer scores anonymous originals against an independent, dated key frozen before the runs. | Report verified people and opportunities against eligible totals by current, historical and uncertain strata, exclusive yield by source, identity, citation and unsupported-claim errors, reviewer time and actual cost. Keep empty denominators unavailable. Resolve false merges, wrong identities, false openings, evidence loss, budget breaches, secret exposure and unauthorized actions before release. |
+| Country and language | Require a reviewed country source plan and local terminology before extending scope. | Record authority, access, pagination and original-language checks per required source and language. Test local aliases and translated terms against fresh held-out references across different layouts and languages in I17 and I18. Keep blocked branches visible. |
+
+Use equivalent isolated arms, rotated order and equal ceilings for any future comparison. Weigh independently verified gains against time, errors and cost. Preserve all original evidence and keep synthetic rehearsal scores separate. This offline review authorizes no rerun or production change.
