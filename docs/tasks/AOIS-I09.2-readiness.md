@@ -12,7 +12,7 @@ Use Python 3.10+ and an isolated HOME. Check the full offline suite, including a
 
 ## Review and disposition
 
-Implementer self-tests and manager-owned readiness evidence are separate. The manager reviews the actual private observations and may report only sanitized status and outstanding gaps. An independent reviewer inspects the exact PR head for decision, privacy and authorization boundaries and reports dispositions. Owner acceptance and merge remain pending.
+Implementer self-tests and manager-owned readiness evidence are separate. The manager reviews the actual private observations and may report only sanitized status and outstanding gaps. An independent reviewer inspects the exact PR head for decision, privacy and authorization boundaries and reports dispositions. The closure below pins the accepted revision and merge.
 
 Independent review of PR #23 at `a483266a2be794d0ab8847248fcb3158a567f157` requested three P2 changes.
 
@@ -22,4 +22,4 @@ Independent review of PR #23 at `a483266a2be794d0ab8847248fcb3158a567f157` reque
 | A prior metered observation could only pass with a date during zero-meter preflight | Require actual evidence from a distinct prior authorization window, current evidence and a matching dated reconfirmation with zero metered usage. |
 | A route could exceed an agreed ceiling while still fitting the free allowance | Enforce per-arm request and credit caps across selected operations and reserve for the full three-arm demand in each shared allowance. |
 
-The dispositions require retest and independent review of the revised PR head before owner acceptance.
+The owner accepted the readiness scope at `5c42f1fa3b006f7341fd2091211409ddba2576e5`. PR #23 merged at `cf257c8a96002b48c79b30bcc110448fdf13568d`. See the [register](../manager/REGISTER.md) for the pilot assignment.
