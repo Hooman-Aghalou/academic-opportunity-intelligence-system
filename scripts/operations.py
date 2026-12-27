@@ -8,9 +8,9 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile
 
 if __package__:
-    from . import aois, cases, connections, dossiers, handoff, health, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
+    from . import aois, cases, connections, dossiers, handoff, health, institution_map, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 else:
-    import aois, cases, connections, dossiers, handoff, health, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
+    import aois, cases, connections, dossiers, handoff, health, institution_map, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 
 
 class UsageError(ValueError):
@@ -57,7 +57,7 @@ def parse(argv, *, human=False):
     expand.add_argument("request", type=Path)
     expand.add_argument("output", type=Path)
     expand.add_argument("--pack", type=Path)
-    for module in (storage, handoff, onboarding, cases, connections, health, providers, profiles, sources, planner):
+    for module in (storage, handoff, onboarding, cases, connections, health, providers, profiles, sources, planner, institution_map):
         module.register(commands)
     return parser.parse_args(argv)
 
@@ -123,7 +123,7 @@ HANDLERS = {
     "resources": resources, "verify-probe": verify_probe,
     "doctor": lambda args: readiness.diagnose(args.surface, args.private_root),
     "store": storage.run, "handoff": handoff.run, "profile": profiles.run,
-    "sources": sources.run, "plan": planner.run, "expand": vocabulary.run,
+    "map": institution_map.run, "sources": sources.run, "plan": planner.run, "expand": vocabulary.run,
 }
 
 NEXT = {
@@ -146,6 +146,7 @@ NEXT = {
     "handoff": "Confirm the current writer and epoch before any changes.",
     "handoff.prepare": "Verify the downloaded bytes and destination before release.",
     "handoff.release": "Keep the sender frozen. Verify both hashes at the recipient.",
+    "map": "Review the private map, unresolved branches and source checks before any separately authorized work.",
     "sources": "Review unresolved sources and language gaps before live work.",
     "plan": "Review pending and blocked work. Live research needs separate approval.",
     "expand": "Review candidate terms and missing translations before planning.",

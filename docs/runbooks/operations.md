@@ -30,6 +30,7 @@ The example checks definitions offline. It grants no live permissions. The same 
 | [provider status, provider attempt](connections.md) | Offline readiness, per-account allowance and one permitted synthetic page. Inspect blocked results and fresh pins after failures |
 | [setup, status](workspace.md) | Validate local settings and disabled automation. No account test |
 | [profile](profile-intake.md) | Intake, propose, decide, status and export. Keep the profile ID and accepted revision |
+| [map](institution-map.md) | Generate a private review template or audit every mapped unit and source check offline |
 | [expand](field-vocabulary.md), [sources](source-registry.md), [plan](query-planner.md) | Candidate terms, ledger or audit, plan start and resume. Record the revision and pending work |
 | [validate](research-records.md), verify-probe | Check graph structure or three synthetic probe hashes |
 | [store](private-storage.md) | Init, new, save, status, export, backup and restore with revision checks |
