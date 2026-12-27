@@ -55,7 +55,7 @@ Use the [field vocabulary guide](docs/runbooks/field-vocabulary.md) and `python3
 
 Run `python3 -B scripts/aois.py sources --offline --country no` to validate the [Norway pack and source checklist](docs/runbooks/source-registry.md). It checks local definitions only. Candidate sources and free access still need verification before live use.
 
-The [offline benchmark rehearsal](docs/runbooks/benchmark.md#i091-offline-rehearsal) tests interruption, recovery and evidence scoring on fictional sources. Actual three-arm comparison remains untested.
+The [offline benchmark rehearsal](docs/runbooks/benchmark.md#i091-offline-rehearsal) tests interruption, recovery and evidence scoring on fictional sources. A separate bounded three-arm pilot ran with partial coverage. The [performance review](docs/runbooks/benchmark-pilot.md#i094-offline-performance-review) leaves incremental benefit undetermined.
 
 ## Implementation status
 
