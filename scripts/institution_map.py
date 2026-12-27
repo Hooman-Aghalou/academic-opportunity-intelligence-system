@@ -1,5 +1,7 @@
 """Audit one declared institution map from private research records and source checks."""
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
+from unicodedata import normalize
 from urllib.parse import urlsplit
 
 if __package__:
@@ -112,6 +114,20 @@ def reconcile(graph, ledger, review, as_of):
     return rows, checked
 
 
+def passages(graph, ids):
+    """Match the original or resolved page across copied observations and record IDs."""
+    def clean(value):
+        return " ".join(normalize("NFKC", value).casefold().split())
+
+    for key in ids:
+        evidence = graph[key]
+        visit = graph[evidence["observation"]]
+        for url in (graph[visit["source"]]["url"], visit["resolved"]):
+            page = urlsplit(url)._replace(fragment="").geturl()
+            for field in ("locator", "passage"):
+                yield page, field, clean(evidence[field])
+
+
 def audit(data, ledger, review):
     shell = prepare(data, ledger)
     sources.fields(review, " ".join(shell))
@@ -142,13 +158,21 @@ def audit(data, ledger, review):
                 usable = False
         return usable
 
+    disputed = set()
+    for key, claim in graph.items():
+        if (claim["kind"] == "claim" and claim["status"] == "disputed"
+                and (claim["subject"] == root or claim["subject"] in screens)):
+            disputed.add(claim["subject"])
+            issue("disputed_fact", unit=claim["subject"], claim=key,
+                  supports=claim["supports"], refutes=claim["refutes"])
+
     boundary = review["boundary"]
     sources.fields(boundary, "decision reason evidence")
     sources.require(boundary["decision"] in ("confirmed", "uncertain"))
     if boundary["reason"] is not None:
         sources.text(boundary["reason"])
     supported = support(boundary["evidence"], {root}, {"structure"}, official=True)
-    confirmed = bool(supported and boundary["reason"] and boundary["decision"] == "confirmed")
+    confirmed = bool(root not in disputed and supported and boundary["reason"] and boundary["decision"] == "confirmed")
     if not confirmed:
         issue("boundary_unconfirmed")
     top = sorted(key for key in screens if not graph[key]["parent"])
@@ -184,6 +208,7 @@ def audit(data, ledger, review):
 
     sources.require(isinstance(review["links"], list))
     linked = set()
+    succession = TopologicalSorter()
     for row in review["links"]:
         sources.fields(row, "origin target relation effective status evidence")
         left, right = row["origin"], row["target"]
@@ -195,7 +220,14 @@ def audit(data, ledger, review):
         proof = support(row["evidence"], {left, right}, official=True)
         if not proof or row["status"] != "confirmed":
             issue("relationship_unresolved", origin=left, target=right)
+        elif row["relation"] in ("renamed_to", "merged_into"):
+            succession.add(right, left)
         linked.update((left, right))
+    # A stable predecessor ID cannot succeed itself, even via mixed link types.
+    try:
+        succession.prepare()
+    except CycleError as exc:
+        issue("succession_cycle", cycle=exc.args[1])
 
     coverage = {}
     for key, row in graph.items():
@@ -220,12 +252,13 @@ def audit(data, ledger, review):
             issue("placement_unconfirmed", unit=key)
         thematic = support(screen["evidence"], {key}, {"structure", "lab", "directory", "cris"},
                            official=True)
-        screened = bool(thematic and screen["themes"] and screen["rationale"])
+        screened = bool(key not in disputed and thematic and screen["themes"] and screen["rationale"])
         if not screened:
             issue("theme_review", unit=key)
         entry = graph.get(coverage.get(key))
         walked = support(screen["traversal"], {key}, {"structure", "lab", "directory", "cris"})
-        walked = walked and set(screen["traversal"]).isdisjoint(screen["evidence"])
+        walked = walked and set(passages(graph, screen["traversal"])).isdisjoint(
+            passages(graph, screen["evidence"]))
         inspected = bool(walked and entry and entry["status"] == "checked" and not entry["gap"])
         # A proposed exclusion is only effective after review. Keep cross-links open.
         if decision == "outside" and (not (confirmed and placed and screened) or key in linked

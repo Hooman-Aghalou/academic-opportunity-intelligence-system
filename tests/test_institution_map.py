@@ -88,6 +88,54 @@ class MapTests(unittest.TestCase):
         self.assertEqual(result["units"]["arts"]["decision"], "outside")
         self.assertEqual(set(result["detected"]), set(self.review["portals"]))
 
+    def test_disputed_map_claims_reopen_exclusions(self):
+        for subject in ("arts", "uni"):
+            with self.subTest(subject=subject):
+                self.graph["contradiction"] = dict(
+                    kind="claim", predicate="fact", subject=subject, value="Art includes no lab",
+                    route=None, effective=None, verified=None, timezone=None, confidence="low",
+                    status="disputed", supports=["p-units-en"], refutes=["p-groups-en"])
+                self.pin()
+                report = self.audit()
+                self.assertEqual(report["coverage"], "partial")
+                self.assertEqual(report["units"]["arts"]["decision"], "uncertain")
+                self.assertEqual(report["boundary_confirmed"], subject != "uni")
+                gap = next(r for r in report["gaps"] if r["reason"] == "disputed_fact")
+                self.assertEqual(gap["claim"], "contradiction")
+                self.assertEqual(gap["refutes"], ["p-groups-en"])
+
+    def test_copied_passage_does_not_count_as_traversal(self):
+        original = self.graph["p-units-en"]
+        self.review["reconciled"]["units-en"].append("copy")
+        for key in ("farm", "hidden"):
+            self.review["units"][key]["traversal"] = ["copy"]
+        for change in ({}, {"locator": "Alternate label"}, {"passage": "Another translation"},
+                       {"observation": "units-nb"}):
+            with self.subTest(change=change):
+                self.graph["copy"] = dict(original, **change)
+                if "observation" in change:
+                    self.review["reconciled"]["units-en"].remove("copy")
+                    self.review["reconciled"]["units-nb"].append("copy")
+                self.pin()
+                report = self.audit()
+                self.assertEqual(report["coverage"], "partial")
+                self.assertEqual(report["counts"]["inspected"], 0)
+
+    def test_history_cycles_do_not_certify_the_map(self):
+        for first, second in (("merged_into", "merged_into"), ("renamed_to", "renamed_to"),
+                              ("renamed_to", "merged_into"), ("joint", "joint")):
+            with self.subTest(first=first, second=second):
+                self.review["links"] = [
+                    dict(origin=left, target=right, relation=relation, effective="2024-06-05",
+                         status="confirmed", evidence=["p-units-en"])
+                    for left, right, relation in (("farm", "hidden", first), ("hidden", "farm", second))]
+                report = self.audit()
+                if first == "joint":
+                    self.assertEqual(report["coverage"], "coverage-complete")
+                else:
+                    self.assertEqual(report["coverage"], "partial")
+                    self.assertIn("succession_cycle", {r["reason"] for r in report["gaps"]})
+
     def test_missing_evidence_and_unconfirmed_boundary_cannot_prune(self):
         for field in ("themes", "placement", "evidence", "rationale"):
             with self.subTest(field=field):
