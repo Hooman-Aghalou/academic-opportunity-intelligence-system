@@ -27,8 +27,9 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I09.4 | Accepted and closed for offline scope | [PR #25](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/25) at `9f49ebc0742c7f654d2d9c62e2d5824639e3dbda`, merged at `6ff7dcbd4ae216c3d59561ad792323650f839bd7`. [Comparison and retest decisions](../runbooks/benchmark-pilot.md#i094-offline-performance-review), F73. Incremental benefit remains undetermined |
 | I12 | Accepted and closed for offline scope | [PR #26](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/26) at `0693100ff74f34a4cbb2ba55a97f2ad5d1b9e7b6`, merged at `85a11d36f34a661fca972f6a71b0d308fd5cf5cc`. [Offline mapping](../runbooks/institution-map.md) |
 | I13 | Accepted and closed for offline scope | [PR #27](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/27) at `52e5aec2dace4aa079a382b375dfa11b837e8e89`, merged at `ed643f92a18865c2ea1779ca35d4d837ccf5cbcd`. [Offline researcher discovery](../runbooks/researchers.md) |
-| I14 | Assigned to the opportunity and history implementer | [Offline opportunity and history review](../runbooks/opportunities.md), F15–F27. Synthetic inputs only. Independent review and owner acceptance pending |
-| I15–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
+| I14 | Accepted and closed for offline scope | [PR #28](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/28) at `6b0b70a40286d677a465a1d5a68d08d5774c83a0`, merged at `5ce3ecbb6a9adf1961bc895867e287c192c0fef4`. [Offline opportunity and history review](../runbooks/opportunities.md) |
+| I15 | Assigned to the research audit implementer | [Offline research audit](../runbooks/research-audit.md), F10–F11, F14, F22, F28 and F30. Synthetic inputs only. Independent review and owner acceptance pending |
+| I16–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
 
 ## Resume before assigning
 

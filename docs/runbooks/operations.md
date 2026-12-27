@@ -30,6 +30,7 @@ The example checks definitions offline. It grants no live permissions. The same 
 | [provider status, provider attempt](connections.md) | Offline readiness, per-account allowance and one permitted synthetic page. Inspect blocked results and fresh pins after failures |
 | [setup, status](workspace.md) | Validate local settings and disabled automation. No account test |
 | [profile](profile-intake.md) | Intake, propose, decide, status and export. Keep the profile ID and accepted revision |
+| [audit](research-audit.md) | Cross-check a snapshot, source coverage, claims and second-pass changes privately |
 | [opportunities](opportunities.md) | Prepare or audit private opportunities and historical signals offline |
 | [researchers](researchers.md) | Generate or reconcile a broad private researcher inventory offline |
 | [map](institution-map.md) | Generate a private review template or audit every mapped unit and source check offline |

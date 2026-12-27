@@ -1,0 +1,26 @@
+{
+  "schema": "fictional-review-key/1",
+  "case": "Woodland-IR-116",
+  "as_of": "2026-02-01",
+  "scope": "Satellite imagery",
+  "university": "uni",
+  "provenance": "Manually enumerated fictional rosters, faculty chart and issuer notices. Closed sample for offline regression only.",
+  "units": {
+    "farm": "Faculty structure p1",
+    "hidden": "Joint laboratory directory p8",
+    "institute": "Separate interdisciplinary index p6"
+  },
+  "people": {
+    "lead": "Principal investigator directory 11",
+    "peer": "Affiliate with identical printed name, independent identifier 12",
+    "quiet": "New researcher without public vacancy, staff supplement 19"
+  },
+  "history": {
+    "prior": "Former recruitment record 2024-08-03",
+    "legacy": "Dated placement 2023-02-10"
+  },
+  "opportunities": {
+    "job": "current_call",
+    "lost": "historical"
+  }
+}

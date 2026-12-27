@@ -8,10 +8,10 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile
 
 if __package__:
-    from . import opportunities, researchers
+    from . import opportunities, research_audit, researchers
     from . import aois, cases, connections, dossiers, handoff, health, institution_map, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 else:
-    import opportunities, researchers
+    import opportunities, research_audit, researchers
     import aois, cases, connections, dossiers, handoff, health, institution_map, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 
 
@@ -59,7 +59,8 @@ def parse(argv, *, human=False):
     expand.add_argument("request", type=Path)
     expand.add_argument("output", type=Path)
     expand.add_argument("--pack", type=Path)
-    for module in (storage, handoff, onboarding, cases, connections, health, providers, profiles, sources, planner, institution_map, researchers, opportunities):
+    for module in (storage, handoff, onboarding, cases, connections, health, providers, profiles, sources,
+                   planner, institution_map, researchers, opportunities, research_audit):
         module.register(commands)
     return parser.parse_args(argv)
 
@@ -125,6 +126,7 @@ HANDLERS = {
     "resources": resources, "verify-probe": verify_probe,
     "doctor": lambda args: readiness.diagnose(args.surface, args.private_root),
     "store": storage.run, "handoff": handoff.run, "profile": profiles.run,
+    "audit": research_audit.run,
     "map": institution_map.run, "researchers": researchers.run, "opportunities": opportunities.run, "sources": sources.run, "plan": planner.run, "expand": vocabulary.run,
 }
 
@@ -148,6 +150,7 @@ NEXT = {
     "handoff": "Confirm the current writer and epoch before any changes.",
     "handoff.prepare": "Verify the downloaded bytes and destination before release.",
     "handoff.release": "Keep the sender frozen. Verify both hashes at the recipient.",
+    "audit": "Review incomplete branches, identity and evidence before using the private findings.",
     "opportunities": "Review routes, deadlines, dependencies, history and unresolved evidence privately.",
     "researchers": "Review the private inventory, author affiliations, roles and remaining checks.",
     "map": "Review the private map, unresolved branches and source checks before any separately authorized work.",
