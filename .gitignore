@@ -40,6 +40,8 @@ i01-*/
 *.aois-review.html
 *.aois-approved.json
 *.aois-source-ledger.json
+*.aois-map-review.json
+*.aois-institution-map.json
 *.aois-source-audit.json
 *.aois-scope.json
 *.aois-plan.json

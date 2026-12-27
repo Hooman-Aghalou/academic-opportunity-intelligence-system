@@ -332,6 +332,7 @@ FORMATS = {
     "handoff.accept": "{revision}",
     "handoff": "Verified recipient={recipient} epoch={epoch} revision={revision} "
                "checkpoints={checkpoints} files={files}",
+    "map": "AOIS | {schema} | revision={revision} | {coverage} | {gaps} gaps | {requests} requests",
     "sources": "AOIS | {country} | {sources} sources | {routes} routes | {rows} source/language rows | "
                "{unresolved} unresolved | live access unverified | {requests} requests",
     "expand": "AOIS | {concepts} concepts | {candidates} candidates | {review} review items | "
