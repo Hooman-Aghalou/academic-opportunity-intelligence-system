@@ -23,6 +23,8 @@ Ask the [manual skill](.agents/skills/aois/SKILL.md) “Set up AOIS for me” fo
 
 For “Map this university”, follow the [institution map](docs/runbooks/institution-map.md). The offline review links unit decisions to private records and source checks, then reports unfinished branches and languages.
 
+For “Find researchers”, follow the [offline researcher pass](docs/runbooks/researchers.md) to reconcile people from mapped sources, author affiliations and dated roles.
+
 ## Offline operations
 
 Use `python3 -B scripts/aois.py --json resources` to compare versions and resource hashes. The [operation guide](docs/runbooks/operations.md) covers the Python interface, structured errors and next steps in manual and packaged modes. Existing text commands remain available.
