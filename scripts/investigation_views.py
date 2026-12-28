@@ -1,4 +1,5 @@
 """One audited set of private rows for the offline investigation views."""
+from collections import defaultdict
 import csv
 from html import escape
 from io import StringIO
@@ -23,29 +24,56 @@ def rows_for(audit, plan):
         sources=audit["sources"]["total"], branches=audit["branches"]))
     add("Coverage", "budget", "Planner slots", f'{plan["used"]} / {plan["budget"]} used',
         dict(exhausted=plan["exhausted"], requests=0, incremental_spend_usd=0))
+    inventory = audit["inventory"]
     for key, unit in audit["mapping"]["units"].items():
-        add("Units", key, audit["inventory"]["unit"][key]["name"], unit["decision"], unit)
+        add("Units", key, inventory["unit"][key]["name"], unit["decision"], unit)
     for key, row in audit["researchers"].items():
-        add("Researchers", key, audit["inventory"]["person"][key]["name"], "Unranked", row)
+        add("Researchers", key, inventory["person"][key]["name"], "Unranked", row)
+
+    cycles = defaultdict(list)
+    openings = defaultdict(list)
+    for key, cycle in inventory["cycle"].items():
+        cycles[cycle["programme"]].append(key)
+    for key, opportunity in inventory["opportunity"].items():
+        openings[opportunity["cycle"]].append(key)
+    for key, programme in inventory["programme"].items():
+        add("Programmes", key, programme["name"], "Route only", dict(programme, cycles=cycles[key]))
+    for key, cycle in inventory["cycle"].items():
+        dates = (cycle["start"] or "unknown start") + " to " + (cycle["end"] or "unknown end")
+        add("Cycles", key, cycle["label"], dates, dict(cycle, opportunities=openings[key]))
+
+    # A cycle deadline can apply to several calls, each with a separate I14 decision.
+    decisions = defaultdict(dict)
     for key, call in audit["recruitment"]["calls"].items():
         review = call["review"]
+        for claim_id in review["openings"] + review["deadlines"]:
+            caution = review["state"] != "current_call" or claim_id in call["claim_reviews"]
+            decisions[claim_id][key] = dict(state=review["state"], reason=review["reason"],
+                                            needs_review=caution)
         section = {"current_call": "Current calls", "historical": "Past calls"}.get(
             review["state"], "Calls to review")
-        add(section, key, audit["inventory"]["opportunity"][key]["title"],
+        add(section, key, inventory["opportunity"][key]["title"],
             review["state"], dict(review, claim_reviews=call["claim_reviews"],
-                                  opportunity=audit["inventory"]["opportunity"][key],
+                                  opportunity=inventory["opportunity"][key],
                                   fit="unassessed", urgency="unknown", readiness="unassessed",
                                   confidence="see individual claims"))
     for key, item in audit["history_signals"].items():
         add("History and signals", key, item.get("title", item.get("event", item["kind"])),
             "Signal only", item, item["evidence"])
-    for key, item in audit["inventory"]["funding"].items():
+    for key, item in inventory["funding"].items():
         add("Funding", key, item["amount"] or "Unknown amount", "Adequacy unknown", item, item["evidence"])
     for key, claim in audit["evidence"]["claims"].items():
         section = "Deadlines" if claim["predicate"] == "deadline" else "Claims"
+        status = "Review" if claim["issues"] else claim["status"]
+        if claim["predicate"] in ("opening", "deadline"):
+            reviews = decisions[key]
+            if not reviews or any(r["needs_review"] for r in reviews.values()):
+                status = "Review"
+            summary = " · ".join(f'{call}: {r["state"]} ({r["reason"]})' for call, r in reviews.items())
+            status += " · " + (summary or "no audited call")
+            claim = dict(claim, call_reviews=reviews)
         add(section, key, claim["subject"] + " · " + claim["predicate"] + " · " +
-            (claim["value"] or "unknown"), "Review" if claim["issues"] else claim["status"],
-            claim, claim["supports"] + claim["refutes"])
+            (claim["value"] or "unknown"), status, claim, claim["supports"] + claim["refutes"])
     for key, item in audit["evidence"]["citations"].items():
         add("Evidence", key, item["passage"], item["retrieved"], item)
     for key, route in audit["routes"].items():

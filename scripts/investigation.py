@@ -42,6 +42,12 @@ def verify_inputs(bundle, resources):
     for review in (bundle["mapping"], bundle["people"], bundle["routes"]):
         cases.require(review["graph_sha256"] == vocabulary.digest(graph)
                       and review["ledger_sha256"] == vocabulary.digest(bundle["ledger"]))
+    # Check the whole I07 attempt history before publishing even the empty checkpoint.
+    # A retry removes a block from the current queue, never from the dated record.
+    for batch in bundle["plan"]["progress"]["batches"]:
+        for attempt in batch["results"]:
+            records.field(graph["records"], "day", attempt["observed"])
+            cases.require(attempt["observed"] <= context["as_of"])
     scope = bundle["plan"]["inputs"]["scope"]
     if scope["schema"] == "aois-scope/1":
         cases.require(scope["profile"] == profile and scope["revision"] == version

@@ -54,7 +54,7 @@ class Rehearsal:
                 item["subjects"] = [self.key if key == "uni" else key for key in item["subjects"]]
         mapping.update(institution=self.key)
         routes.update(institution=self.key)
-        data, ledger, mapping, people, routes = test_research_audit.freeze(data, ledger, mapping, routes)
+        _, _, _, people, routes = test_research_audit.freeze(data, ledger, mapping, routes)
         plan = planner.start("Example University", scope, 0)
         self.bundle = dict(schema="aois-investigation-input/1", pins=pins, source_sha=source, graph=data,
                            ledger=ledger, mapping=mapping, people=people, routes=routes, plan=plan)
@@ -149,6 +149,104 @@ class Investigation(Rehearsal, unittest.TestCase):
     def replace_bundle(self, bundle):
         self.path.write_text(storage.encode(bundle))
         self.pin = storage.digest(self.path.read_bytes())
+
+    def test_snapshot_bounds_every_planner_attempt_before_first_checkpoint(self):
+        scope = self.bundle["plan"]["inputs"]["scope"]
+        as_of = self.bundle["graph"]["records"]["run1"]["as_of"]
+
+        def submit(plan, status, day):
+            task = plan["progress"]["preview"][0]["task"]
+            failed = status in ("blocked", "empty")
+            row = dict(task=task, cursor=None, status=status, observed=day, reference="synthetic",
+                       next="p2" if status == "partial" else None, results=[] if failed else ["lead"],
+                       gap="offline gap" if failed else None)
+            pin = vocabulary.digest(plan)
+            return planner.resume(plan, pin, submission=dict(revision=pin, results=[row], retry=[]))
+
+        start = planner.start("Example University", scope, 1)
+        for status in ("done", "partial", "blocked", "empty"):
+            with self.subTest(status=status):
+                future = submit(start, status, "2027-01-15")
+                self.replace_bundle(dict(self.bundle, plan=future))
+                self.call(*self.args(0), denied=True)
+        # A later in-range observation cannot mask an earlier future observation.
+        bigger = planner.start("Example University", scope, 2)
+        previous = submit(bigger, "done", "2027-01-15")
+        self.replace_bundle(dict(self.bundle, plan=submit(previous, "done", as_of)))
+        self.call(*self.args(6), denied=True)
+        # Expand the preview so the retried task at the tail can consume another slot.
+        blocked = submit(start, "blocked", as_of)
+        first = start["progress"]["preview"][0]["task"]
+        pin = vocabulary.digest(blocked)
+        retry = planner.resume(blocked, pin, budget=len(start["tasks"]) + 1,
+                               submission=dict(revision=pin, results=[], retry=[first]))
+        row = dict(task=first, cursor=None, status="done", observed="2027-01-15",
+                   reference="retry", next=None, results=["lead"], gap=None)
+        pin = vocabulary.digest(retry)
+        retry = planner.resume(retry, pin, submission=dict(revision=pin, results=[row], retry=[]))
+        self.replace_bundle(dict(self.bundle, plan=retry))
+        self.call(*self.args(2), denied=True)
+        self.assertFalse((self.case / "investigations").exists())
+        self.replace_bundle(dict(self.bundle, plan=submit(start, "done", as_of)))
+        self.assertEqual(self.call(*self.args(1))["used"], 1)
+
+    def publish_case(self):
+        b = self.bundle
+        _, _, _, people, routes = test_research_audit.freeze(
+            b["graph"], b["ledger"], b["mapping"], b["routes"])
+        b.update(people=people, routes=routes)
+        self.replace_bundle(b)
+        self.folder = self.case / "investigations" / self.pin
+        self.call(*self.args(6))
+        view = self.reports()
+        with (self.folder / "report.csv").open(newline="") as stream:
+            sheet = {r["id"]: r for r in csv.DictReader(stream)}
+        return view, sheet, (self.folder / "report.html").read_text()
+
+    def test_programme_and_standalone_cycle_links(self):
+        graph = self.bundle["graph"]["records"]
+        graph["next"] = dict(graph["round"], label="Later round", start="2027-01-01",
+                             end="2027-05-01", rolling=False)
+        view, sheet, html = self.publish_case()
+        rows = {r["id"]: r for r in view["rows"]}
+        for key in ("course", "round", "next"):
+            self.assertEqual(json.loads(sheet[key]["details"]), rows[key]["details"])
+            self.assertIn(sheet[key]["label"], html)
+        self.assertEqual(rows["course"]["details"]["unit"], "hidden")
+        self.assertEqual(rows["course"]["details"]["cycles"], ["next", "round"])
+        self.assertEqual(rows["round"]["details"]["programme"], "course")
+        self.assertEqual(rows["round"]["details"]["opportunities"], ["job"])
+        self.assertEqual(rows["next"]["details"]["opportunities"], [])
+        self.assertIn("2027-05-01", html)
+        self.assertEqual(rows["next"]["details"]["start"], "2027-01-01")
+
+    def test_claim_rows_follow_audited_route_decision(self):
+        graph = self.bundle["graph"]["records"]
+        route = self.bundle["routes"]["routes"]["doctoral"]
+        cases = [("open", ["read"], "current_call"), ("open", [], "uncertain"),
+                 ("closed", ["read"], "historical"), ("closed", [], "uncertain")]
+        for opening, observations, state in cases:
+            with self.subTest(state=state, opening=opening):
+                graph["open"]["value"] = opening
+                route["observations"] = observations
+                view, sheet, html = self.publish_case()
+                audit = view["audit"]
+                decision = audit["recruitment"]["calls"]["job"]["review"]
+                self.assertEqual(decision["state"], state)
+                rows = {r["id"]: r for r in view["rows"]}
+                for key in ("open", "date"):
+                    details = rows[key]["details"]
+                    self.assertEqual(json.loads(sheet[key]["details"]), details)
+                    self.assertEqual(details["status"], "verified")
+                    self.assertEqual(details["supports"], ["box"])
+                    self.assertEqual(details["call_reviews"]["job"]["state"], state)
+                    self.assertEqual(details["call_reviews"]["job"]["reason"], decision["reason"])
+                    self.assertIn(state, sheet[key]["status"])
+                    self.assertIn(decision["reason"], sheet[key]["status"])
+                    self.assertIn(sheet[key]["status"], html)
+                    self.assertEqual("Review" in sheet[key]["status"], state != "current_call")
+                if opening == "open" and not observations:
+                    self.assertIn("job", audit["recruitment"]["blocked_open_ids"])
 
     def test_wrong_version_and_planner(self):
         self.replace_bundle(dict(self.bundle, source_sha="a" * 40))
