@@ -27,6 +27,8 @@ For “Find researchers”, follow the [offline researcher pass](docs/runbooks/r
 
 For “Find opportunities” or historical recruitment, use the [offline opportunity review](docs/runbooks/opportunities.md) to check calls, routes, application steps and past signals independently.
 
+For a one-time [offline investigation](docs/runbooks/investigation.md), use a verified local case and frozen evidence bundle. Resume by revision and review partial coverage in private JSON, HTML and CSV.
+
 For “Audit this investigation”, use the [offline research audit](docs/runbooks/research-audit.md) to review coverage, evidence, identities, recruitment and changes between passes.
 
 ## Offline operations

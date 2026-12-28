@@ -8,10 +8,10 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile
 
 if __package__:
-    from . import opportunities, research_audit, researchers
+    from . import investigation, opportunities, research_audit, researchers
     from . import aois, cases, connections, dossiers, handoff, health, institution_map, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 else:
-    import opportunities, research_audit, researchers
+    import investigation, opportunities, research_audit, researchers
     import aois, cases, connections, dossiers, handoff, health, institution_map, onboarding, planner, profiles, providers, readiness, sources, storage, vocabulary
 
 
@@ -60,7 +60,7 @@ def parse(argv, *, human=False):
     expand.add_argument("output", type=Path)
     expand.add_argument("--pack", type=Path)
     for module in (storage, handoff, onboarding, cases, connections, health, providers, profiles, sources,
-                   planner, institution_map, researchers, opportunities, research_audit):
+                   planner, institution_map, researchers, opportunities, research_audit, investigation):
         module.register(commands)
     return parser.parse_args(argv)
 
@@ -126,11 +126,12 @@ HANDLERS = {
     "resources": resources, "verify-probe": verify_probe,
     "doctor": lambda args: readiness.diagnose(args.surface, args.private_root),
     "store": storage.run, "handoff": handoff.run, "profile": profiles.run,
-    "audit": research_audit.run,
+    "audit": research_audit.run, "investigate": investigation.run,
     "map": institution_map.run, "researchers": researchers.run, "opportunities": opportunities.run, "sources": sources.run, "plan": planner.run, "expand": vocabulary.run,
 }
 
 NEXT = {
+    "investigate": "Retain the checkpoint digest privately. Verify pending stages and partial coverage.",
     "health": "Open privately in the offline panel. Review setup before any separate rehearsal.",
     "dossier": "Open the private JSON offline or use panel for a private HTML copy.",
     "case.portfolio": "Open the private JSON offline or build a private copy with panel.",
