@@ -79,6 +79,7 @@ def checks(graph, ledger, as_of, gaps):
         if len(aliases) > 1:
             for row in aliases:
                 candidates.pop(row["reference"], None)
+                row["issues"].append("reconcile_aliases")
             gaps.append(dict(reason="reconcile_aliases", instances=[r["instance"] for r in aliases]))
     for ref, row in list(candidates.items()):
         if row["authority"] != "delegated":
@@ -91,6 +92,7 @@ def checks(graph, ledger, as_of, gaps):
                 or issuer["language"] != row["language"]
                 or not any(graph[k]["kind"] == "opportunity" for k in link["subjects"])):
             del candidates[ref]
+            row["issues"].append("review_delegation")
             gaps.append(dict(reason="review_delegation", observation=ref))
         else:
             row["delegation"] = evidence

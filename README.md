@@ -27,6 +27,8 @@ For “Find researchers”, follow the [offline researcher pass](docs/runbooks/r
 
 For “Find opportunities” or historical recruitment, use the [offline opportunity review](docs/runbooks/opportunities.md) to check calls, routes, application steps and past signals independently.
 
+For “Audit this investigation”, use the [offline research audit](docs/runbooks/research-audit.md) to review coverage, evidence, identities, recruitment and changes between passes.
+
 ## Offline operations
 
 Use `python3 -B scripts/aois.py --json resources` to compare versions and resource hashes. The [operation guide](docs/runbooks/operations.md) covers the Python interface, structured errors and next steps in manual and packaged modes. Existing text commands remain available.
