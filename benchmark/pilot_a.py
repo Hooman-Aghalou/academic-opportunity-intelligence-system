@@ -35,7 +35,9 @@ def equal(left, right):
 def original(pair):
     case = read(pair)
     fields(case, "schema kind bundle input_sha256 report report_sha256 checkpoint_sha256 "
-                 "reference_sha256 frozen_at")
+                 "reference_sha256 frozen_at" + (" discovery_started_at" if "discovery_started_at" in case else ""))
+    if "discovery_started_at" in case:
+        require(timestamp(case["discovery_started_at"]) < timestamp(case["frozen_at"]))
     require(case["schema"] == "aois-pilot-case/1" and case["kind"] in ("private", "synthetic"))
     require(case["reference_sha256"] is None or storage.valid_hash(case["reference_sha256"]))
     require(timestamp(case["frozen_at"]) <= datetime.now(timezone.utc))
@@ -136,8 +138,30 @@ def count(n):
     return n
 
 
-def usage(row, case, audit):
-    fields(row, "schema input_sha256 started_at stopped_at actions")
+def attempts(plan, observations, provenance, start):
+    """I07 can describe the same request as I06. Never add those totals blindly."""
+    results = [result for batch in plan["progress"]["batches"] for result in batch["results"]]
+    require(len(results) == plan["progress"]["used"])
+    if provenance is None:
+        return [], [], None, None, 0
+    fields(provenance, "prior_results prior_observations")
+    r, o = count(provenance["prior_results"]), count(provenance["prior_observations"])
+    require(r <= len(results) and o <= len(observations))
+    day = start.date().isoformat()
+    require(all(item["observed"] <= day for item in results[:r] + observations[:o]))
+    # A retried task reuses its cursor. Include failures before the archive
+    # boundary when deciding whether the first in-run attempt is a retry.
+    previous = set()
+    retries = 0
+    for i, item in enumerate(results):
+        identity = (item["task"], item["cursor"])
+        retries += i >= r and identity in previous
+        previous.add(identity)
+    return results[r:], observations[o:], r, o, retries
+
+
+def usage(row, case, audit, plan):
+    fields(row, "schema input_sha256 started_at stopped_at actions" + (" provenance" if "provenance" in row else ""))
     require(row["schema"] == "aois-actions-a/1" and row["input_sha256"] == case["input_sha256"])
     start, stop = timestamp(row["started_at"]), timestamp(row["stopped_at"])
     require(start < stop <= timestamp(case["frozen_at"]))
@@ -154,6 +178,7 @@ def usage(row, case, audit):
         require(action["id"] not in seen and kind in ("query", "page", "local"))
         require(outcome in ("ok", "failed", "blocked", "empty") and type(action["metered"]) is bool)
         if action["retry_of"] is not None:
+            require(kind != "local")
             old = seen[action["retry_of"]]
             require(old["outcome"] != "ok" and all(old[k] == action[k] for k in ("type", "source", "language")))
             stats["retries"] += 1
@@ -168,7 +193,24 @@ def usage(row, case, audit):
     elapsed = int((stop - start).total_seconds())
     require(0 < stats["action_seconds"] <= elapsed)
     expected = Counter()
-    for obs in audit["sources"]["observations"]:
+    if "discovery_started_at" in case:
+        require(start <= timestamp(case["discovery_started_at"]) < stop)
+    observations = audit["sources"]["observations"]
+    results, visits, prior_results, prior_observations, retries = attempts(
+        plan, observations, row.get("provenance"), start)
+    failures = set()
+    source_retries = source_requests = 0
+    for i, obs in enumerate(observations):
+        lookup = (obs["instance"], obs["language"], obs["provider"], tuple(obs["filters"]), obs["years"])
+        if prior_observations is not None and i >= prior_observations:
+            source_retries += lookup in failures
+            source_requests += max(obs["pages"], int(obs["status"] in
+                                   ("empty", "blocked", "failed", "rate_limited")))
+        if obs["status"] in ("failed", "blocked", "rate_limited", "empty"):
+            failures.add(lookup)
+        else:
+            failures.discard(lookup)
+    for obs in visits:
         if obs["pages"]:
             result = {"inspected": "ok", "partial": "ok", "empty": "empty", "blocked": "blocked"}.get(
                 obs["status"], "failed")
@@ -177,8 +219,17 @@ def usage(row, case, audit):
     missing = expected - actual
     observed = sum(expected.values())
     stats["elapsed_seconds"] = elapsed
+    declared = dict(requests=stats["requests"], pages=stats["pages"], retries=stats["retries"])
+    stats["requests"] = max(stats["requests"], len(results), source_requests)
+    # Each I07 submitted row consumes one page attempt, including failures.
+    stats["pages"] = max(stats["pages"], len(results), observed)
+    stats["retries"] = max(stats["retries"], retries, source_retries)
     exceeded = {name: limit for name, limit in LIMITS.items() if stats[name] > limit}
-    return dict(stats, actions=len(seen), exceeded=exceeded, outcomes=outcomes,
+    return dict(stats, actions=len(seen), exceeded=exceeded, outcomes=outcomes, declared=declared,
+                prior_results=prior_results, prior_observations=prior_observations,
+                total_plan_attempts=plan["progress"]["used"], total_source_observations=len(observations),
+                planner_requests=len(results), planner_retries=retries,
+                source_requests=source_requests, source_retries=source_retries,
                 source_languages=sources, recorded_source_pages=observed,
                 page_shortfall=sum(missing.values()),
                 missing_pages=[dict(source=s, language=lang, outcome=o, pages=n)
@@ -250,15 +301,19 @@ def review_matches(key, rows, review, primary, case_pin):
             if kind == "opportunity":
                 classified[record] = item["stratum"]
 
-    current = {k for k, row in audit["recruitment"]["calls"].items()
-               if row["review"]["state"] == "current_call"}
-    false_open = sorted(k for k in current if k in classified and classified[k] != "current")
-    if false_open:
-        blockers["contradicted_calls"] = false_open
+    states = {k: row["review"]["state"] for k, row in audit["recruitment"]["calls"].items()}
+    current = {k for k, state in states.items() if state in ("current_call", "actionable")}
+    conflicts = {k: dict(expected=label, actual=states[k]) for k, label in classified.items()
+                 if ("current" if k in current else states[k]) != label}
+    if conflicts:
+        blockers["contradicted_calls"] = conflicts
+    # The reviewer can establish identity without confirming the snapshot classification.
+    identities = verified
+    verified = {ref: record for ref, record in identities.items() if record not in conflicts}
     scores = {}
     for kind in KINDS:
         matches = {k: v for k, v in verified.items() if rows[k]["kind"] == kind}
-        extra = sorted(audit["inventory"][kind].keys() - set(matches.values()))
+        extra = sorted(audit["inventory"][kind].keys() - set(identities.values()))
         scores[kind] = dict(extra_unverified=extra, strata={})
         for label in ("all", *STRATA):
             eligible = {k for k, item in rows.items() if item["eligible"] and item["kind"] == kind
@@ -271,7 +326,8 @@ def review_matches(key, rows, review, primary, case_pin):
         ids = {k for k, item in rows.items() if item["language"] == language and item["eligible"]}
         by_language[language] = dict(eligible=len(ids), verified=len(ids & verified.keys()),
                                      missing=sorted(ids - verified.keys()))
-    return dict(scores=scores, languages=by_language, blockers=blockers, unreviewed_calls=sorted(current - classified.keys()),
+    return dict(scores=scores, languages=by_language, blockers=blockers,
+                identities=identities, unreviewed_calls=sorted(current - classified.keys()),
                 reviewer_seconds=review["review_seconds"], verified=verified,
                 excluded=sorted(k for k, item in rows.items() if not item["eligible"]),
                 independent=review["independent"] and review["blinded"]
@@ -297,7 +353,17 @@ def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, r
         gaps.append("alternate_unavailable")
     if usage_pair:
         actions = read(usage_pair)
-        cost = usage(actions, descriptor, audit)
+        cost = usage(actions, descriptor, audit, bundle["plan"])
+        if any(row["observed"] < actions["started_at"][:10] for row in audit["sources"]["observations"]) or any(
+                row["observed"] < actions["started_at"][:10] for batch in bundle["plan"]["progress"]["batches"]
+                for row in batch["results"]):
+            gaps.append("earlier_snapshot_evidence")
+        if cost["prior_results"] is None:
+            gaps.append("usage_provenance_unknown")
+        elif cost["prior_results"] or cost["prior_observations"]:
+            gaps.append("prior_evidence_replay")
+        if any(cost[k] > n for k, n in cost["declared"].items()):
+            gaps.append("underreported_usage")
         freeze = min(freeze, timestamp(actions["started_at"]))
         if cost["exceeded"]:
             blockers["ceilings"] = cost["exceeded"]
@@ -308,6 +374,11 @@ def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, r
     else:
         gaps.append("usage_unavailable")
     if reference_pair:
+        for record in [descriptor] + ([other[0]] if alternate_case else []):
+            if "discovery_started_at" in record:
+                freeze = min(freeze, timestamp(record["discovery_started_at"]))
+            elif record is not descriptor or not usage_pair:
+                gaps.append("discovery_start_unavailable")
         require(descriptor["reference_sha256"] == reference_pair[1])
         key = read(reference_pair)
         rows = reference(key, audit, freeze)
@@ -316,7 +387,9 @@ def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, r
             require(reveal < timestamp(reviewer["reviewed_at"]))
             result = review_matches(key, rows, reviewer, primary, case[1])
             blockers.update(result["blockers"])
-            if not usage_pair:
+            if (not usage_pair or cost["prior_results"] is None or cost["prior_results"]
+                    or cost["prior_observations"] or "discovery_start_unavailable" in gaps
+                    or "earlier_snapshot_evidence" in gaps):
                 gaps.append("pre_discovery_seal_unverified")
             if not result["independent"]:
                 gaps.append("independence_unavailable")
