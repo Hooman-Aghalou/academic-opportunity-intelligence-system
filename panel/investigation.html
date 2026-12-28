@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AOIS · Private investigation</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(12px,4vw,48px);max-width:85rem;
+font:1rem/1.55 system-ui,sans-serif;background:#f4f6fa;color:#172939;overflow-wrap:anywhere}
+header,section{padding:clamp(16px,3vw,34px);border-radius:16px;margin:1rem 0;background:white}
+header{background:#12354a;color:#fff}h1{font-size:clamp(1.7rem,5vw,3rem);line-height:1.15}
+h1,h2{margin:.5rem 0}strong{color:#8ce5cd}.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1rem}
+.counts strong{display:block;font-size:2rem}nav{display:flex;flex-wrap:wrap;gap:.45rem}
+nav a{padding:.35rem .7rem;border-radius:8px;background:#d8ece9}
+a{color:#005a62;font-weight:600}a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ca6200}
+.scroll{overflow:auto;max-height:70vh;margin:1rem 0}table{width:100%;border-collapse:collapse;text-align:left;min-width:40rem}
+td,th{padding:.8rem;border-bottom:1px solid #dee6ef;vertical-align:top;max-width:36rem}
+th{position:sticky;top:0;background:#e8f0f3}button,summary{font:inherit;font-weight:600;cursor:pointer;color:#004e59}
+button{border:none;background:none}button:after{content:" ↕"}input{font:inherit;padding:.45rem;max-width:100%}
+tr:target{background:#fff1b6}tr{scroll-margin:4rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:44ch}
+</style></head>
+<body id="top"><main><!-- report --></main>
+<script>
+for(const section of document.querySelectorAll("section")){
+ const body=section.querySelector("tbody"),filter=section.querySelector("input");
+ filter.oninput=()=>{
+   for(const row of body.rows)row.hidden=!row.textContent.toLowerCase().includes(filter.value.toLowerCase());
+ };
+ const headers=section.querySelectorAll("th");
+ headers.forEach((header,index)=>{
+   header.querySelector("button").onclick=()=>{
+     const ascending=header.getAttribute("aria-sort")!=="ascending";
+     for(const cell of headers)cell.removeAttribute("aria-sort");
+     header.setAttribute("aria-sort",ascending?"ascending":"descending");
+     const ordered=Array.from(body.rows).sort((a,b)=>a.cells[index].textContent.localeCompare(
+       b.cells[index].textContent,undefined,{numeric:true})*(ascending?1:-1));
+     for(const row of ordered)body.append(row);
+   };
+ });
+}
+function highlight(){
+ const target=document.getElementById(location.hash.slice(1));
+ if(target&&target.tagName==="TR"){
+   const input=target.closest("section").querySelector("input");
+   input.value="";input.oninput();
+   target.querySelector("details").open=true;
+   target.scrollIntoView();
+ }
+}
+window.addEventListener("hashchange",highlight);
+highlight();
+</script></body></html>

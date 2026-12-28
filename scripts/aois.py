@@ -315,6 +315,7 @@ def _print_text_error(operations, name, exc):
 
 # Text remains an adapter for existing shell workflows, including bare handoff digests.
 FORMATS = {
+    "investigate": "AOIS | {revision} | {used}/6 offline stages | {coverage} | {requests} requests",
     "health": "Private simulated health snapshot created. Revision {revision}.",
     "dossier": "Private dossier created. Revision {revision}.",
     "panel": "Private panel created. No network activity.",
