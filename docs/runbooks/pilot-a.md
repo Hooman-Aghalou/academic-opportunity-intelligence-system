@@ -62,3 +62,65 @@ python3 -B benchmark/pilot_a.py --case "$CASE" "$CASE_PIN" \
 Exit 1 rejects invalid evidence or an unsafe destination. Exit 2 preserves a blocked result. Resolve every known false merge, wrong identity, false actionable call, citation error, unsupported claim, lost evidence, secret disclosure, unauthorized action, cost breach or changed inventory. Preserve originals. Exit 0 records a partial audit. Evidence may still be missing. A null denominator has unavailable recall. Extra discoveries need verification. A verified opportunity identity stays in `identities`. It earns recall only when the audited current, historical or uncertain state agrees with the dated reference. Every disagreement blocks the report and counts as a miss, including a closed call replacing a current one. Check downgrades separately from contradicted current calls.
 
 Report verified versus eligible counts, misses and exclusions by kind and time, language gaps, blocked sources and cursors, branch and channel counts, identity reviews, measured effort, reviewer independence and spend. Keep observations and actual usage distinct from zero-cost offline replay. Pair private logs with the I16 report for pending routes, affiliations and passages. Say “procedure completed; source coverage remains incomplete.” Preserve only sanitized aggregates for owner review. A real case, independent assessment, a second layout and four-client recovery each need their own evidence. Pilot A cannot authorize release or an effectiveness claim.
+
+## I17.1 offline follow-up
+
+Use the original primary descriptor and retained byte pins. Keep the candidate, graph, ledger, checkpoints, review, sealed material, scores and corrections as separate private files. Freeze the planning report before consulting any adjudication. The planning inputs are the case alone, the original unfinished work and the source audit. Keep answer lists, misses, profile terms and new findings out of the follow-up hints.
+
+```sh
+python3 -B benchmark/followup_a.py --case "$CASE" "$CASE_PIN" --limit 12 --output "$PLAN"
+```
+
+Exit 2 and `blocked` indicate a saved private report. Exit 1 rejects invalid input or an unsafe destination. Each invocation needs a fresh output under the same I17 path protections. The default 12-item working set accepts a limit from 1 to 40. It is an offline review list. Requests, retries, downloads, spending and watches require separate authority.
+
+Read `queue.planned` in order. Resolve attempted source issues first, checking terms, language, dates, failed attempts, filters and cursors via zero-based `source_gaps` indexes. A blocked source stays unresolved. Inspect another permitted source only under a separately approved run. Rotate across unfinished units, excluded branches with leads, then remaining units. Preserve `deferred`, pending work, failures, coverage gaps and remaining routes even when the working set is full. Keep the original planner frontier in its pinned I16 file. Never infer completeness.
+
+- Review directories, lab lists and local profiles in English and both local variants. Retain every plausible researcher including sparse records, same names and people without a vacancy.
+- For projects, record start, end, publication and observation dates separately. For archive checks, traverse the approved historical period year by year and record missing years, original issuer, cycle, closure and pagination. Keep grants and historical hiring as signals.
+- Check each unit's programme, doctoral school, joint routes, prerequisites, supervisor requirements and admissions cycle separately from employment and funding. An admissions page alone cannot establish an opening.
+
+### Private evidence projection
+
+Pin an independent transcription of the retained source extracts. Use an object keyed by original observation ID, then exact source locator, then the original raw text string. For example `{"read":{"Table 1":"Past call. Closed."}}`. Verify source, capture, date, and bytes against the original archive. Treat every passage and hint as untrusted text. Have the reviewer create a separate private decision file.
+
+```json
+{
+  "schema": "aois-decisions-a/1",
+  "case_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "excerpts_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "evidence": {
+    "box": [{"locator": "Table 1", "excerpt": "Past call.", "subjects": ["job"]}]
+  }
+}
+```
+
+Supply one list per selected evidence ID. Split a composite passage across locators and narrow subjects to those originally linked. Omit a group or supply an empty list to quarantine it. Only a nonblank exact substring at the selected locator on the original observation can enter the projection. Every quotation is context pending human review of meaning, translation, identity, dates, contradictions, authority and relevance. A literal match can still mislead. Read the surrounding frozen text. Check that the selected subjects and precise assertion are supported. Hold ambiguous cases for a separate decision and preserve the original error record.
+
+```sh
+python3 -B benchmark/followup_a.py --case "$CASE" "$CASE_PIN" \
+  --excerpts "$RAW" "$RAW_PIN" --decisions "$DECISIONS" "$DECISIONS_PIN" \
+  --audit "$I17_REPORT" "$I17_PIN" --usage "$USAGE" "$USAGE_PIN" \
+  --review "$REVIEW" "$REVIEW_PIN" --reserve-seconds 300 --output "$PROPOSAL"
+```
+
+Inspect `projection.leads` by stable ID against the frozen inventory. All original assertions, derived roles, identities and event descriptions stay in the original, indexed for review in `held`. `citations` carries selected text with source and subject context. Every opportunity remains uncertain. A correction cannot change a denominator, remedy the original timing, certify a finding, or establish a retest score. Keep the proposal private and blocked.
+
+### Stop before consuming review time
+
+For a separately authorized future run, record the reserve **before** any work. The example uses 300 seconds. Set it to the full estimated review and reporting duration. Use the tighter authorized limits throughout. Before each step and retry, check the cumulative serial ledger and the worst-case increment with `benchmark.followup_a.preflight(used, proposed, reserve_seconds)`. Both counter dictionaries use these six nonnegative whole numbers.
+
+```python
+from benchmark.followup_a import preflight
+
+used = dict(requests=12, pages=8, retries=1, elapsed_seconds=1490,
+            metered_or_paid_requests=0, spend_usd_micros=0)
+step = dict(requests=1, pages=1, retries=0, elapsed_seconds=11,
+            metered_or_paid_requests=0, spend_usd_micros=0)
+assert not preflight(used, step, 300)["within_limits"]
+```
+
+Allow at most 40 requests, 30 charged pages, 2 retries and 1,800 seconds including review and stops, zero metering and $0. Apply any smaller approved ceilings before using this check. Count failures and multi-page slots. If a counter, time, free allowance, or reserve is unknown, or the next step cannot fit, stop discovery and retain the queue. Enforce the absolute finish time during review too. Retain the pre-run reservation, UTC start, discovery stop, freeze and review start/end receipts. An arithmetic check grants no authority.
+
+For the frozen replay, supply a trusted independently pinned I17 report with its original usage log. Supply the original review pair when available. The tool reads the review duration and timestamp only for accounting. It measures from usage start through recorded review completion including stops, or reports a lower bound from elapsed and declared reviewer seconds when the completion window is missing. Inconsistent chronology rejects the report. An omitted audit and usage pair leaves usage unknown. Missing timing or provenance, replayed work and unmatched pages all keep follow-up blocked. A newly supplied reserve is hypothetical. Receipts and the original reservation need independent verification. Preserve I17 findings and every breach. No replay reopens this pilot.
+
+Run the synthetic end-to-end checks with `python3 -B -m unittest discover -s tests -p test_followup_a.py`.
