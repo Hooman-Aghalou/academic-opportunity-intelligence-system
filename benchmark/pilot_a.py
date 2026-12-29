@@ -1,6 +1,6 @@
 """Private I17 controller. Open the dated key only after verifying frozen I16 originals."""
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
 import unicodedata
@@ -167,6 +167,24 @@ def outcome_for(status):
     return {"inspected": "ok", "partial": "ok", "empty": "empty", "blocked": "blocked"}.get(status, "failed")
 
 
+def visit_identity(obs):
+    return (obs["instance"], obs["language"], obs["provider"], tuple(obs["filters"]), obs["years"])
+
+
+def check_discovery_window(work, days, discovery, stop):
+    """Fit ordered network actions into the run with optional idle time between requests."""
+    earliest = discovery
+    for ident, action in work.items():
+        if ident in days:
+            day = days[ident]
+            require(discovery.date().isoformat() <= day <= stop.date().isoformat())
+            midnight = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)
+            earliest = max(earliest, midnight)
+            require(earliest.date().isoformat() == day)
+        earliest += timedelta(seconds=action["seconds"])
+    require(earliest <= stop)
+
+
 def partition(actions, evidence, start, sealed, discovery, stop):
     """The controller attests the prefix. Durations bound it but cannot prove custody."""
     ids = evidence["custodian_actions"]
@@ -178,7 +196,6 @@ def partition(actions, evidence, start, sealed, discovery, stop):
     require(work and all(a["retry_of"] is None or a["retry_of"] in work for a in work.values()))
     require(start <= sealed < discovery < stop)
     require(sum(a["seconds"] for a in custody) <= (sealed - start).total_seconds())
-    require(sum(a["seconds"] for a in work.values()) <= (stop - discovery).total_seconds())
     return custody, work
 
 
@@ -188,30 +205,47 @@ def reconcile(evidence, actions, visits, results, repeated_visits, start, sealed
     groups = evidence["observation_actions"]
     require(isinstance(groups, list) and len(groups) == len(visits))
     allocated = set()
+    order = {ident: i for i, ident in enumerate(work)}
+    days = {}
+    last_visit = {}
     slots = 0
     for obs, group in zip(visits, groups):
         require(isinstance(group, list) and len(group) == max(1, obs["pages"]))
-        previous = None
+        require(obs["status"] in ("inspected", "partial", "empty", "blocked", "failed", "rate_limited"))
+        if obs["status"] in ("inspected", "partial"):
+            require(obs["pages"] > 0)
+        lookup = visit_identity(obs)
+        previous = last_visit.get(lookup, -1)
+        last_id = None
         for ident in group:
             action = work[ident]
             require(action["type"] == "page" and action["source"] == obs["instance"]
                     and action["language"] == obs["language"] and action["outcome"] == outcome_for(obs["status"]))
-            if ident != previous:
-                require(ident not in allocated)
-                allocated.add(ident)
+            if ident in allocated:
+                require(ident == last_id and action["outcome"] == "ok")
             else:
-                require(action["outcome"] == "ok")
-            previous = ident
+                require(order[ident] > previous)
+                allocated.add(ident)
+                days[ident] = obs["observed"]
+            last_id = ident
+            previous = order[ident]
+        last_visit[lookup] = previous
         slots += len(group)
 
     planner = evidence["planner_actions"]
     require(isinstance(planner, list) and len(planner) == len(results) == len(set(planner)))
+    last_task = {}
     for ident, result in zip(planner, results):
         action = work[ident]
+        task = result["task"]
+        require(order[ident] > last_task.get(task, -1))
+        last_task[task] = order[ident]
+        require(days.setdefault(ident, result["observed"]) == result["observed"])
         require(action["type"] == "page" and action["outcome"] == {
             "done": "ok", "partial": "ok", "blocked": "blocked", "empty": "empty"}[result["status"]])
     opened = {k for k, a in work.items() if a["type"] == "page"}
     require(allocated | set(planner) == opened)
+    check_discovery_window(work, days, discovery, stop)
     # Count distinct retry actions across both phases, even if a link was
     # omitted from the original ledger or both discovery logs record it.
     retry_ids = {k for k, action in actions.items() if action["retry_of"] is not None}
@@ -267,7 +301,7 @@ def usage(row, case, audit, plan, reconciliation=None, sealed=None):
     repeated_visits = []
     source_requests = 0
     for i, obs in enumerate(observations):
-        lookup = (obs["instance"], obs["language"], obs["provider"], tuple(obs["filters"]), obs["years"])
+        lookup = visit_identity(obs)
         if prior_observations is not None and i >= prior_observations:
             if lookup in failures:
                 repeated_visits.append(i - prior_observations)

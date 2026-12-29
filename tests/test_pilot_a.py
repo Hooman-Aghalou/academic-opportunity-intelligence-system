@@ -125,18 +125,24 @@ class PilotA(test_investigation.Rehearsal, test_plugin.PluginFixture):
 
     def test_reconciled_controller(self):
         self.build()
-        reference = dict(key(), institution=key()["institution"] + " (ZIV)", sealed_at="2026-02-03T10:00:20Z")
+        reference = dict(key(), institution=key()["institution"] + " (ZIV)", sealed_at="2026-02-01T10:00:20Z")
         self.reference = save(self.root / "key.json", reference)
         main = self.freeze("shared", False)
-        main["discovery_started_at"] = "2026-02-03T10:00:30Z"
+        main["discovery_started_at"] = "2026-02-01T10:00:30Z"
         b = self.bundle
         visits = b["ledger"]["observations"]
+        day = reference["as_of"]
+        for obs in visits:
+            obs["observed"] = day
+            b["ledger"]["access"][obs["access_reference"]]["valid_through"] = day
+            b["graph"]["records"][obs["reference"]]["retrieved"] = day
         visits[0]["pages"] = 4
         visits.append(dict(visits[-1], status="failed", pages=0, gap="Failed", reference="failed-open"))
         _, _, _, b["people"], b["routes"] = test_research_audit.freeze(
             b["graph"], b["ledger"], b["mapping"], b["routes"])
         case = save(self.root / "primary.json", self.republish(main))
         log = ledger(self.pin)
+        log.update(started_at=day + "T10:00:00Z", stopped_at=day + "T10:02:00Z")
         first, page, query, local = log["actions"]
         log["actions"] = [query, first, page]
         groups = []
@@ -170,7 +176,7 @@ class PilotA(test_investigation.Rehearsal, test_plugin.PluginFixture):
         self.assertEqual(report["institution_resolution"], "exact_name_with_pinned_alias")
         self.assertNotIn(receipt["notes"], output.read_text())
         self.assertIn("review_unavailable", report["missing_evidence"])
-        self.assertIn("earlier_snapshot_evidence", report["missing_evidence"])
+        self.assertNotIn("earlier_snapshot_evidence", report["missing_evidence"])
         self.assertFalse(report["release_authorized"])
         stats = report["usage"]
         self.assertEqual(stats["requests"], len(visits) + 3)
@@ -238,10 +244,10 @@ class PilotA(test_investigation.Rehearsal, test_plugin.PluginFixture):
         case = dict(input_sha256=log["input_sha256"], discovery_started_at="2026-02-03T10:00:30Z",
                     frozen_at=log["stopped_at"])
         visit = dict(instance=page["source"], language=page["language"], provider="fixture", filters=[],
-                     years=None, pages=27, status="inspected")
+                     years=None, pages=27, status="inspected", observed="2026-02-03")
         visits = [visit, dict(visit, status="failed", pages=0)]
         audit = dict(sources=dict(observations=visits))
-        result = dict(task="look", cursor=None, status="done")
+        result = dict(task="look", cursor=None, status="done", observed=visit["observed"])
         plan = dict(progress=dict(used=1, batches=[dict(results=[result])]))
         evidence = dict(custodian_actions=["a3", "a1", "a2"], observation_actions=[["document"] * 27, ["error"]],
                         planner_actions=["document"])
@@ -250,6 +256,17 @@ class PilotA(test_investigation.Rehearsal, test_plugin.PluginFixture):
         def measure():
             return pilot.usage(log, case, audit, plan, evidence, sealed)
 
+        for row in (visit, result):
+            for bad_day in ("2026-01-30", "2026-03-20"):
+                with self.assertRaises(ValueError):
+                    row["observed"] = bad_day
+                    measure()
+                row["observed"] = "2026-02-03"
+        for status in ("budget_unknown", "terms_unknown", "missing_years", "language_gap", "retired", "unavailable"):
+            visits[1]["status"] = status
+            with self.assertRaises(ValueError):
+                measure()
+        visits[1]["status"] = "failed"
         cost = measure()
         self.assertEqual(cost["requests"], 5)
         self.assertEqual(cost["pages"], 30)
@@ -280,6 +297,59 @@ class PilotA(test_investigation.Rehearsal, test_plugin.PluginFixture):
         self.assertEqual(totals["declared"]["retries"], 1)
         self.assertEqual(totals["retries"], 3)
         self.assertEqual(totals["exceeded"]["retries"], 2)
+
+    def test_retry_order_and_serial_midnight(self):
+        log = ledger("f" * 64)
+        failed, page, query, local = log["actions"]
+        page["retry_of"] = None
+        log.update(started_at="2026-02-02T23:59:30Z", stopped_at="2026-02-03T00:00:06Z")
+        log["actions"] = [query, dict(failed, id="a", outcome="blocked"), dict(page, id="c"),
+                          dict(failed, id="b", outcome="blocked"), dict(page, id="d"), dict(page, id="e"),
+                          dict(local, seconds=17)]
+        case = dict(input_sha256=log["input_sha256"], discovery_started_at="2026-02-02T23:59:56Z",
+                    frozen_at=log["stopped_at"])
+        visit = dict(instance=page["source"], language=page["language"], provider="fixture", filters=[],
+                     years=None, pages=1, status="inspected", observed="2026-02-02")
+        blocked = dict(visit, status="blocked", pages=0)
+        visits = [blocked, visit, blocked, visit, dict(visit, filters=["other"])]
+        audit = dict(sources=dict(observations=visits))
+        result = dict(task="look", cursor=None, status="done", observed=visit["observed"])
+        results = [dict(result, status="blocked"), result]
+        plan = dict(progress=dict(used=2, batches=[dict(results=results)]))
+        evidence = dict(custodian_actions=["a3"], observation_actions=[["a"], ["c"], ["b"], ["d"], ["e"]],
+                        planner_actions=["b", "e"])
+        sealed = pilot.timestamp("2026-02-02T23:59:40Z")
+
+        def measure():
+            return pilot.usage(log, case, audit, plan, evidence, sealed)
+
+        # Only the first two opens fit before midnight.
+        with self.assertRaises(ValueError):
+            measure()
+        for i in range(2, 5):
+            visits[i] = dict(visits[i], observed="2026-02-03")
+        for item in results:
+            item["observed"] = "2026-02-03"
+        self.assertEqual(measure()["exceeded"], {"retries": 2})
+        log["actions"][-1]["seconds"] = 24
+        self.assertEqual(measure()["action_seconds"], 36)
+        log["actions"][3]["seconds"] = 3
+        log["actions"][-1]["seconds"] = 23
+        with self.assertRaises(ValueError):
+            measure()
+        log["actions"][3]["seconds"] = 2
+        # Both logs have the same valid day to isolate the order check.
+        case["discovery_started_at"] = "2026-02-03T00:00:00Z"
+        case["frozen_at"] = log["stopped_at"] = "2026-02-03T00:00:12Z"
+        visits[0], visits[1] = visits[2], visits[3]
+        self.assertEqual(measure()["retries"], 3)
+        evidence["planner_actions"] = ["b", "c"]
+        with self.assertRaises(ValueError):
+            measure()
+        evidence["planner_actions"] = ["b", "e"]
+        evidence["observation_actions"] = [["b"], ["c"], ["a"], ["d"], ["e"]]
+        with self.assertRaises(ValueError):
+            measure()
 
     def test_controller(self):
         self.build()
