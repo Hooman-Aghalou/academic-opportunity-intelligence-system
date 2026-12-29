@@ -21,6 +21,31 @@ Use absolute paths under owner-only directories outside Git and installations, m
 - For the key use `schema=aois-reference-a/1`, exact graph `institution` name, `country`, `scope`, `as_of`, `sealed_at`, `custodian`, `method` and `items`. Each item carries unique external `id`, `kind` (unit, person, history or opportunity), `stratum` (current, historical or uncertain), `language`, dated `citation` with locator, boolean `eligible` and `reason`. Count each distinct unit, identity, event and cycle once. Include local aliases, historical calls and difficult or inaccessible cases.
 - For adjudication use `schema=aois-review-a/1`, `case_sha256` of the primary descriptor, `reference_sha256`, `reviewer`, booleans `independent` and `blinded`, `reviewed_at`, positive `review_seconds`, `matches` and `errors`. Map each matched reference ID to one unique `record`, linked `evidence` IDs, `verdict` (verified, disputed or rejected) and `reason`. Omit missing matches. Record all error categories from the test helper as arrays of private incident references. Only supply empty arrays for checks actually performed. Omit the review if incomplete.
 
+## Reconcile a shared ledger offline
+
+Keep the original commitments and files byte-for-byte. The default comparison requires the exact institution name. Country, scope and snapshot must match exactly, even without an adjudication.
+
+If the sealed name includes a local acronym, supply `--brief "$BRIEF" "$BRIEF_PIN"` alongside the split below. Add `brief_sha256` to the split with the retained digest of the original brief, and pin the resulting split separately. Omit both the option and that field for ordinary exact matching. Verify the brief commitment independently against the original pre-discovery receipt. Its `institution`, `scope` and `as_of` must equal the frozen context, as must `country` if present. Its `commit` must equal the bundle source revision and integer `start` must equal the ledger start in UTC Unix seconds. Preserve all original metadata. The only suffix allowed is a single space followed by an exact uppercase ASCII acronym of at least two letters from the brief’s `aliases` list in parentheses. For example, `Example Institute (ZIV)` requires the entire graph name `Example Institute` and a list entry `ZIV`. Never infer initials or edit the key. Inspect `institution_resolution` and the pins in the private report.
+
+By default, the usage start still bounds the seal. If custody and discovery shared one ledger, supply `--reconciliation "$SPLIT" "$SPLIT_PIN"` alongside the original usage and key pairs. Pin this separate private JSON file independently. The following fictional example assumes a custodian query and open, a discovery document spanning three slots, and a failed visit. Substitute the retained descriptor and usage hashes and exact action IDs. The [executable fixture](../../tests/test_pilot_a.py) runs the full CLI.
+
+```json
+{
+  "schema": "aois-reconciliation-a/1",
+  "case_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "usage_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "controller": "fictional-controller",
+  "basis": "Ordered receipts, custody log and document page record",
+  "custodian_actions": ["query", "open"],
+  "observation_actions": [["doc", "doc", "doc"], ["failure"]],
+  "planner_actions": []
+}
+```
+
+- Verify the original usage pin against independent receipts before signing off on the split. Identify the nonempty, ordered initial sequence of custodian requests ending before sealing. Keep all other network operations in discovery. Retries stay within their phase. The split counts distinct action IDs across declared retries, repeated I07 tasks at the same cursor and first opens of I06 retry visits. Overlapping records for one retry count once. Local work can span both phases. Custodian request seconds must fit from ledger start to seal and discovery request seconds from the primary discovery start to stop. Require a recorded discovery start, explicit zero prior counts, a seal strictly before each recorded discovery, and the original full elapsed window. A controller declaration cannot independently establish timing or isolation. Preserve the attestation gap and any unavailable alternate, review or earlier evidence flags.
+- In I06 ledger order, supply one list per observation. Match the precise source, language and outcome. Charge at least one slot for an attempted failure even with zero inspected pages. Repeat a successful ID consecutively within one observation only when receipts establish a single multi-page open. Record each separate request with its own ID. In I07 submission order, supply one distinct discovery page ID per result, including failures. Reuse an I06 ID only for the same attempt. An extra open, omitted slot, mismatched outcome or duplicate assignment rejects reconciliation. Keep unattempted or ambiguous observations on the original audit path.
+- Compare `usage.declared.pages` (opens) with `usage.pages` (charged slots), `usage.requests` and `usage.reconciliation`. The latter records custody and discovery totals, planner overlap, additional slots and the original page discrepancies. Every phase counts toward ceilings, including failed requests, retries, cost and elapsed time. Keep subsequent offline review seconds separate. The sidecar pin appears with the original pins. Preserve stop conditions even if all evidence reconciles.
+
 ## Score and interpret
 
 Supply each optional pair only when available. Run with just case and output to inspect a frozen original before revealing any answers.

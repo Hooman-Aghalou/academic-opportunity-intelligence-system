@@ -30,7 +30,8 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I14 | Accepted and closed for offline scope | [PR #28](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/28) at `6b0b70a40286d677a465a1d5a68d08d5774c83a0`, merged at `5ce3ecbb6a9adf1961bc895867e287c192c0fef4`. [Offline opportunity and history review](../runbooks/opportunities.md) |
 | I15 | Accepted and closed for offline scope | [PR #29](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/29) at `c78a530d929aa85634f13770a2b4b7470635f0b8`, merged at `ace9f0e57bd40b31aae2472e879a7f9fc1ecc8db`. [Offline research audit](../runbooks/research-audit.md) |
 | I16 | Accepted and closed for offline scope | [PR #30](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/30) at `46a78fdc443af6f1b46eaf83e3f83c83cc948227`, merged at `72135478328647ce764b092c35a415ccb99d0404`. [Offline investigation](../runbooks/investigation.md) |
-| I17 | Assigned for offline implementation | [Pilot A and alternate profile](../runbooks/pilot-a.md), F12 and F46. Synthetic rehearsal only. Private field evidence, independent assessment, revision review and owner acceptance pending |
+| I17 | Accepted and closed for offline scope | [PR #31](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/31) at `22c67c179eb919e7e2d87e645b2816225da21669`, merged at `1e3cdc423b809915da5d759d7de9596676d424f8`. [Pilot A and alternate profile](../runbooks/pilot-a.md) |
+| I17 follow-up | Assigned for offline reconciliation | Synthetic controller checks only. Independent review, owner acceptance and private assessment pending |
 | I18–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
 
 ## Resume before assigning

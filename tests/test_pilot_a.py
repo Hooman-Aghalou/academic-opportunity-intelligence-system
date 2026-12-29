@@ -123,6 +123,164 @@ class PilotA(test_investigation.Rehearsal, test_plugin.PluginFixture):
         self.assertEqual(pilot.attempts(retry_plan, [], usage["provenance"],
                                         pilot.timestamp(usage["started_at"]))[-1], 3)
 
+    def test_reconciled_controller(self):
+        self.build()
+        reference = dict(key(), institution=key()["institution"] + " (ZIV)", sealed_at="2026-02-03T10:00:20Z")
+        self.reference = save(self.root / "key.json", reference)
+        main = self.freeze("shared", False)
+        main["discovery_started_at"] = "2026-02-03T10:00:30Z"
+        b = self.bundle
+        visits = b["ledger"]["observations"]
+        visits[0]["pages"] = 4
+        visits.append(dict(visits[-1], status="failed", pages=0, gap="Failed", reference="failed-open"))
+        _, _, _, b["people"], b["routes"] = test_research_audit.freeze(
+            b["graph"], b["ledger"], b["mapping"], b["routes"])
+        case = save(self.root / "primary.json", self.republish(main))
+        log = ledger(self.pin)
+        first, page, query, local = log["actions"]
+        log["actions"] = [query, first, page]
+        groups = []
+        for i, obs in enumerate(visits):
+            ident = f"open-{i}"
+            log["actions"].append(dict(page, id=ident, source=obs["instance"], language=obs["language"],
+                                       retry_of=None, seconds=1, outcome="failed" if obs["status"] == "failed" else "ok"))
+            groups.append([ident] * max(1, obs["pages"]))
+        log["actions"].append(dict(local, seconds=45))
+        usage = save(self.root / "usage.json", log)
+        receipt = dict(institution=key()["institution"], aliases=["Fictional local name", "ZIV"],
+                       scope=reference["scope"], as_of=reference["as_of"], commit=b["source_sha"],
+                       start=int(pilot.timestamp(log["started_at"]).timestamp()), notes="Private note")
+        brief = save(self.root / "brief.json", receipt)
+        evidence = dict(schema="aois-reconciliation-a/1", case_sha256=case[1], usage_sha256=usage[1],
+                        brief_sha256=brief[1],
+                        controller="fictional-controller", basis="Synthetic ordered receipts and custody record",
+                        custodian_actions=["a3", "a1", "a2"], observation_actions=groups, planner_actions=[])
+        side = save(self.root / "split.json", evidence)
+        output = self.root / "result.json"
+        cmd = [sys.executable, "-B", str(pilot.ROOT / "benchmark/pilot_a.py"),
+               "--case", *case, "--reference", *self.reference, "--usage", *usage, "--output", str(output)]
+        self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 1)
+        self.assertFalse(output.exists())
+        self.assertEqual(subprocess.run(cmd + ["--reconciliation", *side], capture_output=True).returncode, 1)
+        status = subprocess.run(cmd + ["--reconciliation", *side, "--brief", *brief], capture_output=True)
+        self.assertEqual(status.returncode, 2 if len(visits) + 5 > 30 else 0)
+        report = json.loads(output.read_bytes())
+        self.assertEqual(report["pins"]["reconciliation"], side[1])
+        self.assertEqual(report["pins"]["brief"], brief[1])
+        self.assertEqual(report["institution_resolution"], "exact_name_with_pinned_alias")
+        self.assertNotIn(receipt["notes"], output.read_text())
+        self.assertIn("review_unavailable", report["missing_evidence"])
+        self.assertIn("earlier_snapshot_evidence", report["missing_evidence"])
+        self.assertFalse(report["release_authorized"])
+        stats = report["usage"]
+        self.assertEqual(stats["requests"], len(visits) + 3)
+        self.assertEqual(stats["pages"], len(visits) + 5)
+        self.assertEqual(stats["declared"]["pages"], len(visits) + 2)
+        self.assertEqual(stats["reconciliation"]["additional_page_slots"], 3)
+        self.assertNotIn("underreported_usage", report["missing_evidence"])
+        self.assertEqual(stats["elapsed_seconds"], 120)
+        self.assertEqual(stats["retries"], 1)
+        self.assertEqual(stats["reconciliation"]["custodian_pages"], 2)
+        self.assertEqual(stats["source_requests"], len(visits))
+        self.assertEqual(stats["outcomes"]["failed"], 2)
+        self.assertEqual(stats["page_shortfall"] + stats["additional_attempts"], 0)
+
+        data = dict(reference_pair=self.reference, usage_pair=usage, reconciliation_pair=side, brief_pair=brief)
+        for override in (dict(brief_pair=None), dict(brief_pair=(brief[0], "0" * 64)), dict(reconciliation_pair=None),
+                         dict(usage_pair=None), dict(reference_pair=None), dict(reconciliation_pair=(side[0], "0"*64))):
+            with self.assertRaises(ValueError):
+                pilot.assess(case, **(data | override))
+        for change in (dict(brief_sha256="0" * 64), dict(case_sha256="0"*64), dict(usage_sha256="0"*64), dict(custodian_actions=["a1"]),
+                       dict(custodian_actions=["a3", "a1", "a2", "open-0"]),
+                       dict(observation_actions=groups[:-1]), dict(observation_actions=[["a2"]*4] + groups[1:]),
+                       dict(observation_actions=[["open-0"]] + groups[1:])):
+            with self.assertRaises((ValueError, KeyError)):
+                pilot.assess(case, **dict(data, reconciliation_pair=save(self.root / "bad.json", evidence | change)))
+        audit = pilot.original(case)[2]
+        plan = b["plan"]
+        seal = pilot.timestamp(reference["sealed_at"])
+        start = pilot.timestamp(main["discovery_started_at"])
+        with self.assertRaises(ValueError):
+            pilot.reference(reference, audit, start)
+        for change in (dict(institution="Example College (ZIV)"), dict(institution="Example University (EU)"),
+                       dict(institution="Example university (ZIV)"), dict(institution="Example University (ziv)"),
+                       dict(country="XX"), dict(scope="More"), dict(as_of="2026-01-30"),
+                       dict(sealed_at=main["discovery_started_at"])):
+            with self.assertRaises(ValueError):
+                pilot.reference(reference | change, audit, start, receipt["aliases"])
+        for change in (dict(institution="Different"), dict(aliases=["EU"]), dict(aliases=["ziv"]),
+                       dict(country="XX"), dict(scope="More"), dict(as_of="2026-01-30"),
+                       dict(commit="0" * 40), dict(start=receipt["start"] + 1)):
+            altered_brief = save(self.root / "changed.json", receipt | change)
+            altered_side = save(self.root / "rebound.json", dict(evidence, brief_sha256=altered_brief[1]))
+            with self.assertRaises(ValueError):
+                pilot.assess(case, **dict(data, reconciliation_pair=altered_side, brief_pair=altered_brief))
+        for change in (dict(seconds=22), dict(source="other"), dict(language="xx"), dict(outcome="failed")):
+            edited = deepcopy(log)
+            edited["actions"][0 if "seconds" in change else 3].update(change)
+            with self.assertRaises(ValueError):
+                pilot.usage(edited, main, audit, plan, evidence, seal)
+        overflow = deepcopy(log)
+        overflow["actions"][0].update(metered=True, spend_usd_micros=1)
+        overflow["actions"].extend(dict(query, id=f"query-{n}", seconds=0) for n in range(41))
+        altered = save(self.root / "over.json", overflow)
+        proof = save(self.root / "over-split.json", dict(evidence, usage_sha256=altered[1]))
+        outcome = pilot.assess(case, reference_pair=self.reference, usage_pair=altered, reconciliation_pair=proof,
+                               brief_pair=brief)
+        self.assertTrue(outcome["blockers"]["cost"])
+        self.assertEqual(outcome["blockers"]["ceilings"]["requests"], 40)
+
+    def test_page_slot_boundary_and_planner_overlap(self):
+        log = ledger("f" * 64)
+        failed, page, query, local = log["actions"]
+        page.update(retry_of=None)
+        log["actions"] = [query, failed, page, dict(page, id="document"), dict(failed, id="error"), local]
+        case = dict(input_sha256=log["input_sha256"], discovery_started_at="2026-02-03T10:00:30Z",
+                    frozen_at=log["stopped_at"])
+        visit = dict(instance=page["source"], language=page["language"], provider="fixture", filters=[],
+                     years=None, pages=27, status="inspected")
+        visits = [visit, dict(visit, status="failed", pages=0)]
+        audit = dict(sources=dict(observations=visits))
+        result = dict(task="look", cursor=None, status="done")
+        plan = dict(progress=dict(used=1, batches=[dict(results=[result])]))
+        evidence = dict(custodian_actions=["a3", "a1", "a2"], observation_actions=[["document"] * 27, ["error"]],
+                        planner_actions=["document"])
+        sealed = pilot.timestamp("2026-02-03T10:00:20Z")
+
+        def measure():
+            return pilot.usage(log, case, audit, plan, evidence, sealed)
+
+        cost = measure()
+        self.assertEqual(cost["requests"], 5)
+        self.assertEqual(cost["pages"], 30)
+        self.assertEqual(cost["exceeded"], {})
+        self.assertEqual(cost["reconciliation"]["planner_overlap"], 1)
+        log["actions"].append(dict(page, id="unmatched"))
+        with self.assertRaises(ValueError):
+            measure()
+        evidence["planner_actions"] = ["unmatched"]
+        self.assertEqual(measure()["exceeded"], {"pages": 30})
+        self.assertEqual(measure()["requests"], 6)
+        evidence["planner_actions"] = ["a2"]
+        with self.assertRaises((KeyError, ValueError)):
+            measure()
+
+        # Two observed retries plus a separate custody retry. I07 also
+        # records one of the discovery retries already present in I06.
+        page["retry_of"] = failed["id"]
+        visits[:] = [visits[1], visits[1], visit]
+        log["actions"] = [query, failed, page, dict(failed, id="error"),
+                          dict(failed, id="again"), dict(page, id="final", retry_of=None), local]
+        evidence.update(observation_actions=[["error"], ["again"], ["final"] * 27],
+                        planner_actions=["error", "final"])
+        plan["progress"].update(used=2, batches=[dict(results=[dict(result, status="blocked"), result])])
+        log["actions"][3]["outcome"] = "blocked"
+        visits[0] = dict(visits[0], status="blocked")
+        totals = measure()
+        self.assertEqual(totals["declared"]["retries"], 1)
+        self.assertEqual(totals["retries"], 3)
+        self.assertEqual(totals["exceeded"]["retries"], 2)
+
     def test_controller(self):
         self.build()
         self.reference = save(self.root / "key.json", key())
