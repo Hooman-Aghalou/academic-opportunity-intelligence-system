@@ -1,6 +1,6 @@
 """Private I17 controller. Open the dated key only after verifying frozen I16 originals."""
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
 import unicodedata
@@ -149,18 +149,117 @@ def attempts(plan, observations, provenance, start):
     require(r <= len(results) and o <= len(observations))
     day = start.date().isoformat()
     require(all(item["observed"] <= day for item in results[:r] + observations[:o]))
-    # A retried task reuses its cursor. Include failures before the archive
-    # boundary when deciding whether the first in-run attempt is a retry.
-    previous = set()
-    retries = 0
-    for i, item in enumerate(results):
-        identity = (item["task"], item["cursor"])
-        retries += i >= r and identity in previous
-        previous.add(identity)
+    retries = sum(i >= r for i in planner_retry_indices(results))
     return results[r:], observations[o:], r, o, retries
 
 
-def usage(row, case, audit, plan):
+def planner_retry_indices(results):
+    """Include cursor reuse across the archive boundary for the legacy path."""
+    previous = set()
+    for i, item in enumerate(results):
+        identity = (item["task"], item["cursor"])
+        if identity in previous:
+            yield i
+        previous.add(identity)
+
+
+def outcome_for(status):
+    return {"inspected": "ok", "partial": "ok", "empty": "empty", "blocked": "blocked"}.get(status, "failed")
+
+
+def visit_identity(obs):
+    return (obs["instance"], obs["language"], obs["provider"], tuple(obs["filters"]), obs["years"])
+
+
+def check_discovery_window(work, days, discovery, stop):
+    """Fit ordered network actions into the run with optional idle time between requests."""
+    earliest = discovery
+    for ident, action in work.items():
+        if ident in days:
+            day = days[ident]
+            require(discovery.date().isoformat() <= day <= stop.date().isoformat())
+            midnight = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)
+            earliest = max(earliest, midnight)
+            require(earliest.date().isoformat() == day)
+        earliest += timedelta(seconds=action["seconds"])
+    require(earliest <= stop)
+
+
+def partition(actions, evidence, start, sealed, discovery, stop):
+    """The controller attests the prefix. Durations bound it but cannot prove custody."""
+    ids = evidence["custodian_actions"]
+    require(isinstance(ids, list) and ids and ids == list(actions)[:len(ids)])
+    custody = [actions[k] for k in ids]
+    require(all(a["type"] != "local" for a in custody))
+    prefix = set(ids)
+    work = {k: a for k, a in actions.items() if k not in prefix and a["type"] != "local"}
+    require(work and all(a["retry_of"] is None or a["retry_of"] in work for a in work.values()))
+    require(start <= sealed < discovery < stop)
+    require(sum(a["seconds"] for a in custody) <= (sealed - start).total_seconds())
+    return custody, work
+
+
+def reconcile(evidence, actions, visits, results, repeated_visits, start, sealed, discovery, stop):
+    """Allocate each attempted slot and bind overlaps without changing the ledger."""
+    custody, work = partition(actions, evidence, start, sealed, discovery, stop)
+    groups = evidence["observation_actions"]
+    require(isinstance(groups, list) and len(groups) == len(visits))
+    allocated = set()
+    order = {ident: i for i, ident in enumerate(work)}
+    days = {}
+    last_visit = {}
+    slots = 0
+    for obs, group in zip(visits, groups):
+        require(isinstance(group, list) and len(group) == max(1, obs["pages"]))
+        require(obs["status"] in ("inspected", "partial", "empty", "blocked", "failed", "rate_limited"))
+        if obs["status"] in ("inspected", "partial"):
+            require(obs["pages"] > 0)
+        lookup = visit_identity(obs)
+        previous = last_visit.get(lookup, -1)
+        last_id = None
+        for ident in group:
+            action = work[ident]
+            require(action["type"] == "page" and action["source"] == obs["instance"]
+                    and action["language"] == obs["language"] and action["outcome"] == outcome_for(obs["status"]))
+            if ident in allocated:
+                require(ident == last_id and action["outcome"] == "ok")
+            else:
+                require(order[ident] > previous)
+                allocated.add(ident)
+                days[ident] = obs["observed"]
+            last_id = ident
+            previous = order[ident]
+        last_visit[lookup] = previous
+        slots += len(group)
+
+    planner = evidence["planner_actions"]
+    require(isinstance(planner, list) and len(planner) == len(results) == len(set(planner)))
+    last_task = {}
+    for ident, result in zip(planner, results):
+        action = work[ident]
+        task = result["task"]
+        require(order[ident] > last_task.get(task, -1))
+        last_task[task] = order[ident]
+        require(days.setdefault(ident, result["observed"]) == result["observed"])
+        require(action["type"] == "page" and action["outcome"] == {
+            "done": "ok", "partial": "ok", "blocked": "blocked", "empty": "empty"}[result["status"]])
+    opened = {k for k, a in work.items() if a["type"] == "page"}
+    require(allocated | set(planner) == opened)
+    check_discovery_window(work, days, discovery, stop)
+    # Count distinct retry actions across both phases, even if a link was
+    # omitted from the original ledger or both discovery logs record it.
+    retry_ids = {k for k, action in actions.items() if action["retry_of"] is not None}
+    retry_ids.update(groups[i][0] for i in repeated_visits)
+    retry_ids.update(planner[i] for i in planner_retry_indices(results))
+    custody_pages = sum(a["type"] == "page" for a in custody)
+    return dict(distinct_retries=len(retry_ids), custodian_requests=len(custody), custodian_pages=custody_pages,
+                discovery_requests=len(work), discovery_opens=len(opened),
+                discovery_pages=slots + len(opened - allocated), source_requests=len(allocated),
+                source_slots=slots, planner_overlap=len(allocated.intersection(planner)),
+                timing="controller_attested", discovery_started_at=discovery.isoformat())
+
+
+def usage(row, case, audit, plan, reconciliation=None, sealed=None):
     fields(row, "schema input_sha256 started_at stopped_at actions" + (" provenance" if "provenance" in row else ""))
     require(row["schema"] == "aois-actions-a/1" and row["input_sha256"] == case["input_sha256"])
     start, stop = timestamp(row["started_at"]), timestamp(row["stopped_at"])
@@ -199,27 +298,42 @@ def usage(row, case, audit, plan):
     results, visits, prior_results, prior_observations, retries = attempts(
         plan, observations, row.get("provenance"), start)
     failures = set()
-    source_retries = source_requests = 0
+    repeated_visits = []
+    source_requests = 0
     for i, obs in enumerate(observations):
-        lookup = (obs["instance"], obs["language"], obs["provider"], tuple(obs["filters"]), obs["years"])
+        lookup = visit_identity(obs)
         if prior_observations is not None and i >= prior_observations:
-            source_retries += lookup in failures
+            if lookup in failures:
+                repeated_visits.append(i - prior_observations)
             source_requests += max(obs["pages"], int(obs["status"] in
                                    ("empty", "blocked", "failed", "rate_limited")))
         if obs["status"] in ("failed", "blocked", "rate_limited", "empty"):
             failures.add(lookup)
         else:
             failures.discard(lookup)
+    source_retries = len(repeated_visits)
     for obs in visits:
         if obs["pages"]:
-            result = {"inspected": "ok", "partial": "ok", "empty": "empty", "blocked": "blocked"}.get(
-                obs["status"], "failed")
-            expected[obs["instance"], obs["language"], result] += obs["pages"]
+            expected[obs["instance"], obs["language"], outcome_for(obs["status"])] += obs["pages"]
     actual = Counter((a["source"], a["language"], a["outcome"]) for a in seen.values() if a["type"] == "page")
-    missing = expected - actual
-    observed = sum(expected.values())
-    stats["elapsed_seconds"] = elapsed
+    missing, extra = expected - actual, actual - expected
     declared = dict(requests=stats["requests"], pages=stats["pages"], retries=stats["retries"])
+    details = {}
+    if reconciliation is not None:
+        require(prior_results == prior_observations == 0)
+        split = reconcile(reconciliation, seen, visits, results, repeated_visits, start, sealed,
+                          timestamp(case["discovery_started_at"]), stop)
+        source_requests = split["source_requests"]
+        stats["retries"] = split["distinct_retries"]
+        stats["pages"] = split["custodian_pages"] + split["discovery_pages"]
+        split.update(additional_page_slots=stats["pages"] - declared["pages"],
+                     raw_page_shortfall=sum(missing.values()), raw_additional_attempts=sum(extra.values()))
+        details["reconciliation"] = split
+        # The exact mapping above rejects every unallocated open or missing slot.
+        missing.clear()
+        extra.clear()
+    observed = sum(obs["pages"] for obs in visits)
+    stats["elapsed_seconds"] = elapsed
     stats["requests"] = max(stats["requests"], len(results), source_requests)
     # Each I07 submitted row consumes one page attempt, including failures.
     stats["pages"] = max(stats["pages"], len(results), observed)
@@ -234,16 +348,33 @@ def usage(row, case, audit, plan):
                 page_shortfall=sum(missing.values()),
                 missing_pages=[dict(source=s, language=lang, outcome=o, pages=n)
                                for (s, lang, o), n in sorted(missing.items())],
-                additional_attempts=sum((actual - expected).values()))
+                additional_attempts=sum(extra.values()), **details)
 
 
-def reference(key, audit, freeze):
+def verify_brief(brief, context, source_sha, started_at):
+    require(isinstance(brief, dict) and brief["institution"] == context["name"])
+    for field in ("scope", "as_of"):
+        require(brief[field] == context[field])
+    if "country" in brief:
+        require(brief["country"] == context["country"])
+    require(brief["commit"] == source_sha and type(brief["start"]) is int
+            and brief["start"] == timestamp(started_at).timestamp())
+    aliases = brief["aliases"]
+    require(isinstance(aliases, list) and all(isinstance(a, str) for a in aliases))
+    return aliases
+
+
+def reference(key, audit, freeze, aliases=()):
     fields(key, "schema institution country scope as_of sealed_at custodian method items")
     require(key["schema"] == "aois-reference-a/1")
     for field in ("custodian", "method"):
         text(key[field])
-    for field in ("institution", "country", "scope", "as_of"):
-        require(key[field] == audit["context"]["name" if field == "institution" else field])
+    name = audit["context"]["name"]
+    if key["institution"] != name:
+        require(any(a.isascii() and a.isalpha() and a.isupper() and len(a) >= 2
+                    and key["institution"] == f"{name} ({a})" for a in aliases))
+    for field in ("country", "scope", "as_of"):
+        require(key[field] == audit["context"][field])
     sealed = timestamp(key["sealed_at"])
     require(sealed.date().isoformat() >= key["as_of"] and sealed < freeze and isinstance(key["items"], list))
     rows = {}
@@ -334,7 +465,8 @@ def review_matches(key, rows, review, primary, case_pin):
                             and review["reviewer"] != key["custodian"])
 
 
-def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, review_pair=None):
+def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, review_pair=None,
+           reconciliation_pair=None, brief_pair=None):
     primary = original(case)
     descriptor, bundle, audit = primary
     freeze = reveal = timestamp(descriptor["frozen_at"])
@@ -351,9 +483,25 @@ def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, r
             gaps.append("empty_people")
     else:
         gaps.append("alternate_unavailable")
+    reconciliation = sealed = key = resolution = None
+    require(not brief_pair or reconciliation_pair)
+    if reconciliation_pair:
+        require(usage_pair and reference_pair and descriptor["reference_sha256"] == reference_pair[1])
+        reconciliation = read(reconciliation_pair)
+        fields(reconciliation, "schema case_sha256 usage_sha256 controller basis "
+                               "custodian_actions observation_actions planner_actions"
+                               + (" brief_sha256" if brief_pair else ""))
+        if brief_pair:
+            require(reconciliation["brief_sha256"] == brief_pair[1])
+        require(reconciliation["schema"] == "aois-reconciliation-a/1"
+                and reconciliation["case_sha256"] == case[1] and reconciliation["usage_sha256"] == usage_pair[1])
+        text(reconciliation["controller"])
+        text(reconciliation["basis"])
+        key = read(reference_pair)
+        sealed = timestamp(key["sealed_at"])
     if usage_pair:
         actions = read(usage_pair)
-        cost = usage(actions, descriptor, audit, bundle["plan"])
+        cost = usage(actions, descriptor, audit, bundle["plan"], reconciliation, sealed)
         if any(row["observed"] < actions["started_at"][:10] for row in audit["sources"]["observations"]) or any(
                 row["observed"] < actions["started_at"][:10] for batch in bundle["plan"]["progress"]["batches"]
                 for row in batch["results"]):
@@ -362,9 +510,15 @@ def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, r
             gaps.append("usage_provenance_unknown")
         elif cost["prior_results"] or cost["prior_observations"]:
             gaps.append("prior_evidence_replay")
-        if any(cost[k] > n for k, n in cost["declared"].items()):
+        accounted = cost["declared"].copy()
+        if reconciliation is not None:
+            accounted["pages"] += cost["reconciliation"]["additional_page_slots"]
+        if any(cost[k] > n for k, n in accounted.items()):
             gaps.append("underreported_usage")
-        freeze = min(freeze, timestamp(actions["started_at"]))
+        if reconciliation is None:
+            freeze = min(freeze, timestamp(actions["started_at"]))
+        else:
+            gaps.append("custody_timing_attested_only")
         if cost["exceeded"]:
             blockers["ceilings"] = cost["exceeded"]
         if cost["metered_actions"] or cost["spend_usd_micros"]:
@@ -380,8 +534,11 @@ def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, r
             elif record is not descriptor or not usage_pair:
                 gaps.append("discovery_start_unavailable")
         require(descriptor["reference_sha256"] == reference_pair[1])
-        key = read(reference_pair)
-        rows = reference(key, audit, freeze)
+        if key is None:
+            key = read(reference_pair)
+        aliases = verify_brief(read(brief_pair), audit["context"], bundle["source_sha"], actions["started_at"]) if brief_pair else ()
+        rows = reference(key, audit, freeze, aliases)
+        resolution = "exact" if key["institution"] == audit["context"]["name"] else "exact_name_with_pinned_alias"
         if review_pair:
             reviewer = read(review_pair)
             require(reveal < timestamp(reviewer["reviewed_at"]))
@@ -389,7 +546,7 @@ def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, r
             blockers.update(result["blockers"])
             if (not usage_pair or cost["prior_results"] is None or cost["prior_results"]
                     or cost["prior_observations"] or "discovery_start_unavailable" in gaps
-                    or "earlier_snapshot_evidence" in gaps):
+                    or "earlier_snapshot_evidence" in gaps or reconciliation is not None):
                 gaps.append("pre_discovery_seal_unverified")
             if not result["independent"]:
                 gaps.append("independence_unavailable")
@@ -404,7 +561,8 @@ def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, r
         require(review_pair is None)
         gaps.append("reference_unavailable")
 
-    pairs = dict(case=case, alternate=alternate_case, usage=usage_pair, reference=reference_pair, review=review_pair)
+    pairs = dict(case=case, alternate=alternate_case, usage=usage_pair, reference=reference_pair, review=review_pair,
+                 reconciliation=reconciliation_pair, brief=brief_pair)
     return dict(schema="aois-pilot-a/1", kind=descriptor["kind"], coverage="partial",
                 pins={k: pair[1] for k, pair in pairs.items() if pair},
                 source_sha=bundle["source_sha"], counts=audit["counts"], branches=audit["branches"],
@@ -412,20 +570,21 @@ def assess(case, *, alternate_case=None, usage_pair=None, reference_pair=None, r
                 gaps=audit["gap_counts"], yield_by_channel=audit["channel_yield"],
                 source_failures=audit["sources"]["failures"], pending_cursors=audit["sources"]["cursors"],
                 pending_work=audit["queue"], identity_reviews=audit["identity_reviews"], blocked_open_ids=audit["recruitment"]["blocked_open_ids"],
-                alternate=change, usage=cost, reference=result, missing_evidence=gaps, blockers=blockers,
+                institution_resolution=resolution, alternate=change, usage=cost, reference=result, missing_evidence=gaps, blockers=blockers,
                 disposition="blocked" if blockers else "partial", release_authorized=False,
                 offline_requests=0, incremental_spend_usd=0)
 
 
 def main():
     parser = PrivateArguments(description=__doc__, allow_abbrev=False)
-    for name in ("case", "alternate", "usage", "reference", "review"):
+    for name in ("case", "alternate", "usage", "reference", "review", "reconciliation", "brief"):
         parser.add_argument("--" + name, required=name == "case", nargs=2, metavar=("FILE", "SHA256"))
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         report = assess(args.case, alternate_case=args.alternate, usage_pair=args.usage,
-                        reference_pair=args.reference, review_pair=args.review)
+                        reference_pair=args.reference, review_pair=args.review,
+                        reconciliation_pair=args.reconciliation, brief_pair=args.brief)
         save_report(args.output, report)
         print(report["disposition"])
         return 2 if report["blockers"] else 0
