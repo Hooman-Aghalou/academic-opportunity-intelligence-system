@@ -15,7 +15,7 @@ pilot = work.pilot
 
 # Prefer recall. Keep each occurrence tied to its source, never a global name index.
 WORD = r"(?!(?:The|A|An|Our|This|Den|Det|Research|Group|Team|Lab|Laboratory)\b)[A-ZÆØÅ][\w'’\-]*"
-NAME = rf"{WORD}(?:[ \t]+(?:(?:of|for|on|i)[ \t]+)?{WORD}){{0,7}}"
+NAME = rf"{WORD}(?:[ \t]+(?:(?:of|for|on|i|and|og)[ \t]+)?{WORD}){{0,7}}"
 GROUP = r"(?i:(?:research[ \t]+)?(?:group|team|laboratory|lab)|forskningsgrupp(?:e|en|a)|forskingsgrupp(?:e|a))"
 NAMED = re.compile(
     rf"\b{GROUP}\s+(?:(?:for|in|on|i|på|named|called)\s+)?[:“\"«]?\s*{NAME}"
@@ -47,7 +47,7 @@ DEADLINE = re.compile(r"\b(?:deadline|apply by|closing date|søknadsfrist|frist|
 def signals(raw, person, context):
     """Retain local, verbatim statements. Never splice in a neighbouring deadline."""
     found = {}
-    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", raw):
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n(?![ \t]*(?i:ph\.?d|doctoral|stipendiat\w*|master\w*|students?)\b)", raw):
         line = sentence.strip()
         routes = [k for k, pattern in ROUTES.items() if re.search(rf"\b(?:{pattern})\b", line, re.I)]
         if not INVITE.search(line) or not (routes or TARGET.search(line)):
@@ -65,7 +65,10 @@ def signals(raw, person, context):
         speaker = re.search(r"\b(?:I|we|my|our|jeg|eg|vi|me|min|vår)\b", line, re.I)
         if not person and not routes and not speaker:
             continue
-        if not person or (not speaker and person["name"].casefold() not in line.casefold()):
+        attributed = person and (speaker or person["name"].casefold() in line.casefold())
+        if re.search(r'["“”«»]|^[^:\n]{1,60}:|\b(?:said|says|wrote|sier|sa|skrev)\b', line, re.I):
+            attributed = False
+        if not attributed:
             flags.append("attribution_unclear")
         if not routes:
             flags.append("route_unknown")
@@ -73,9 +76,16 @@ def signals(raw, person, context):
                 r"\b(?:stipendiat\w*|postdoc\w*|postdoktor\w*|interns?|assistants?|RA|GRA)\b", line, re.I):
             flags.append("target_unclear")
         found.setdefault(" ".join(line.casefold().split()), dict(
-            **context, excerpt=line, name=person["name"] if person else None, routes=routes, flags=flags,
+            **dict(context, person=context["person"] if attributed else None),
+            excerpt=line, name=person["name"] if attributed else None, routes=routes, flags=flags,
             deadline_context=line if DEADLINE.search(line) else None,
             current="unknown", eligibility="unknown", funding="unknown"))
+    for signal in found.values():
+        for sentence in re.split(r"(?<=[.!?;])\s+|\n+", raw):
+            if (NEGATIVE.search(sentence) and TARGET.search(sentence) and not INVITE.search(sentence)):
+                signal["flags"].append("possible_conflict")
+                signal["conflict_context"] = sentence.strip()
+                break
     return list(found.values())
 
 
@@ -100,8 +110,12 @@ def programme_edges(graph, passages):
         for item in passages:
             if item["authority"] != "issuer" or item["depth"] != "full":
                 continue
-            if course["route"] == "doctoral" and not re.search(
-                    rf"\b(?:{ROUTES['doctoral']}|doctoral programme|ph\.?d[- ]?program\w*)\b", course["name"], re.I):
+            name = course["name"]
+            if (course["route"] not in ("doctoral", "masters")
+                    or not re.search(rf"\b(?:{ROUTES[course['route']]})\b", name, re.I)
+                    or re.search(r"\b(?:department|faculty|school|division|unit|institute|office|centre|center|"
+                                 r"group|team|laboratory|lab|host|institutt\w*|avdeling\w*|fakultet\w*)\b", name, re.I)
+                    or not re.search(r"\b(?:program(?:me)?|degree|ph\.?d|doctorate|master['’]?s|doktorgrad)\.?$", name, re.I)):
                 continue
             if row.get("route", course["route"]) != course["route"]:
                 continue

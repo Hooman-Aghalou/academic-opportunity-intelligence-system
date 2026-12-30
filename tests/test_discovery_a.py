@@ -13,10 +13,10 @@ import test_pilot_a as fixture
 
 
 def utc(seconds):
-    return (datetime(2026, 2, 3, 10, tzinfo=timezone.utc) + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return (datetime(2026, 2, 1, 10, tzinfo=timezone.utc) + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def seal(requests=7, pages=5):
+def seal(requests=7, pages=0):
     return dict(reference_sha256="f" * 64, custodian="editor", sealed_at=utc(-1), usage_sha256="1" * 64,
                 counters=dict({k: 0 for k in clock.work.LIMITS if k != "elapsed_seconds"}, requests=requests, pages=pages))
 
@@ -36,9 +36,21 @@ class Discovery(fixture.test_investigation.Rehearsal, fixture.test_plugin.Plugin
     def test_operator(self):
         self.build()
         # The discovery operator has only an opaque commitment.
-        self.reference = None, "f" * 64
+        key = dict(fixture.key(), sealed_at=utc(-1), custodian="editor")
+        self.reference = fixture.save(self.root / "sealed.json", key)
         descriptor = self.freeze("first", False)
+        descriptor.update(discovery_started_at=utc(0), frozen_at=utc(180))
         data = self.bundle
+        # Leave one non-English directory gap to stay inside the 30-page ceiling.
+        visits = data["ledger"]["observations"]
+        visits.remove(next(obs for obs in visits if obs["reference"] == "units-nn"))
+        data["mapping"]["reconciled"].pop("units-nn")
+        for record in ("units-nn", "p-units-nn"):
+            data["graph"]["records"].pop(record)
+        for obs in visits:
+            obs["observed"] = key["as_of"]
+            data["ledger"]["access"][obs["access_reference"]]["valid_through"] = key["as_of"]
+            data["graph"]["records"][obs["reference"]]["retrieved"] = key["as_of"]
         graph = data["graph"]["records"]
         quote = "Fictional research post is part of Fiction PhD."
         graph["box"].update(subjects=["job", "terms", "prior", "course"], passage=quote)
@@ -94,11 +106,26 @@ class Discovery(fixture.test_investigation.Rehearsal, fixture.test_plugin.Plugin
             self.assertEqual(edges["job"]["state"], expected)
             self.assertEqual(edges["course"]["state"], "held")
             self.assertEqual(variant["recruitment"][0]["state"], "held")
-        graph["course"]["name"] = "Department of Fiction"
-        host = quote.replace("Fiction PhD", graph["course"]["name"])
-        graph["box"]["passage"] = host
-        passage = dict(result["passages"][0], raw=host)
-        self.assertTrue(all(x["state"] == "held" for x in work.programme_edges(graph, [passage])))
+        originals["read"]["Application"] = "Marine and Energy Research Group. Forskningsgruppen for Hav og Klima."
+        for invitation in ("I am hiring\nPhD students.", "Jeg søker\nstipendiater."):
+            originals["units-en"]["lead"] = invitation
+            check = work.discover(case, fixture.save(self.root / "probe.json", originals))
+            self.assertEqual([x["name"] for x in check["groups"][:2]],
+                             ["Marine and Energy Research Group", "Forskningsgruppen for Hav og Klima"])
+            self.assertEqual(check["recruitment"][0]["excerpt"], invitation)
+        for wording in ('Prof. Another: "I am recruiting PhD students."',
+                        "I am recruiting PhD students. Applications are closed."):
+            originals["units-en"]["lead"] = wording
+            lead = work.discover(case, fixture.save(self.root / "probe.json", originals))["recruitment"][0]
+            self.assertEqual(lead["state"], "held")
+            if "Another" in wording:
+                self.assertIsNone(lead["person"])
+        for title in ("Department of Fiction", "Department of PhD Studies", "PhD studentship"):
+            graph["course"]["name"] = title
+            host = quote.replace("Fiction PhD", title)
+            graph["box"]["passage"] = host
+            passage = dict(result["passages"][0], raw=host)
+            self.assertTrue(all(x["state"] == "held" for x in work.programme_edges(graph, [passage])))
         graph["course"]["name"] = "Fiction PhD"
         unit_quote = "Fiction PhD is offered by " + graph["hidden"]["name"] + "."
         graph["box"].update(passage=unit_quote, subjects=["course", "hidden"])
@@ -112,7 +139,30 @@ class Discovery(fixture.test_investigation.Rehearsal, fixture.test_plugin.Plugin
     def clock_run(self, case, raw, output):
         folder = self.root / "serial"
         folder.mkdir(mode=0o700)
-        proposal = fixture.save(self.root / "plan.json", plan())
+        log = fixture.ledger(self.pin)
+        log.update(started_at=utc(-30), stopped_at=utc(160))
+        page = dict(log["actions"][1], retry_of=None, seconds=1)
+        prefix = [dict(page, id=f"sealed-{i}", type="query") for i in range(7)]
+        log["actions"] = prefix.copy()
+        groups = []
+        visits = self.bundle["ledger"]["observations"]
+        for i, obs in enumerate(visits):
+            ident = f"open-{i}"
+            log["actions"].append(dict(page, id=ident, source=obs["instance"], language=obs["language"],
+                                       outcome=clock.pilot.outcome_for(obs["status"])))
+            groups.append([ident] * max(1, obs["pages"]))
+        usage = fixture.save(self.root / "usage.json", log)
+        key = fixture.key()
+        brief = fixture.save(self.root / "brief.json", dict(institution=key["institution"], aliases=[],
+            scope=key["scope"], as_of=key["as_of"], commit=self.bundle["source_sha"],
+            start=int(clock.pilot.timestamp(utc(-30)).timestamp())))
+        split = fixture.save(self.root / "reconcile.json", dict(schema="aois-reconciliation-a/1",
+            case_sha256=case[1], usage_sha256=usage[1], brief_sha256=brief[1], controller="controller",
+            basis="Synthetic ordered observations", custodian_actions=[a["id"] for a in prefix],
+            observation_actions=groups, planner_actions=[]))
+        pins = dict(case=case, usage=usage, reference=self.reference, brief=brief, reconciliation=split,
+                    omissions=fixture.save(self.root / "missing.json", {"absent": "No candidate after review"}))
+        proposal = fixture.save(self.root / "plan.json", dict(plan(), brief_sha256=brief[1]))
         previous = "new"
 
         def event(at, name, receipt=None):
@@ -121,6 +171,8 @@ class Discovery(fixture.test_investigation.Rehearsal, fixture.test_plugin.Plugin
                 receipt = fixture.save(self.root / f"{at}-{name}.json", receipt)
             with patch.object(clock, "stamp", return_value=utc(at)):
                 extra = dict(extracts=raw, output=output) if name == "freeze" else {}
+                if name in ("submit", "finish"):
+                    extra = pins.copy()
                 result = clock.checkpoint(proposal, folder, previous, name, receipt, **extra)
             path = folder / f"{result['sequence']}.json"
             self.assertEqual(json.loads(path.read_bytes()), result)
@@ -129,11 +181,13 @@ class Discovery(fixture.test_investigation.Rehearsal, fixture.test_plugin.Plugin
 
         self.assertEqual(event(-30, "start")["discovery_stop"], clock.pilot.timestamp(utc(330)).timestamp())
         counts = dict.fromkeys(clock.work.LIMITS, 0)
-        event(-29, "step", dict(counts, requests=7, pages=5, elapsed_seconds=30))
+        event(-29, "step", dict(counts, requests=7, pages=0, elapsed_seconds=30))
         with self.assertRaises(ValueError):
             event(-1, "seal", seal(0, 0))
-        event(-1, "seal", seal())
-        event(0, "step", dict(counts, requests=1, pages=1, elapsed_seconds=210))
+        event(-1, "seal", dict(seal(), reference_sha256=self.reference[1],
+              usage_sha256=work.digest(dict(started_at=log["started_at"], actions=prefix))))
+        event(0, "step", dict(counts, requests=33, pages=30,
+                              retries=2, elapsed_seconds=210))
         with self.assertRaises(ValueError):
             event(2, "step", dict(counts, requests=33, elapsed_seconds=4))
         with self.assertRaises(ValueError):
@@ -154,14 +208,37 @@ class Discovery(fixture.test_investigation.Rehearsal, fixture.test_plugin.Plugin
                     dict(verdict, independent=False), dict(verdict, matches={"partial": {}})):
             with self.assertRaises(ValueError):
                 event(280, "submit", bad)
+        for bad in (dict(verdict, matches={"nonexistent": next(iter(verdict["matches"].values()))}),
+                    dict(verdict, matches={}), dict(verdict, case_sha256="2"*64)):
+            with self.assertRaises((ValueError, KeyError)):
+                event(280, "submit", bad)
+        checked = fixture.save(self.root / "proposed.json", verdict)
+        for k in ("requests", "pages"):
+            snapshot = json.loads((folder / f"{len(list(folder.iterdir()))-1}.json").read_bytes())["state"]
+            snapshot["used"][k] = snapshot["custody_used"][k]
+            with self.assertRaises(ValueError):
+                clock.reconcile(snapshot, clock.pilot.read(proposal), checked, **pins)
+        with self.assertRaises(ValueError):
+            event(280, "submit", dict(verdict, matches={"known": dict(verdict["matches"]["known"],
+                                                                      evidence=["box"])} |
+                                      {k: v for k, v in verdict["matches"].items() if k != "known"}))
         submitted = event(280, "submit", verdict)
+        pins["review"] = fixture.save(self.root / "review.json", verdict)
+        report = clock.pilot.assess(case, usage_pair=usage, reference_pair=self.reference,
+                                    reconciliation_pair=split, brief_pair=brief, review_pair=pins["review"])
+        pins["assessment"] = fixture.save(self.root / "report-clock.json", report)
         finish = dict(review_sha256=submitted["review_sha256"], case_sha256=case[1], complete=True,
                       reviewer="second", discovery_sha256=output[1])
         with self.assertRaises(ValueError):
             event(321, "finish", finish)
+        correct = pins["assessment"]
+        pins["assessment"] = fixture.save(self.root / "other.json", dict(report, release_authorized=True))
+        with self.assertRaises(ValueError):
+            event(310, "finish", finish)
+        pins["assessment"] = correct
         final = event(315, "finish", finish)
         self.assertEqual(final["used"]["elapsed_seconds"], 345)
-        self.assertEqual(final["used"]["requests"], 8)
+        self.assertEqual(final["used"]["requests"], 40)
         self.assertEqual(final["custody_used"]["requests"], 7)
         self.assertEqual(final["frozen"]["discovery_sha256"], output[1])
         self.assertEqual(final["phase"], "recorded")
@@ -199,6 +276,9 @@ class ClockTests(unittest.TestCase):
         state = clock.plan_start(p, start)
         step = dict.fromkeys(clock.work.LIMITS, 0)
         step.update(elapsed_seconds=10, requests=1)
+        multi = clock.plan_start(p, start)
+        clock.advance(p, multi, "step", dict(step, pages=3), start)
+        self.assertEqual((multi["used"]["requests"], multi["used"]["pages"]), (1, 3))
         for change in (dict(elapsed_seconds=361), dict(requests=41), dict(spend_usd_micros=1)):
             with self.assertRaises(ValueError):
                 clock.advance(p, state, "step", dict(step, **change), start)

@@ -127,6 +127,13 @@ Run the synthetic end-to-end checks with `python3 -B -m unittest discover -s tes
 
 ## I17.2 offline discovery and review
 
+Use the following controller checks with the sequence below. Reserve requests, page slots and retries separately. One successful open inspecting three pages charges one request and three pages. In the I17 split, repeat its action ID in all three consecutive slots. Include failed opens and every retry. A page charge requires a request. Count every retry against the separate ceiling.
+
+Use the original I17 UTC usage start for the rounded journal start and brief. At seal commit the custody prefix with the digest of the canonical JSON object containing only the ledger's UTC start field and the ordered custody actions array. Use the same digest function and field names as the [fixture](../../tests/test_discovery_a.py). Custody length and all counters must reconcile. Pin the actual reference privately with the custodian.
+
+After freeze, only the authorized controller handles the reference. At both `submit` and `finish` provide pinned private pairs for `--case`, `--reference`, `--usage`, `--reconciliation`, `--brief` and `--omissions`. The omissions file maps every eligible unmatched reference ID to its individual reviewed reason. Supply an empty object only when every eligible ID has a match. At submission the receipt is the original I17 verdict. At finish add `--review` and `--assessment` with the exact submitted verdict and the original I17 report produced using these same pins. Each argument takes an absolute path and an independently retained SHA-256. The clock replays I17 at both points and compares the entire report at finish. Preserve its independent blockers, unresolved evidence, original scores and withheld release. A completion declaration alone cannot attest coverage, authenticity or timing.
+
+
 Use these commands prospectively for a separately authorized offline pass. Keep the original I16 export, both blinded passes, I17 score and I17.1 quarantine intact. Work in a fresh private, single-writer run directory with separately retained byte pins. The [synthetic rehearsal](../../tests/test_discovery_a.py) includes the JSON receipts, UTC boundaries, fallback and freeze. Run it with `python3 -B -m unittest discover -s tests -p test_discovery_a.py`.
 
 ### Start before custody

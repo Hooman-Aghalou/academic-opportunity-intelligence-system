@@ -55,26 +55,40 @@ def complete(review, case, reviewer, began, now):
             and review["independent"] is True and review["blinded"] is True)
     end = pilot.timestamp(review["reviewed_at"]).timestamp()
     require(0 < pilot.count(review["review_seconds"]) <= end - began and end <= now)
-    fields(review["errors"], " ".join(pilot.ERRORS))
-    for errors in review["errors"].values():
-        require(isinstance(errors, list))
-        for error in errors:
-            text(error)
-    require(isinstance(review["matches"], dict))
-    seen = set()
-    for ref, match in review["matches"].items():
-        fields(match, "record evidence verdict reason")
-        for value in (ref, match["record"], match["reason"]):
-            text(value)
-        require(match["record"] not in seen and match["verdict"] in ("verified", "disputed", "rejected"))
-        seen.add(match["record"])
-        ids = match["evidence"]
-        require(isinstance(ids, list) and ids and len(ids) == len(set(ids)))
-        for eid in ids:
-            text(eid)
 
 
-def advance(plan, state, event, receipt, now):
+def reconcile(state, plan, review, case, reference, usage, reconciliation, brief, omissions):
+    """Controller only, after freeze. Replay I17 with its original scores and blockers."""
+    seal = state["seal"]
+    require(case[1] == state["frozen"]["case_sha256"] and reference[1] == seal["reference_sha256"]
+            and brief[1] == plan["brief_sha256"])
+    key, ledger, split = map(pilot.read, (reference, usage, reconciliation))
+    require(key["sealed_at"] == seal["sealed_at"] and key["custodian"] == plan["custodian"])
+    require(pilot.timestamp(ledger["started_at"]).timestamp() == state["start"])
+    prefix = ledger["actions"][:len(split["custodian_actions"])]
+    require(discovery.digest(dict(started_at=ledger["started_at"], actions=prefix)) == seal["usage_sha256"])
+    audit = pilot.assess(case, reference_pair=reference, usage_pair=usage, review_pair=review,
+                         reconciliation_pair=reconciliation, brief_pair=brief)
+    require(set(audit["missing_evidence"]) <= {"alternate_unavailable", "custody_timing_attested_only",
+                                              "pre_discovery_seal_unverified"})
+    stats = audit["usage"]
+    custody = state["custody_used"]
+    allocation = stats["reconciliation"]
+    initial = dict(requests=allocation["custodian_requests"], pages=allocation["custodian_pages"],
+                   retries=sum(action["retry_of"] is not None for action in prefix))
+    for k, n in initial.items():
+        require(n == custody[k] and n <= stats[k] <= state["used"][k])
+    require(not stats["exceeded"] and not stats["metered_actions"] and not stats["spend_usd_micros"])
+    require(audit["reference"]["independent"] and not audit["reference"]["unreviewed_calls"])
+    absent = pilot.read(omissions)
+    eligible = {x["id"] for x in key["items"] if x["eligible"]}
+    require(isinstance(absent, dict) and set(absent) == eligible - pilot.read(review)["matches"].keys())
+    for reason in absent.values():
+        text(reason)
+    return audit
+
+
+def advance(plan, state, event, receipt, now, proof=None):
     """One serial writer, one irreversible switch, absolute times include every pause."""
     phase = state["phase"]
     require(state["start"] <= state["last"] <= now <= state["end"])
@@ -92,7 +106,7 @@ def advance(plan, state, event, receipt, now):
             if phase == "discovery" and state["step_stop"] is None:
                 state["first_discovery_step"] = now
             require(receipt["elapsed_seconds"] > 0 and
-                    max(receipt["pages"], receipt["retries"]) <= receipt["requests"])
+                    receipt["retries"] <= receipt["requests"] and (not receipt["pages"] or receipt["requests"] > 0))
             check = work.preflight(used, receipt, 2 * review + report)
             require(check["within_limits"] and all(n <= plan["limits"][k] for k, n in check["projected"].items()))
             state["step_start"] = now
@@ -135,6 +149,11 @@ def advance(plan, state, event, receipt, now):
                  state["reviewer"], state["began"], now)
         state["attempts"].append(dict(reviewer=state["reviewer"], began=state["began"],
                                       stopped=now, outcome="submitted"))
+        require(proof is not None)
+        state["assessment_digest"] = discovery.digest(proof)
+        state["assessment_pins"] = proof["pins"]
+        state["independent_blockers"] = proof["blockers"]
+        state["missing_evidence"] = proof["missing_evidence"]
         state.update(phase="reporting", report_stop=now + report)
     else:
         require(event == "finish" and phase == "reporting" and now <= state["report_stop"])
@@ -143,14 +162,21 @@ def advance(plan, state, event, receipt, now):
                 and receipt["discovery_sha256"] == state["frozen"]["discovery_sha256"])
         require(receipt["case_sha256"] == state["frozen"]["case_sha256"]
                 and receipt["review_sha256"] == state["review_sha256"] and receipt["complete"] is True)
+        require(proof and state["assessment_digest"] == discovery.digest(proof))
         state.update(phase="recorded")
     state["used"]["elapsed_seconds"] = used["elapsed_seconds"]
     state["last"] = now
 
 
-def checkpoint(plan, directory, previous, event, receipt, extracts=None, output=None):
+def checkpoint(plan, directory, previous, event, receipt, extracts=None, output=None, **inputs):
     """Use one fixed directory per authorized run. A stale writer loses atomic publication."""
     proposal = pilot.read(plan)
+    inputs = {k: v for k, v in inputs.items() if v is not None}
+    expected = {"case", "reference", "usage", "reconciliation", "brief", "omissions"}
+    if event == "finish":
+        expected.update(("review", "assessment"))
+    require(set(inputs) == (expected if event in ("submit", "finish") else set()))
+    proof = None
     pilot.private_path(directory / "0.json", output=True)
     require((event == "freeze" and extracts and output) or
             (event != "freeze" and extracts is None and output is None))
@@ -193,12 +219,23 @@ def checkpoint(plan, directory, previous, event, receipt, extracts=None, output=
                     and pilot.timestamp(payload["discovery_started_at"]).timestamp() > state["sealed"]
                     and pilot.timestamp(payload["frozen_at"]).timestamp() >= state["step_start"])
             pilot.equal(pilot.read(output), discovery.discover(receipt, extracts))
+        if event in ("submit", "finish"):
+            require(state["phase"] == ("reviewing" if event == "submit" else "reporting"))
+            review = receipt if event == "submit" else inputs.pop("review")
+            if event == "finish":
+                require(review[1] == state["review_sha256"] and inputs["omissions"][1] == state["omissions_sha256"])
+                report = pilot.read(inputs.pop("assessment"))
+            proof = reconcile(state, proposal, review, **inputs)
+            if event == "submit":
+                state["omissions_sha256"] = inputs["omissions"][1]
+            else:
+                pilot.equal(proof, report)
         moment = stamp()
         now = seconds(moment)
         if event == "freeze":
             require(pilot.timestamp(payload["frozen_at"]).timestamp() <= now)
             payload = dict(schema="aois-frozen-a/1", case_sha256=receipt[1], discovery_sha256=output[1])
-        advance(proposal, state, event, payload, now)
+        advance(proposal, state, event, payload, now, proof)
         if event == "submit":
             state["review_sha256"] = receipt[1]
     result = dict(schema="aois-clock-a/1", sequence=number, previous=previous, plan_sha256=plan[1],
@@ -217,6 +254,8 @@ def main():
     parser.add_argument("--event", required=True, choices=("start", "step", "seal", "freeze", "begin", "replace",
                                                          "submit", "finish"))
     parser.add_argument("--receipt", nargs=2)
+    for name in ("case", "reference", "usage", "reconciliation", "brief", "omissions", "review", "assessment"):
+        parser.add_argument("--" + name, nargs=2)
     parser.add_argument("--extracts", nargs=2)
     parser.add_argument("--output", nargs=2, help="Pinned offline discovery report at freeze")
     try:
