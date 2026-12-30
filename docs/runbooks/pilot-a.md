@@ -5,7 +5,7 @@ The controller runs this offline from the approved checkout. It never supplies t
 ## Prepare privately
 
 1. Obtain separate authority for the private case, evidence and any retrieval. Check the [readiness preflight](benchmark-readiness.md) and [retest decisions](benchmark-pilot.md#i094-offline-performance-review). Declare the institution, scope, snapshot, country pack, local terms, aliases, languages, source families, time window, allowed tools and ceilings. Keep the approved brief, release, resource hashes, writer receipt and consent outside Git. For unavailable input record the gap. This command can use an existing investigation with unfinished branches.
-2. Before discovery, have a separate custodian date and seal a fresh independent reference. Preserve its exact byte SHA-256 separately. Keep the citations, expected IDs, names and denominators outside discovery, planning, ranking and packages. If discovery already began without a sealed key, use null for the reference pin and omit scoring. Never backdate a key.
+2. For a future timed run follow the [prospective checkpoints](#i172-offline-discovery-and-review) from before all custody work through final reporting. Before discovery, have a separate custodian date and seal a fresh independent reference. Preserve its exact byte SHA-256 separately. Keep the citations, expected IDs, names and denominators outside discovery, planning, ranking and packages. If discovery already began without a sealed key, use null for the reference pin and omit scoring. Never backdate a key.
 3. Run [I16](investigation.md) to its final export, freezing even partial evidence. Preserve the interrupted revision and verify the queue, cursors, evidence and budget after recovery. Keep the approved bundle hash, final checkpoint hash and exact report.json byte hash with the controller. Check the original workspace, source SHA and asset inventory against the authorized release. The scorer replays pinned files, including all six stages and views, without reading profile storage or switching writers.
 4. Freeze the same evidence in a separate workspace with a synthetic profile and a genuinely different field. Use the same version, university, date, boundary, scope, page budget and source ledger. Keep stable graph IDs except for institution and run. Rebuild all review pins and derive a fresh plan from the alternate scope. Use disjoint original seed terms, a distinct profile ID and revision. Preserve weak, uncertain, sparse, same-name and no-vacancy people. Compare the entire graph and the mapping, researcher and opportunity decisions before any fit assessment. This controlled replay checks retention on supplied inputs. It cannot measure people missed by both runs.
 5. Freeze both outputs before opening the reference. Have a separate reviewer reconcile anonymous originals against the sealed key, reading citations and checking affiliations, merges, issuer authority, dates, support, deadlines and unsafe actions. Retain private timing, dispositions, exclusions, errors and unresolved work. Review disputed aliases manually. The controller checks hashes, chronology and evidence links. Independence, completeness of declared usage and semantic correctness require human verification.
@@ -124,3 +124,67 @@ Allow at most 40 requests, 30 charged pages, 2 retries and 1,800 seconds includi
 For the frozen replay, supply a trusted independently pinned I17 report with its original usage log. Supply the original review pair when available. The tool reads the review duration and timestamp only for accounting. It measures from usage start through recorded review completion including stops, or reports a lower bound from elapsed and declared reviewer seconds when the completion window is missing. Inconsistent chronology rejects the report. An omitted audit and usage pair leaves usage unknown. Missing timing or provenance, replayed work and unmatched pages all keep follow-up blocked. A newly supplied reserve is hypothetical. Receipts and the original reservation need independent verification. Preserve I17 findings and every breach. No replay reopens this pilot.
 
 Run the synthetic end-to-end checks with `python3 -B -m unittest discover -s tests -p test_followup_a.py`.
+
+## I17.2 offline discovery and review
+
+Use these commands prospectively for a separately authorized offline pass. Keep the original I16 export, both blinded passes, I17 score and I17.1 quarantine intact. Work in a fresh private, single-writer run directory with separately retained byte pins. The [synthetic rehearsal](../../tests/test_discovery_a.py) includes the JSON receipts, UTC boundaries, fallback and freeze. Run it with `python3 -B -m unittest discover -s tests -p test_discovery_a.py`.
+
+### Start before custody
+
+The controller pins the approved brief, timing plan and a single empty 0700 journal directory outside Git. Keep every input and receipt outside that directory. Use distinct named roles. Predeclare both independent reviewers and verify authority, isolation, trusted UTC time and enough capacity for **two full reviews plus reporting**. The following example would allow only local actions. Use the tighter authorized limits throughout.
+
+```json
+{
+  "brief_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "custodian": "editor", "operator": "writer", "primary": "first", "alternate": "second",
+  "deadline": "2030-01-01T10:30:00Z", "review_seconds": 300, "reporting_seconds": 120,
+  "limits": {"requests": 0, "pages": 0, "retries": 0, "elapsed_seconds": 1800,
+             "metered_or_paid_requests": 0, "spend_usd_micros": 0}
+}
+```
+
+```sh
+python3 -B benchmark/checkpoint_a.py --plan "$PLAN" "$PLAN_PIN" --directory "$JOURNAL" \
+  --previous new --event start
+```
+
+A saved private checkpoint exits 2 and prints its phase. Inspect the new numbered JSON and independently retain the SHA-256 of its exact bytes. Take the earlier of the absolute deadline and the elapsed cap from this start. Charge every interruption, handoff and failed attempt. Reuse this original journal, plan pin and deadline for every event. For further commands use the latest externally retained head SHA and the private event receipt.
+
+```sh
+python3 -B benchmark/checkpoint_a.py --plan "$PLAN" "$PLAN_PIN" --directory "$JOURNAL" \
+  --previous "$HEAD_PIN" --event "$EVENT" --receipt "$RECEIPT" "$RECEIPT_PIN"
+```
+
+1. Issue `step` **before** each custody action, discovery step and retry. The receipt is the six-counter I17.1 increment above with a positive worst-case time. Include local packaging, recovery, both profile passes, excerpt handling, replay and freeze overhead. Allow for the next checkpoint. Non-time counters are charged in full immediately. After publication check the current time against `step_stop` and `discovery_stop` (UTC Unix seconds). Enforce those cutoffs while working. Use the next receipt before the current step expires. A late step cannot extend its window.
+2. After independent custody work, use `seal` with `custodian`, UTC `sealed_at`, `reference_sha256`, `usage_sha256` of the retained custody log and `counters` matching all five charged non-time totals. Record the seal within the final custody step. Keep all seven requests if seven were charged. Verify provider receipts, the action ledger and the operator's separately retained plan and receipt hashes. Start discovery only after a new successful `step` following seal. Keep targets and the reference out of both discovery passes.
+
+### Revisit every supplied passage before review
+
+At the end of I16 use the [original observation-to-locator format](#private-evidence-projection) with uncut raw text for each retained location. Include historical notices, overlooked paragraphs and staff profiles. Keep page/line boundaries and exact original locators for person and programme evidence. Include even untagged locations. Verify source binding and completeness against original captures. The controller checks hashes and graph membership. Discovery uses only the opaque commitment.
+
+```sh
+python3 -B benchmark/discovery_a.py --case "$CASE" "$CASE_PIN" \
+  --excerpts "$RAW" "$RAW_PIN" --output "$DISCOVERY"
+```
+
+A complete write exits 2 with `blocked`. Use the saved projection as the manual review queue. Preserve the frozen inventory, passages, gaps and unresolved identities. Coverage is partial. Procedure completed; source coverage remains incomplete.
+
+- Review `groups` as separate occurrences with parent context, exact offsets and dated source text in `passages`. Check repeated or ambiguous names manually. Keep archival evidence historical. Lexical patterns can miss aliases, uncommon capitalization or language variants and can overcapture headings.
+- Review each `programme_edges` entry independently. A held edge prevents traversal in this review, including through a cycle. Keep the original call separately. Only an explicit standalone issuer quotation with both subjects at the same locator and matching declared routes can supply a candidate edge. Check the original context and issuing role manually. Keep a recruiting host or admissions page separate from a funded position. Use this screen before interpreting legacy I16 labels.
+- Review `recruitment` with its observation, person when attributable, dates, excerpt, route hints and local deadline context. Read adjacent lines in the linked raw passage. Verify dates separately. Resolve ambiguous, historical, conditional and negative language or leave it held. A statement is an uncertain lead. Opening, money, identity, admission and capacity each require their own evidence.
+
+Freeze before any reference access. Pin both descriptors and discovery reports independently. Submit the primary descriptor as the receipt and bind its raw inputs and output. The checkpoint reproduces the projection and verifies the chronology. Support both original I17 passes with the same procedure and retain their pins separately. The clock screens the primary descriptor only. Verify the alternate freeze and the entire action ledger separately before review.
+
+```sh
+python3 -B benchmark/checkpoint_a.py --plan "$PLAN" "$PLAN_PIN" --directory "$JOURNAL" \
+  --previous "$HEAD_PIN" --event freeze --receipt "$CASE" "$CASE_PIN" \
+  --extracts "$RAW" "$RAW_PIN" --output "$DISCOVERY" "$DISCOVERY_PIN"
+```
+
+### Use one complete independent review
+
+- Before key exposure, `begin` requires `reviewer` and all of `independent`, `blinded` and `unexposed` true. Provide only the frozen, blinded packet to that reviewer through the approved private process. Check `review_stop` continuously. A person must verify role separation, authorization, the later freeze and fresh custody.
+- For a failed or delayed primary, stop the attempt and isolate all working material including partially exposed evidence, decisions and feedback. Keep only the interruption record in the journal. Use `replace` with the primary `reviewer`, `reason` of `failed` or `delayed`, and `stopped` and `isolated` true. The controller must verify both declarations. The designated alternate must still have a full review and reporting window. Repeat `begin` with the fresh alternate and review the whole same original from scratch. No second switch, merging of votes or new time allowance.
+- Use `submit` for exactly one complete I17 adjudication within its review window. Preserve the private receipt with the controller. Submit only the unmodified final review to I17. Run the existing ledger, chronology, evidence and reference checks within the reporting allocation. Use `finish` with `reviewer`, `case_sha256`, `discovery_sha256`, `review_sha256` and `complete` true only after verifying the whole review and report. Include elapsed time through this receipt, including pauses and failed attempts, in the final accounting. Inspect the recorded clock alongside every original breach and gap.
+
+A rejection exits 1. Stop on unknown, expired, missing or conflicting evidence. Preserve the last receipt, partial work, queue and actual cost. A missed window leaves the run incomplete. A clock receipt records timing and declared roles only. Independently validate the wall clock, isolation, original authorization, usage, declarations, final save time and semantic evidence. Keep release blocked. These commands start no reviewer or request and cannot repair historical timing.
