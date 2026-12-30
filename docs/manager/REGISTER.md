@@ -32,7 +32,8 @@ Read this alongside the [roadmap](../ROADMAP.md), [plan](../architecture/impleme
 | I16 | Accepted and closed for offline scope | [PR #30](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/30) at `46a78fdc443af6f1b46eaf83e3f83c83cc948227`, merged at `72135478328647ce764b092c35a415ccb99d0404`. [Offline investigation](../runbooks/investigation.md) |
 | I17 | Accepted and closed for offline scope | [PR #31](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/31) at `22c67c179eb919e7e2d87e645b2816225da21669`, merged at `1e3cdc423b809915da5d759d7de9596676d424f8`. [Pilot A and alternate profile](../runbooks/pilot-a.md) |
 | I17 follow-up | Accepted and closed for offline scope | [PR #32](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/32) at `66a8f4384e0598423af6f0b0afaf1dbd004e943b`, merged at `ccab0d1202a3bbdc98578e49668f2f40d0464b78`. [Frozen ledger reconciliation](../runbooks/pilot-a.md#reconcile-a-shared-ledger-offline) |
-| I17.1 | Assigned for offline correction | [Follow-up planning, evidence review and time limits](../runbooks/pilot-a.md#i171-offline-follow-up). Review and owner acceptance pending |
+| I17.1 | Accepted and closed for offline scope | [PR #33](https://github.com/Hooman-Aghalou/academic-opportunity-intelligence-system/pull/33) at `142e04d40f9cd8eee210c7d7655e7c7fcdabd7b1`, merged at `49b2bf1d9d07295adbd5887c74f44a37a6e7470c`. [Follow-up planning, evidence review and time limits](../runbooks/pilot-a.md#i171-offline-follow-up). Frozen findings retained |
+| I17.2 | Assigned for offline correction | [Discovery and review checkpoints](../tasks/AOIS-I17.2-discovery-review.md). Independent review and owner acceptance pending |
 | I18–I31 | Planned or conditional | [Component register](../ROADMAP.md). No services or watches enabled |
 
 ## Resume before assigning
